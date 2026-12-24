@@ -5,16 +5,10 @@ use sindri_platform::Key;
 
 const MOM_CATCHES: f32 = 6.0;
 
-/// Out of bed as Amund, with Mom and Dad where they start.
+/// Out of bed as Amund on the 18th: Dad asleep, Mom on her first round, and
+/// nobody else about.
 fn night() -> Night {
-    Night::begin(1)
-}
-
-fn press(night: &mut Night, key: Key) {
-    night.run.key(key, true);
-    night.step();
-    night.run.key(key, false);
-    night.step();
+    Night::begin(1, 1)
 }
 
 /// Plays on until `done`, for at most `seconds`.
@@ -124,13 +118,13 @@ fn every_hiding_place_hides_for_a_whole_round() {
 
 #[test]
 fn hiding_in_plain_sight_fools_nobody() {
-    let hide = house().hides[1];
+    let hide = house().hides[0];
     let mut night = night();
-    // Wait under the dining table until she is near, then come out and dive
+    // Wait under the kitchen table until she is near, then come out and dive
     // back under while she looks.
     night.put_child(hide[0], hide[1]);
     let near = |n: &Night| (n.get("Mom.x") - hide[0]).hypot(n.get("Mom.z") - hide[1]) < 2.6;
-    assert!(until(&mut night, 60.0, near), "she never comes");
+    assert!(until(&mut night, 60.0, |n| n.time > 12.0 && near(n)), "she never comes");
     let [mx, mz] = [night.get("Mom.x"), night.get("Mom.z")];
     let yaw = night.get("Mom.yaw").to_radians();
     night.put_child(mx + yaw.cos() * 1.3, mz - yaw.sin() * 1.3);
@@ -142,8 +136,8 @@ fn hiding_in_plain_sight_fools_nobody() {
 
 #[test]
 fn a_present_is_shaken_open_and_waits_if_interrupted() {
-    let treat = house().treats[2];
     let mut night = night();
+    let treat = night.tonight().treats[2];
     night.put_child(treat[0], treat[1] + 0.5);
     night.play(1.0);
     let part = night.get("Night.part");
@@ -160,9 +154,10 @@ fn a_present_is_shaken_open_and_waits_if_interrupted() {
 }
 
 #[test]
-fn home_needs_three_presents() {
-    for (got, home) in [(2.0, false), (3.0, true)] {
+fn home_needs_enough_presents() {
+    for (short, home) in [(1.0, false), (0.0, true)] {
         let mut night = night();
+        let got = night.tonight().need as f32 - short;
         // Out, so that there is something to come home from.
         night.put_child(3.7, 5.2);
         night.play(0.1);
@@ -196,12 +191,12 @@ fn dad_gets_up_looks_about_and_goes_back_to_sleep() {
 fn nothing_moves_while_it_is_paused() {
     let mut night = night();
     night.play(1.0);
-    press(&mut night, Key::P);
+    night.press(Key::P);
     let before = [night.get("Mom.x"), night.get("Mom.z"), night.get("Night.x")];
     night.push(1.0, 0.0);
     night.play(2.0);
     assert_eq!(before, [night.get("Mom.x"), night.get("Mom.z"), night.get("Night.x")]);
-    press(&mut night, Key::P);
+    night.press(Key::P);
     night.play(0.5);
     assert_ne!(before[2], night.get("Night.x"));
 }
@@ -213,8 +208,8 @@ fn after_being_caught_the_next_night_starts_afresh() {
     night.put_child(night.get("Mom.goal_x"), night.get("Mom.goal_z") + 0.1);
     assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")));
     night.play(6.0);
-    press(&mut night, Key::Enter);
-    night.play(0.2);
+    night.press(Key::Enter);
+    night.play(4.0);
     assert!(night.is("Night.live"), "no new night");
     assert_eq!(night.get("Night.got"), 0.0);
     let [x, z] = night.child();
@@ -238,34 +233,98 @@ fn whoever_is_caught_is_carried_back_and_stood_over() {
 }
 
 #[test]
-fn mom_never_stops_for_long_and_comes_round_again() {
-    let mut night = night();
-    let hide = house().hides[1];
-    night.put_child(hide[0], hide[1]);
-    let (mut last, mut still, mut longest) = ([0.0; 2], 0.0_f32, 0.0_f32);
-    let mut stops = [false; 64];
-    while night.time < 60.0 {
-        night.step();
-        let at = [night.get("Mom.x"), night.get("Mom.z")];
-        still = if at == last { still + house::STEP } else { 0.0 };
-        longest = longest.max(still);
-        last = at;
-        stops[night.get("Mom.stop") as usize] = true;
+fn whoever_walks_never_stops_for_long_and_comes_round_again() {
+    for (n, tonight) in house().nights.iter().enumerate() {
+        for (who, round) in [("Mom", &tonight.mom), ("Dad", &tonight.dad)] {
+            if round.stops.is_empty() {
+                continue;
+            }
+            let mut night = Night::begin(n, 1);
+            let (mut last, mut still, mut longest) = ([0.0; 2], 0.0_f32, 0.0_f32);
+            let mut stops = [false; 64];
+            while night.time < 75.0 {
+                // The child is in bed, as far as anybody can tell.
+                night.put_child(2.5, 2.7);
+                night.step();
+                let at = [night.get(&format!("{who}.x")), night.get(&format!("{who}.z"))];
+                still = if at == last { still + house::STEP } else { 0.0 };
+                longest = longest.max(still);
+                last = at;
+                stops[night.get(&format!("{who}.stop")) as usize] = true;
+            }
+            assert!(longest < 4.0, "night {n}: {who} stood for {longest} s");
+            let seen = stops.iter().filter(|s| **s).count();
+            assert_eq!(seen, round.stops.len(), "night {n}: {who} skipped a part of the round");
+        }
     }
-    assert!(longest < 4.0, "she stood for {longest} s");
-    let seen = stops.iter().filter(|s| **s).count();
-    assert_eq!(seen, house().patrol.len(), "she skipped a part of her round");
 }
 
 #[test]
-fn it_can_be_won_by_everybody() {
-    // Somebody who knows the house gets home as any of the three.
+fn a_night_won_opens_the_next_door() {
+    let mut night = Night::begin(0, 1);
+    assert_eq!(night.get("Won.doors"), 1.0);
+    night.put_child(3.7, 5.2);
+    night.play(0.1);
+    night.set("Night.got", night.tonight().many() as f32);
+    night.put_child(2.5, 2.6);
+    night.play(3.0);
+    // Home, with every present, and nobody noticed.
+    assert_eq!((night.ending(), night.get("Won.stars"), night.get("Won.doors")), (Ending::Home, 7.0, 2.0));
+    night.press(Key::Enter);
+    night.play(4.0);
+    assert!(night.is("Night.live"));
+    assert_eq!(night.get("Night.n"), 1.0);
+}
+
+/// The 20th, with Mom out of the way and Dustin right beside whoever is up.
+fn beside_dustin(x: f32, z: f32) -> Night {
+    let mut night = Night::begin(3, 1);
+    night.put_child(x, z);
+    night.set("Dustin.x", x + 0.9);
+    night.set("Dustin.z", z);
+    night.play(0.1);
+    night
+}
+
+#[test]
+fn whoever_walks_onto_dustin_rides_him_until_they_let_go() {
+    let mut night = beside_dustin(2.0, 5.5);
+    night.run.key(Key::ArrowRight, true);
+    assert!(until(&mut night, 2.0, |n| n.is("Night.riding")), "nobody got on");
+    let from = night.child()[0];
+    // Over a board that creaks for everybody else, and not a sound.
+    night.play(1.6);
+    assert!(night.child()[0] > from + 1.5, "he hardly moves: {}", night.child()[0] - from);
+    night.run.key(Key::ArrowRight, false);
+    night.play(0.8);
+    assert!(!night.is("Night.riding"), "nobody got off");
+    assert!(!night.is("Night.noticed"));
+}
+
+#[test]
+fn dustin_complains_about_whoever_is_in_his_way() {
+    // Right by the armchair, where everybody can hear what he says.
+    let mut night = beside_dustin(12.0, 6.1);
+    assert_eq!(night.get("Night.wake"), 0.0);
+    night.set("Dustin.x", 12.3);
+    night.play(0.3);
+    assert!(night.get("Night.wake") > 0.0, "he said nothing");
+}
+
+/// Somebody who knows the house gets home as any of the three.
+fn can_be_won(n: usize) {
     std::thread::scope(|scope| {
         for kid in 0..3 {
             scope.spawn(move || {
-                let home = |skill| (1..=3).any(|seed| Bot::new(skill, seed).play(&mut Night::begin(kid), 180.0) == Ending::Home);
+                let home = |skill| (1..=3).any(|seed| Bot::new(n, skill, seed).play(&mut Night::begin(n, kid), 180.0) == Ending::Home);
                 assert!(home(GOOD) || home(EXPERT), "child {kid} never gets home");
             });
         }
     });
 }
+
+macro_rules! nights_can_be_won {
+    ($($name:ident: $n:expr),*) => { $(#[test] fn $name() { can_be_won($n) })* };
+}
+
+nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3);

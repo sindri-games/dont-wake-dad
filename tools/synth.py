@@ -59,10 +59,11 @@ def voice(t, pitch, bright=1200, vowel=(700, 1150)):
     return np.fft.irfft(np.fft.rfft(buzz) * shape, len(t))
 
 
-def save(name, x, peak=0.85):
+def save(name, x, peak=0.85, fade=True):
     x = x / max(1e-9, np.abs(x).max()) * peak
     tail = min(len(x), int(0.008 * RATE))
-    x[-tail:] *= np.linspace(1, 0, tail)
+    if fade:
+        x[-tail:] *= np.linspace(1, 0, tail)
     with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
         f.setnchannels(1), f.setsampwidth(2), f.setframerate(RATE)
         f.writeframes((x * 32767).astype("<i2").tobytes())

@@ -47,6 +47,7 @@ PAINT = {
     "sky": Paint("#24346e", 1, "#2c4690", 0.8), "moon": Paint("#fff7dc", 1, "#ffeebb", 1.6), "dog": Paint("#c98d54", 0.95), "dog-d": Paint("#8b5a33", 0.95),
     "dog-l": Paint("#f4e2c6", 0.95), "zed": Paint("#d9e4ff", 1, "#b9ccff", 1.3), "ask": Paint("#ffe26a", 1, "#ffd23c", 1.8),
     "alarm": Paint("#ff4d5e", 1, "#ff3448", 2.2), "torch": Paint("#fff6d8", 1, "#fff0c0", 4.0),
+    "dustin": Paint("#9fe8ff", 0.5, "#55d0ff", 2.2),
     "cookie": Paint("#d59a55"), "chip": Paint("#5a3220"), "duck": Paint("#ffd23c", 0.4), "beak": Paint("#ff8a3c", 0.5),
 }
 
@@ -334,6 +335,23 @@ def duck():
     return m
 
 
+def dustin():
+    """Flat, round and proud of it. Somebody has stuck eyes on him, and he gets
+    a hat for Christmas."""
+    m, hat = Toy(), Toy()
+    m.lathe("black", (0, 0, 0), [(0.222, 0.055), (0.24, 0.048), (0.242, 0.012), (0.2, 0.0), (0.0, 0.0)], n=26)
+    m.lathe("white", (0, 0, 0), [(0.0, 0.126), (0.11, 0.123), (0.18, 0.11), (0.218, 0.085), (0.228, 0.05)], n=26)
+    m.lathe("dustin", (0, 0, 0), [(0.13, 0.118), (0.136, 0.13), (0.152, 0.127), (0.158, 0.112)], n=26)
+    for s in (-1, 1):
+        m.ball("white", (0.085, 0.165, s * 0.07), 0.132, n=4)
+        m.ball("eye", (0.122, 0.205, s * 0.064), (0.062, 0.062, 0.066), n=3), m.ball("white", (0.142, 0.232, s * 0.064 - 0.014), 0.02, n=2)
+    m.tube("black", [(0.212, 0.09, s * 0.02) for s in (-3, 3)], 0.008, n=5)
+    hat.lathe("red", (-0.05, 0.125, 0), [(0.0, 0.19), (0.022, 0.175), (0.048, 0.1), (0.078, 0.015)], n=16)
+    hat.lathe("white", (-0.05, 0.125, 0), [(0.066, 0.034), (0.088, 0.026), (0.092, 0.008), (0.08, -0.008)], n=16)
+    hat.ball("white", (-0.05, 0.325, 0), 0.052, n=3)
+    return {"dustin": m, "dustin-hat": hat}
+
+
 def dog():
     """In three parts, facing +X: the body, a head and a tail that wag."""
     body, head, tail, leg = Toy(), Toy(), Toy(), Toy()
@@ -368,7 +386,7 @@ def flashlight():
 def models():
     """Each with how it is shaded."""
     out = {f"room-{name}": (m, shade) for name, m in build().items()}
-    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
+    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), **dustin(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
     for i, (a, b, size) in enumerate((("red", "gold", (0.42, 0.34, 0.36)), ("blue", "white", (0.36, 0.44, 0.36)), ("green", "red", (0.5, 0.26, 0.38)),
                                       ("plum", "sun", (0.38, 0.38, 0.38)), ("sun", "red", (0.36, 0.3, 0.44)), ("coral", "mint", (0.4, 0.5, 0.36)))):
         things[f"present-{i}"] = parcel(a, b, size)

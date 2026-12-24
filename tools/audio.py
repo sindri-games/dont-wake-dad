@@ -145,6 +145,28 @@ def sneak():
     s.save("sneak")
 
 
+def visitors():
+    """Whoever turns up later in the month. Made last, so that all the noise
+    above stays as it was."""
+    # Dustin: a motor that never quite settles, a voice made of beeps, and the
+    # sofa again.
+    t = secs(2.0)
+    motor = sum(np.sin(2 * np.pi * f * t) / k for k, f in ((1, 112), (2, 224), (2.4, 336.5), (5, 448), (7, 897)))
+    air = low(hiss(t), 1500)
+    # Its end runs into its beginning, so that it can go round for ever.
+    air = air * (1 - np.clip((t - 1.8) / 0.2, 0, 1)) + np.roll(air, -int(1.8 * RATE)) * np.clip((t - 1.8) / 0.2, 0, 1)
+    save("hum", motor * (1 + 0.12 * np.sin(2 * np.pi * 3 * t)) + 1.6 * air, 0.32, fade=False)
+    out = np.zeros(int(0.62 * RATE))
+    for i, n in enumerate((79, 72, 76, 84)):
+        k = secs(0.11)
+        place(out, i * 0.13, low(np.sign(np.sin(2 * np.pi * hz(n) * k)), 2600) * np.minimum(1, (0.11 - k) * 60) * rise(k, 0.004))
+    save("robot", out, 0.4)
+    t = secs(0.16)
+    save("bonk", glide(t, 210, 120, 40) * fall(t, 30) + 0.4 * low(hiss(t), 900) * fall(t, 60), 0.6)
+    t = secs(0.2)
+    save("hop", np.sin(2 * np.pi * np.cumsum(320 + 900 * t / 0.2) / RATE) * np.sin(np.pi * t / 0.2) ** 1.5, 0.45)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak()
+    effects(), night(), sneak(), visitors()

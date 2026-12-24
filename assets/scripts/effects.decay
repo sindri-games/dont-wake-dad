@@ -23,8 +23,6 @@ script Effects {
     var sx: List<number> = [];
     var sz: List<number> = [];
     var sr: List<number> = [];
-    var tx: List<number> = [];
-    var tz: List<number> = [];
     var zeds: List<Entity> = [];
     var dial: Entity;
     var bed: Entity;
@@ -39,7 +37,6 @@ script Effects {
         for i in 0..RINGS { rings.push(World.find("ring-" + i)); age.push(-1.0); goes.push(0.0); kind.push(0.0); }
         for i in 0..HIDES { spots.push(World.find("spot-" + i)); }
         sx = hide_x(); sz = hide_z(); sr = hide_r();
-        tx = treat_x(); tz = treat_z();
         for i in 0..ZEDS { zeds.push(World.find("zed-" + i)); }
         dial = World.find("dial");
         bed = World.find("goal");
@@ -84,6 +81,7 @@ script Effects {
         if what == 1.0 { Audio.play("audio/creak.wav", 0.8); }
         if what == 2.0 { Audio.play("audio/squeak.wav", 0.8); }
         if what == 3.0 { Audio.play("audio/rattle.wav", 0.55); }
+        if what == 6.0 { Audio.play("audio/bonk.wav", 0.5); }
         if what == 4.0 { Audio.play("audio/jingle.wav", 0.45); }
     }
 
@@ -138,10 +136,10 @@ script Effects {
         let near = Night.live && Night.at >= 0.0;
         if World.is_active(dial) != near { World.set_active(dial, near); }
         if near {
-            dial.transform.position = Vec3(tx[Night.at], 0.07, tz[Night.at]);
+            dial.transform.position = Vec3(Night.at_x, 0.07, Night.at_z);
             dial.sprite.shader_params.z = Night.part;
         }
-        let ready = Night.live && Night.got >= NEEDED;
+        let ready = Night.live && Night.got >= Night.need;
         if World.is_active(bed) != ready { World.set_active(bed, ready); }
         if ready {
             bed.transform.position = Vec3(0.9 + Night.kid * 1.6, 0.07, 2.6);

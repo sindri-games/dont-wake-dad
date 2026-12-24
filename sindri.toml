@@ -7,6 +7,7 @@ main_scene = "assets/house.scene"
 [assets]
 include = [
     "ui/game.weave",
+    "audio/bonk.wav",
     "audio/caught.wav",
     "audio/confirm.wav",
     "audio/creak.wav",
@@ -19,6 +20,8 @@ include = [
     "audio/giggle.wav",
     "audio/heart.wav",
     "audio/hide.wav",
+    "audio/hop.wav",
+    "audio/hum.wav",
     "audio/jingle.wav",
     "audio/mom-hm.wav",
     "audio/move.wav",
@@ -27,6 +30,7 @@ include = [
     "audio/peek.wav",
     "audio/phew.wav",
     "audio/rattle.wav",
+    "audio/robot.wav",
     "audio/slipper.wav",
     "audio/sneak.ogg",
     "audio/snore.wav",

@@ -1,6 +1,9 @@
 """The entities of every screen. `tools/game.weave` places and styles them;
 `director.decay` shows them, by these names."""
 
+import calendar_art
+import nights
+
 DISPLAY = "fonts/LilitaOne-Regular.ttf"
 BODY = "fonts/Baloo2-Bold.ttf"
 INK = [0.008, 0.006, 0.042, 1]
@@ -40,6 +43,16 @@ class Screens:
         self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [size, size, 1]},
                               "components": {"sindri.ui.shape": {"kind": kind, "count": count, "fill": fill, "stroke": stroke, "stroke_width": width, "anchor": "center", "layer": layer}}})
 
+    def bubble(self, i, paper):
+        """What somebody says. `talk.decay` places it, and knows how big its letters are."""
+        fill, edge = [*(((int(paper[k:k + 2], 16) / 255) ** 2.2) for k in (1, 3, 5)), 1], [0, 0, 0, 0]
+        for id, parts in ((f"bubble-tail-{i}", {"sindri.ui.shape": {"kind": "polygon", "count": 3, "fill": fill, "stroke": edge, "stroke_width": 0.0, "anchor": "center", "layer": 84}}),
+                          (f"bubble-{i}", {"sindri.ui.shape": {"kind": "rect", "corner_radius": 0.46, "fill": fill, "stroke": edge, "stroke_width": 0.0, "anchor": "center", "layer": 85}}),
+                          (f"bubble-words-{i}", {"sindri.ui.text": {"text": "", "font": DISPLAY, "font_size": 0.054, "line_height": 0.061, "color": INK, "anchor": "center", "layer": 86,
+                                                                       "bounds": [1.2, 0.0], "wrap": "word", "line_align": "center"}})):
+            turned = [0, 0, 1, 0] if "tail" in id else [0, 0, 0, 1]
+            self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": turned, "scale": [1, 1, 1]}, "components": parts})
+
     def face(self, id, texture, size, layer):
         self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [size, size, 1]},
                               "components": {"sindri.ui.image": {"texture": f"textures/{texture}.png", "anchor": "center", "layer": layer}}})
@@ -57,6 +70,14 @@ class Screens:
         self.text(f"{id}-word", words, id, ("button-word",), layer + 2)
 
 
+def places():
+    """Where `calendar_art.py` drew the doors."""
+    out = [f".calendar-house {{ anchor: center; y: {calendar_art.MID}q; width: {calendar_art.WIDE}q; height: {calendar_art.HIGH}q; }}"]
+    for i, (x, y, w, h) in enumerate(calendar_art.PLACES):
+        out.append(f".door-{i} {{ x: {x}q; y: {y}q; width: {w}q; height: {h}q; }}")
+    return "\n".join(out) + "\n"
+
+
 def screens():
     s = Screens()
     root = s.screen("title", off=False)
@@ -70,9 +91,29 @@ def screens():
     s.button("go", "SNEAK OUT", root)
     s.button("sound", "SOUND ON", root, ("small",))
 
+    root = s.screen("calendar")
+    s.box("calendar-sky", root, layer=90), s.box("calendar-snow", root, layer=91), s.image("calendar-house", "calendar", root, layer=92)
+    for i, n in enumerate(nights.NIGHTS):
+        door = s.box(f"door-{i}", root, ("door", *(("door-round",) if i == 7 else ())), 100, button=f"{n.day} December")
+        s.image(f"door-face-{i}", f"night-{n.day}", door, ("door-face",), 101)
+        s.text(f"door-word-{i}", str(n.day), door, ("door-word",), 104, outline=0.004)
+        s.box(f"door-stars-{i}", door, ("door-stars",), 103, flow="row")
+        for k in range(3):
+            s.image(f"door-star-{i}-{k}", "star-on", f"door-stars-{i}", ("door-star",), 105)
+    s.box("calendar-title-box", root, layer=106), s.text("calendar-title", "DECEMBER", "calendar-title-box", layer=108, outline=0.008)
+    s.box("calendar-line-box", root, layer=106), s.text("calendar-line", "", "calendar-line-box", font=BODY, layer=108)
+    s.box("calendar-tally", root, layer=106), s.image("calendar-tally-star", "star-on", "calendar-tally", layer=107), s.text("calendar-stars", "", "calendar-tally", layer=108)
+    s.button("calendar-back", "BACK", root, ("small",))
+
+    root = s.screen("opening")
+    s.image("opening-top", "shade-down", root, layer=80), s.image("opening-low", "shade-up", root, layer=80)
+    s.box("opening-day-box", root, layer=120), s.text("opening-day", "17 DECEMBER", "opening-day-box", layer=122)
+    s.box("opening-title-box", root, layer=120), s.text("opening-title", "", "opening-title-box", layer=122, outline=0.012)
+    s.box("opening-line-box", root, layer=120), s.text("opening-line", "", "opening-line-box", font=BODY, layer=122, outline=0.003)
+
     root = s.screen("hud")
     s.box("pips", root, layer=100, flow="row")
-    for i in range(7):
+    for i in range(nights.SLOTS):
         s.box(f"pip-{i}", "pips", ("pip",), 100)
         s.image(f"pip-off-{i}", "gift-off", f"pip-{i}", ("pip-off",), 101), s.image(f"pip-on-{i}", "gift-on", f"pip-{i}", ("pip-on",), 102)
     s.box("wake", root, layer=100)
@@ -91,6 +132,10 @@ def screens():
     for who, ring in (("mom", [1.0, 0.72, 0.25, 1]), ("dad", [1.0, 0.4, 0.35, 1])):
         s.disc(f"near-{who}-arrow", 0.07, ring, ring, 94, kind="polygon", count=3), s.face(f"near-{who}", f"face-{who}", 0.14, 95)
 
+    # The child, Mom, Dad, Grandma, Santa, Dustin and the monitor.
+    for i, paper in enumerate(("#ffffff", "#ffeccb", "#dfe8ff", "#f0dcff", "#ffd3cf", "#c4f4ff", "#d8f7d0")):
+        s.bubble(i, paper)
+
     root = s.screen("pause")
     s.box("pause-dim", root, layer=300)
     s.box("pause-title-box", root, layer=310), s.text("pause-title", "SHHH...", "pause-title-box", layer=312, outline=0.01)
@@ -100,9 +145,9 @@ def screens():
     s.image("result-top", "shade-down", root, layer=80), s.image("result-low", "shade-up", root, layer=80)
     s.box("result-title-box", root, layer=120), s.text("result-title", "BACK TO BED!", "result-title-box", layer=122, outline=0.012)
     s.box("stars", root, layer=120, flow="row")
-    for i in range(3):
-        s.box(f"star-{i}", "stars", ("star",), 120)
+    for i, why in enumerate(("HOME", "EVERY PRESENT", "NOT ONE HM?")):
+        s.box(f"star-{i}", "stars", ("star",), 120), s.text(f"star-word-{i}", why, f"star-{i}", ("star-word",), 123)
         s.image(f"star-off-{i}", "star-off", f"star-{i}", ("star-art",), 121), s.image(f"star-on-{i}", "star-on", f"star-{i}", ("star-art", "star-lit"), 122)
     s.box("result-line-box", root, layer=120), s.text("result-line", "", "result-line-box", font=BODY, layer=122, outline=0.003)
-    s.button("again", "SNEAK OUT AGAIN", root), s.button("change", "SOMEBODY ELSE", root, ("plain",))
+    s.button("again", "SNEAK OUT AGAIN", root), s.button("once", "ONCE MORE", root, ("plain", "half")), s.button("change", "CALENDAR", root, ("plain", "half"))
     return s.entities

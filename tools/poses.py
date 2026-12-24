@@ -23,6 +23,8 @@ POSES = {
     "Oops": dict(lift=2, hips=-6, body=-10, head=-6, ar=150, aro=36, are=40, al=150, alo=36, ale=40, tro=12, tlo=12, kr=6, kl=6),
     "Cheer": dict(lift=4, hips=-4, body=-8, head=-4, ar=168, aro=22, are=10, al=168, alo=22, ale=10, tro=9, tlo=9),
     "Wave": dict(body=-2, twist=6, head=-2, ar=150, aro=34, are=36, al=8, alo=14, ale=22, tro=5, tlo=5),
+    # Surfing on a vacuum cleaner.
+    "Ride": dict(lift=-13, hips=6, body=8, head=-6, ar=24, aro=66, are=16, al=14, alo=74, ale=12, tr=30, tl=-6, tro=17, tlo=17, kr=46, kl=30),
     "Yawn": dict(hips=-4, body=-12, head=-18, ar=128, aro=30, are=126, al=150, alo=34, ale=24, tro=6, tlo=6),
     "Torch": dict(body=4, head=2, ar=52, aro=4, are=30, al=8, alo=10, ale=20, tro=4, tlo=4, kr=3, kl=3),
     # Somebody under one arm.

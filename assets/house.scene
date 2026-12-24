@@ -663,9 +663,9 @@
    "name": "treat-0",
    "transform_3d": {
     "position": [
-     12.15,
      0,
-     1.0
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -684,16 +684,17 @@
      "asset": "models/present-0.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-1",
    "name": "treat-1",
    "transform_3d": {
     "position": [
-     14.3,
      0,
-     1.1
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -712,16 +713,17 @@
      "asset": "models/present-1.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-2",
    "name": "treat-2",
    "transform_3d": {
     "position": [
-     14.35,
      0,
-     2.75
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -740,16 +742,17 @@
      "asset": "models/present-2.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-3",
    "name": "treat-3",
    "transform_3d": {
     "position": [
-     12.95,
      0,
-     2.95
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -768,16 +771,17 @@
      "asset": "models/present-3.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-4",
    "name": "treat-4",
    "transform_3d": {
     "position": [
-     11.75,
      0,
-     3.75
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -796,16 +800,17 @@
      "asset": "models/present-4.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-5",
    "name": "treat-5",
    "transform_3d": {
     "position": [
-     4.35,
      0,
-     10.3
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -824,16 +829,17 @@
      "asset": "models/present-5.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "treat-6",
    "name": "treat-6",
    "transform_3d": {
     "position": [
-     8.9,
-     0.86,
-     0.5
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -852,16 +858,17 @@
      "asset": "models/cookie.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-0",
-   "name": "toy-0",
+   "id": "duck-0",
+   "name": "duck-0",
    "transform_3d": {
     "position": [
-     2.0,
-     0.01,
-     3.75
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -880,16 +887,17 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-1",
-   "name": "toy-1",
+   "id": "duck-1",
+   "name": "duck-1",
    "transform_3d": {
     "position": [
-     4.45,
-     0.01,
-     5.75
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -908,16 +916,17 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-2",
-   "name": "toy-2",
+   "id": "duck-2",
+   "name": "duck-2",
    "transform_3d": {
     "position": [
-     9.0,
-     0.01,
-     3.3
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -936,16 +945,17 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-3",
-   "name": "toy-3",
+   "id": "duck-3",
+   "name": "duck-3",
    "transform_3d": {
     "position": [
-     13.75,
-     0.01,
-     3.9
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -964,16 +974,17 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-4",
-   "name": "toy-4",
+   "id": "duck-4",
+   "name": "duck-4",
    "transform_3d": {
     "position": [
-     9.3,
-     0.01,
-     9.9
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -992,16 +1003,17 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
-   "id": "toy-5",
-   "name": "toy-5",
+   "id": "duck-5",
+   "name": "duck-5",
    "transform_3d": {
     "position": [
-     11.2,
-     0.01,
-     1.9
+     0,
+     0,
+     0
     ],
     "rotation": [
      0.0,
@@ -1020,7 +1032,8 @@
      "asset": "models/duck.glb",
      "layer": 0
     }
-   }
+   },
+   "disabled": true
   },
   {
    "id": "agnes",
@@ -3244,7 +3257,7 @@
      "script": "Grownup",
      "source": "scripts/grownup.decay",
      "properties": {
-      "dad": false
+      "who": 1
      }
     }
    }
@@ -3948,7 +3961,7 @@
      "script": "Grownup",
      "source": "scripts/grownup.decay",
      "properties": {
-      "dad": true
+      "who": 2
      }
     }
    }
@@ -4309,6 +4322,93 @@
    "components": {
     "sindri.model": {
      "asset": "models/dog-leg.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "robot",
+   "name": "robot",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.script": {
+     "script": "Robot",
+     "source": "scripts/robot.decay"
+    }
+   }
+  },
+  {
+   "id": "dustin",
+   "name": "dustin",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dustin.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "dustin-hat",
+   "name": "dustin-hat",
+   "parent": "dustin",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/dustin-hat.glb",
      "layer": 0
     }
    },
@@ -4752,12 +4852,53 @@
      "shader_params": [
       4.4,
       0,
-      0,
-      0
+      10.1,
+      9.0
      ],
      "size": [
       9.0,
       9.0
+     ],
+     "layer": 0,
+     "unlit": true
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "dustin-hum",
+   "name": "dustin-hum",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     -0.707107,
+     0.0,
+     0.0,
+     0.707107
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.sprite": {
+     "texture": "textures/white.png",
+     "shader": "shaders/snore.wgsl",
+     "shader_params": [
+      2.0,
+      0.8,
+      0,
+      4.2
+     ],
+     "size": [
+      4.2,
+      4.2
      ],
      "layer": 0,
      "unlit": true
@@ -5154,321 +5295,6 @@
     }
    },
    "disabled": true
-  },
-  {
-   "id": "bubble-0",
-   "name": "bubble-0",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {},
-   "disabled": true
-  },
-  {
-   "id": "bubble-sheet-0",
-   "name": "bubble-sheet-0",
-   "parent": "bubble-0",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.shape": {
-     "kind": "rect",
-     "corner_radius": 0.5,
-     "fill": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "stroke": [
-      0.02,
-      0.012,
-      0.07,
-      1
-     ],
-     "stroke_width": 0.0,
-     "layer": 20
-    }
-   }
-  },
-  {
-   "id": "bubble-words-0",
-   "name": "bubble-words-0",
-   "parent": "bubble-0",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0.01
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.text": {
-     "text": "",
-     "font": "fonts/LilitaOne-Regular.ttf",
-     "font_size": 0.3,
-     "line_height": 0.34,
-     "color": [
-      0.03,
-      0.02,
-      0.12,
-      1
-     ],
-     "layer": 21
-    }
-   }
-  },
-  {
-   "id": "bubble-1",
-   "name": "bubble-1",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {},
-   "disabled": true
-  },
-  {
-   "id": "bubble-sheet-1",
-   "name": "bubble-sheet-1",
-   "parent": "bubble-1",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.shape": {
-     "kind": "rect",
-     "corner_radius": 0.5,
-     "fill": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "stroke": [
-      0.02,
-      0.012,
-      0.07,
-      1
-     ],
-     "stroke_width": 0.0,
-     "layer": 20
-    }
-   }
-  },
-  {
-   "id": "bubble-words-1",
-   "name": "bubble-words-1",
-   "parent": "bubble-1",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0.01
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.text": {
-     "text": "",
-     "font": "fonts/LilitaOne-Regular.ttf",
-     "font_size": 0.3,
-     "line_height": 0.34,
-     "color": [
-      0.03,
-      0.02,
-      0.12,
-      1
-     ],
-     "layer": 21
-    }
-   }
-  },
-  {
-   "id": "bubble-2",
-   "name": "bubble-2",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {},
-   "disabled": true
-  },
-  {
-   "id": "bubble-sheet-2",
-   "name": "bubble-sheet-2",
-   "parent": "bubble-2",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.shape": {
-     "kind": "rect",
-     "corner_radius": 0.5,
-     "fill": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "stroke": [
-      0.02,
-      0.012,
-      0.07,
-      1
-     ],
-     "stroke_width": 0.0,
-     "layer": 20
-    }
-   }
-  },
-  {
-   "id": "bubble-words-2",
-   "name": "bubble-words-2",
-   "parent": "bubble-2",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0.01
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.text": {
-     "text": "",
-     "font": "fonts/LilitaOne-Regular.ttf",
-     "font_size": 0.3,
-     "line_height": 0.34,
-     "color": [
-      0.03,
-      0.02,
-      0.12,
-      1
-     ],
-     "layer": 21
-    }
-   }
   },
   {
    "id": "sneak",
@@ -6122,6 +5948,1354 @@
      "wrap": "word",
      "outline": {
       "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "screen-calendar",
+   "name": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "screen-calendar",
+      "screen"
+     ]
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "calendar-sky",
+   "name": "calendar-sky",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-sky"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 90,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "calendar-snow",
+   "name": "calendar-snow",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-snow"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 91,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "calendar-house",
+   "name": "calendar-house",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-house"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/calendar.png",
+     "anchor": "center",
+     "layer": 92
+    }
+   }
+  },
+  {
+   "id": "door-0",
+   "name": "door-0",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-0",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "17 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-0",
+   "name": "door-face-0",
+   "parent": "door-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-0",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-17.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-0",
+   "name": "door-word-0",
+   "parent": "door-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-0",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "17",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-0",
+   "name": "door-stars-0",
+   "parent": "door-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-0",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-0-0",
+   "name": "door-star-0-0",
+   "parent": "door-stars-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-0-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-0-1",
+   "name": "door-star-0-1",
+   "parent": "door-stars-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-0-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-0-2",
+   "name": "door-star-0-2",
+   "parent": "door-stars-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-0-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-1",
+   "name": "door-1",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-1",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "18 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-1",
+   "name": "door-face-1",
+   "parent": "door-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-1",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-18.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-1",
+   "name": "door-word-1",
+   "parent": "door-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-1",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "18",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-1",
+   "name": "door-stars-1",
+   "parent": "door-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-1",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-1-0",
+   "name": "door-star-1-0",
+   "parent": "door-stars-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-1-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-1-1",
+   "name": "door-star-1-1",
+   "parent": "door-stars-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-1-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-1-2",
+   "name": "door-star-1-2",
+   "parent": "door-stars-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-1-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-2",
+   "name": "door-2",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-2",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "19 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-2",
+   "name": "door-face-2",
+   "parent": "door-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-2",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-19.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-2",
+   "name": "door-word-2",
+   "parent": "door-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-2",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "19",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-2",
+   "name": "door-stars-2",
+   "parent": "door-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-2",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-2-0",
+   "name": "door-star-2-0",
+   "parent": "door-stars-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-2-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-2-1",
+   "name": "door-star-2-1",
+   "parent": "door-stars-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-2-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-2-2",
+   "name": "door-star-2-2",
+   "parent": "door-stars-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-2-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-3",
+   "name": "door-3",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-3",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "20 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-3",
+   "name": "door-face-3",
+   "parent": "door-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-3",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-20.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-3",
+   "name": "door-word-3",
+   "parent": "door-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-3",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "20",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-3",
+   "name": "door-stars-3",
+   "parent": "door-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-3",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-3-0",
+   "name": "door-star-3-0",
+   "parent": "door-stars-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-3-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-3-1",
+   "name": "door-star-3-1",
+   "parent": "door-stars-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-3-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-3-2",
+   "name": "door-star-3-2",
+   "parent": "door-stars-3",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-3-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "calendar-title-box",
+   "name": "calendar-title-box",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-title-box"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 106,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "calendar-title",
+   "name": "calendar-title",
+   "parent": "calendar-title-box",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-title",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "DECEMBER",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 108,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.008,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "calendar-line-box",
+   "name": "calendar-line-box",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-line-box"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 106,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "calendar-line",
+   "name": "calendar-line",
+   "parent": "calendar-line-box",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-line",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/Baloo2-Bold.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 108,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "calendar-tally",
+   "name": "calendar-tally",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-tally"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 106,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "calendar-tally-star",
+   "name": "calendar-tally-star",
+   "parent": "calendar-tally",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-tally-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 107
+    }
+   }
+  },
+  {
+   "id": "calendar-stars",
+   "name": "calendar-stars",
+   "parent": "calendar-tally",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-stars",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 108,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "calendar-back",
+   "name": "calendar-back",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-back",
+      "button",
+      "small"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 200,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "BACK"
+    }
+   }
+  },
+  {
+   "id": "calendar-back-word",
+   "name": "calendar-back-word",
+   "parent": "calendar-back",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "calendar-back-word",
+      "words",
+      "button-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "BACK",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 202,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "screen-opening",
+   "name": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "screen-opening",
+      "screen"
+     ]
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "opening-top",
+   "name": "opening-top",
+   "parent": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-top"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/shade-down.png",
+     "anchor": "center",
+     "layer": 80
+    }
+   }
+  },
+  {
+   "id": "opening-low",
+   "name": "opening-low",
+   "parent": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-low"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/shade-up.png",
+     "anchor": "center",
+     "layer": 80
+    }
+   }
+  },
+  {
+   "id": "opening-day-box",
+   "name": "opening-day-box",
+   "parent": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-day-box"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 120,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "opening-day",
+   "name": "opening-day",
+   "parent": "opening-day-box",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-day",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "17 DECEMBER",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 122,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "opening-title-box",
+   "name": "opening-title-box",
+   "parent": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-title-box"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 120,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "opening-title",
+   "name": "opening-title",
+   "parent": "opening-title-box",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-title",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 122,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.012,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "opening-line-box",
+   "name": "opening-line-box",
+   "parent": "screen-opening",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-line-box"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 120,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "opening-line",
+   "name": "opening-line",
+   "parent": "opening-line-box",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "opening-line",
+      "words"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/Baloo2-Bold.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 122,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.003,
       "color": [
        0.008,
        0.006,
@@ -7438,6 +8612,937 @@
    }
   },
   {
+   "id": "bubble-tail-0",
+   "name": "bubble-tail-0",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      1.0,
+      1.0,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-0",
+   "name": "bubble-0",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      1.0,
+      1.0,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-0",
+   "name": "bubble-words-0",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-1",
+   "name": "bubble-tail-1",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      1.0,
+      0.8433697303921693,
+      0.6054842999109072,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-1",
+   "name": "bubble-1",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      1.0,
+      0.8433697303921693,
+      0.6054842999109072,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-1",
+   "name": "bubble-words-1",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-2",
+   "name": "bubble-tail-2",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      0.744530171266715,
+      0.8122414898984895,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-2",
+   "name": "bubble-2",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      0.744530171266715,
+      0.8122414898984895,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-2",
+   "name": "bubble-words-2",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-3",
+   "name": "bubble-tail-3",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      0.8751375823652049,
+      0.7226724536002546,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-3",
+   "name": "bubble-3",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      0.8751375823652049,
+      0.7226724536002546,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-3",
+   "name": "bubble-words-3",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-4",
+   "name": "bubble-tail-4",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      1.0,
+      0.6592239918133873,
+      0.6320426176206414,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-4",
+   "name": "bubble-4",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      1.0,
+      0.6592239918133873,
+      0.6320426176206414,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-4",
+   "name": "bubble-words-4",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-5",
+   "name": "bubble-tail-5",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      0.5604991522043282,
+      0.907547199521614,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-5",
+   "name": "bubble-5",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      0.5604991522043282,
+      0.907547199521614,
+      1.0,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-5",
+   "name": "bubble-words-5",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
+   "id": "bubble-tail-6",
+   "name": "bubble-tail-6",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "polygon",
+     "count": 3,
+     "fill": [
+      0.6940805197968822,
+      0.9322768502645428,
+      0.6387794556508168,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 84
+    }
+   }
+  },
+  {
+   "id": "bubble-6",
+   "name": "bubble-6",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "corner_radius": 0.46,
+     "fill": [
+      0.6940805197968822,
+      0.9322768502645428,
+      0.6387794556508168,
+      1
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "anchor": "center",
+     "layer": 85
+    }
+   }
+  },
+  {
+   "id": "bubble-words-6",
+   "name": "bubble-words-6",
+   "disabled": true,
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "components": {
+    "sindri.ui.text": {
+     "text": "",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.054,
+     "line_height": 0.061,
+     "color": [
+      0.008,
+      0.006,
+      0.042,
+      1
+     ],
+     "anchor": "center",
+     "layer": 86,
+     "bounds": [
+      1.2,
+      0.0
+     ],
+     "wrap": "word",
+     "line_align": "center"
+    }
+   }
+  },
+  {
    "id": "screen-pause",
    "name": "screen-pause",
    "components": {
@@ -7873,6 +9978,42 @@
    }
   },
   {
+   "id": "star-word-0",
+   "name": "star-word-0",
+   "parent": "star-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-word-0",
+      "words",
+      "star-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "HOME",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 123,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
    "id": "star-off-0",
    "name": "star-off-0",
    "parent": "star-0",
@@ -7942,6 +10083,42 @@
    }
   },
   {
+   "id": "star-word-1",
+   "name": "star-word-1",
+   "parent": "star-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-word-1",
+      "words",
+      "star-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "EVERY PRESENT",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 123,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
    "id": "star-off-1",
    "name": "star-off-1",
    "parent": "star-1",
@@ -8007,6 +10184,42 @@
      ],
      "stroke_width": 0.0,
      "corner_radius": 0.0
+    }
+   }
+  },
+  {
+   "id": "star-word-2",
+   "name": "star-word-2",
+   "parent": "star-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-word-2",
+      "words",
+      "star-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "NOT ONE HM?",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 123,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
     }
    }
   },
@@ -8185,15 +10398,16 @@
    }
   },
   {
-   "id": "change",
-   "name": "change",
+   "id": "once",
+   "name": "once",
    "parent": "screen-result",
    "components": {
     "weave.style": {
      "classes": [
-      "change",
+      "once",
       "button",
-      "plain"
+      "plain",
+      "half"
      ]
     },
     "sindri.ui.shape": {
@@ -8216,7 +10430,80 @@
      "corner_radius": 0.0
     },
     "sindri.ui.button": {
-     "label": "SOMEBODY ELSE"
+     "label": "ONCE MORE"
+    }
+   }
+  },
+  {
+   "id": "once-word",
+   "name": "once-word",
+   "parent": "once",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "once-word",
+      "words",
+      "button-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "ONCE MORE",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 202,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.0,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "change",
+   "name": "change",
+   "parent": "screen-result",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "change",
+      "button",
+      "plain",
+      "half"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 200,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "CALENDAR"
     }
    }
   },
@@ -8233,7 +10520,7 @@
      ]
     },
     "sindri.ui.text": {
-     "text": "SOMEBODY ELSE",
+     "text": "CALENDAR",
      "font": "fonts/LilitaOne-Regular.ttf",
      "font_size": 0.06,
      "line_height": 0.07,

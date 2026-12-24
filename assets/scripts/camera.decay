@@ -1,6 +1,6 @@
 // Over the house at night, over the child who is up in it.
 
-enum View { Title, Night, Caught, Bed }
+enum View { Title, Opening, Night, Caught, Bed }
 
 state Shot {
     var view = View.Title;
@@ -44,11 +44,19 @@ script CameraRig {
     // A little ahead of the feet, and towards whoever is about.
     var lead_x: number = 0.0;
     var lead_z: number = 0.0;
+    var view = View.Title;
+    var since: number = 0.0;
 
     fn start() { for i in 0..4 { lenses.push(World.find("lens-" + i)); } }
 
     fn update(dt: number) {
         clock += dt;
+        since += dt;
+        if view != Shot.view {
+            // Coming from somebody at the other end of the house takes a moment.
+            if Shot.view != View.Night || view != View.Opening { since = 9.0; } else { since = 0.0; }
+            view = Shot.view;
+        }
         // How far back to stand for a metre to fit across the lens.
         let across = 1.0 / (LENS * 2.0 * max(0.35, Viewport.aspect));
         var tx = 2.5 + sin(clock * 0.3) * 0.12;
@@ -59,6 +67,7 @@ script CameraRig {
         var rate = 3.0;
         match Shot.view {
             View.Title => { }
+            View.Opening => { tx = Shot.x + sin(clock * 0.5) * 0.15; ty = 0.75; tz = Shot.z; tf = max(6.2, 3.5 * across); tp = -38.0; }
             View.Night => {
                 tf = max(13.5, 6.0 * across);
                 // Leave a little of the wall behind, and none of the dark.
@@ -70,6 +79,7 @@ script CameraRig {
                 tz = clamp(Night.z - 0.3 + lead_z, min(4.7, deep - 1.4), max(4.7, 11.6 - deep));
                 tp = -58.0;
                 rate = 5.0;
+                if since < 1.8 { rate = 1.6 + 3.4 * since / 1.8; }
             }
             View.Caught => { tx = Shot.x; ty = 0.7; tz = Shot.z; tf = max(6.4, 3.4 * across); tp = -42.0; rate = 5.0; }
             View.Bed => { tx = Shot.x; ty = 0.6; tz = 1.3; tf = max(5.6, 3.2 * across); tp = -40.0; rate = 4.0; }

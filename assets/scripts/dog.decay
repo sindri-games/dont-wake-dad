@@ -1,5 +1,6 @@
 // The dog. Delighted to see anybody at all, with a bell on its collar. Keep
-// still beside it for a moment and it is content.
+// still beside it for a moment and it is content. It follows whoever it sees,
+// and gives up on whoever it does not.
 
 script Dog {
     var x: number = 8.85;
@@ -9,7 +10,10 @@ script Dog {
     var up: bool = false;
     var drowsy: number = 0.0;
     var fuss: number = 0.0;
+    // How long since it saw anybody, and where that was.
     var lost: number = 0.0;
+    var to_x: number = 0.0;
+    var to_z: number = 0.0;
     var bell: number = 0.0;
     var clock: number = 0.0;
     var gait: number = 0.0;
@@ -27,7 +31,7 @@ script Dog {
     on NightFalls() { x = 8.85; z = 5.05; yaw = 160.0; up = false; drowsy = 0.0; lie(); }
 
     on Noise(nx, nz, loud, kind) {
-        if up || kind == 4.0 || drowsy > 0.0 || !Night.live { return; }
+        if up || kind == 4.0 || drowsy > 0.0 || !Night.live || dog_deaf(Night.n) { return; }
         if away(x, z, nx, nz) < loud * 1.1 { wake(); }
     }
 
@@ -35,6 +39,7 @@ script Dog {
         up = true;
         fuss = 0.0;
         lost = 0.0;
+        to_x = Night.x; to_z = Night.z;
         bell = 0.4;
         Audio.play("audio/dog.wav", 0.5);
     }
@@ -46,22 +51,29 @@ script Dog {
         clock += dt;
         drowsy = max(0.0, drowsy - dt);
         var moving = 0.0;
+        // Some nights it has been waiting for somebody to play with.
+        if !up && Night.live && drowsy <= 0.0 && dog_eager(Night.n) && away(x, z, Night.x, Night.z) < 4.2 { wake(); }
         if up && Night.live {
             let d = away(x, z, Night.x, Night.z);
-            yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 7.0));
-            if d > 0.75 {
-                let step = min(2.1, d * 1.6) * dt;
-                let nx = x + (Night.x - x) / d * step;
-                let nz = z + (Night.z - z) / d * step;
-                let was = x + z * 100.0;
+            if d < 1.0 || d < 6.0 && in_view(x, z, Night.x, Night.z) { to_x = Night.x; to_z = Night.z; lost = 0.0; } else { lost += dt; }
+            let far = away(x, z, to_x, to_z);
+            if far > 0.2 { yaw += swing(yaw, heading(to_x - x, to_z - z)) * (1.0 - exp(-dt * 7.0)); }
+            if far > 0.75 || lost > 0.0 && far > 0.1 {
+                let step = min(2.1, far * 1.6) * dt;
+                let nx = x + (to_x - x) / far * step;
+                let nz = z + (to_z - z) / far * step;
+                let was = Vec2(x, z);
                 if !bumps(nx, z, 0.16) { x = nx; }
                 if !bumps(x, nz, 0.16) { z = nz; }
-                if x + z * 100.0 != was { moving = 1.0; lost = 0.0; } else { lost += dt; }
+                if was.distance(Vec2(x, z)) > step * 0.3 { moving = 1.0; }
                 bell -= dt * moving;
                 if bell <= 0.0 { bell = 0.75; Noise.emit(x, z, 2.6, 4.0); }
             }
             if d < 1.1 && Night.speed < 0.1 && Night.peek == 0.0 { fuss += dt; } else { fuss = max(0.0, fuss - dt * 0.5); }
-            if fuss > 1.3 || lost > 5.0 {
+            // Mom only came to see what all that ringing was about.
+            let settled = Mom.up && away(x, z, Mom.x, Mom.z) < 1.5 && Mom.sure < 0.2 && (Mom.mode == Mode.Check || Mom.mode == Mode.Search || Mom.mode == Mode.Look);
+            if settled { Say.emit(MOM, one_of(["Oh. It's you.", "Go to sleep, silly.", "Shhh. Good dog."]), 1.7); }
+            if fuss > 1.3 || lost > 2.5 || settled {
                 up = false;
                 drowsy = 9.0;
                 if fuss > 1.3 {

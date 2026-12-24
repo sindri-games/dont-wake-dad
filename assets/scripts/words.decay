@@ -38,7 +38,7 @@ shared fn child_phew() -> String { return one_of(["Phew!", "Too close!", "I'm a 
 
 // Where they were when it was over: in one of the hiding places, by something,
 // with the dog, or with a present in their hands.
-enum Where { Nowhere, Table, Coats, Curtain, Beds, Tree, Fridge, Dog, Hands, Parents }
+enum Where { Nowhere, Table, Coats, Curtain, Beds, Tree, Fridge, Dog, Hands, Parents, Robot }
 
 shared fn mom_caught(place: Where) -> String {
     return match place {
@@ -51,15 +51,22 @@ shared fn mom_caught(place: Where) -> String {
         Where.Dog => one_of(["\"And YOU were in on it?\"", "\"Good boy. Not you.\""]),
         Where.Hands => one_of(["\"Put. It. Down.\"", "\"And whose name is on that one?\""]),
         Where.Parents => one_of(["\"Looking for something?\"", "\"This is MY room.\""]),
+        Where.Robot => one_of(["\"Get. Off. Dustin.\"", "\"He has a job to do!\"", "\"That is not a taxi.\""]),
         _ => one_of(["\"Bed. Now.\"", "\"Do you know what time it is?\"", "\"I KNEW it.\"", "\"And where are WE going?\"", "\"One. Two...\""])
     };
 }
 shared fn dad_caught(place: Where) -> String {
     return match place {
         Where.Tree => one_of(["\"Hands off the tree!\"", "\"Even I'm not allowed to look!\""]),
+        Where.Robot => one_of(["\"MY ROBOT!\"", "\"...Is it fun?\""]),
         Where.Hands => one_of(["\"Is that one mine?\"", "\"Did it rattle? ...No! Bed!\""]),
         _ => one_of(["\"And WHAT are you doing up?\"", "\"Is it morning?\"", "\"You get this from your mother.\"", "\"Did you eat my cookie?\""])
     };
+}
+
+shared fn got_home(got: number, many: number) -> String {
+    if got >= many { return one_of(["Every single one. A legend in slippers.", "All of them. There is nothing left to guess.", "The lot! Now forget what you saw."]); }
+    return got + " of " + many + ". " + one_of(["Practise your surprised face.", "Act surprised on Christmas Eve.", "Sleep well. Suspiciously well."]);
 }
 
 // The morning after, more or less.

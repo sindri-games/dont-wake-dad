@@ -6,6 +6,7 @@
 @keyframes breathe { 50% { width: min(36.389vh, 82vw); height: 8.6111vh; } }
 @keyframes pop { 0% { width: 0.83333vh; height: 0.83333vh; } 60% { width: 12.778vh; height: 12.778vh; } }
 @keyframes bob { 50% { y: -15.833vh; } }
+@keyframes beckon { 50% { background: #ffe9a8; } }
 @keyframes alarm { 50% { background: #ff8a5c; } }
 
 .button { width: min(34.722vh, 78vw); height: 8.0556vh; background: #ffcf4a; border-radius: 2.7778vh; transition: background 90ms ease-out; }
@@ -15,6 +16,8 @@
 .plain { background: #3b3f86; height: 6.6667vh; }
 .plain:hover { background: #5257ad; }
 .plain > .button-word { color: #dfe6ff; font-size: 3.0556vh; line-height: 3.8889vh; height: 4.1667vh; }
+.half { width: min(16.944vh, 38vw); }
+.half > .button-word { font-size: 2.0833vh; line-height: 2.7778vh; }
 .small { width: 14.444vh; height: 5vh; border-radius: 1.6667vh; background: #2b2f6ecc; }
 .small:hover { background: #454a9c; }
 .small > .button-word { color: #c9d4ff; font-size: 2.0833vh; line-height: 2.7778vh; height: 3.0556vh; }
@@ -40,6 +43,56 @@
 .go { anchor: bottom; y: 10.833vh; }
 .sound { anchor: bottom; y: 3.6111vh; }
 
+/* --- The calendar ---------------------------------------------------------- */
+
+.calendar-sky { anchor: center; width: 100vw; height: 100vh; background: #0f1240; }
+.calendar-snow { anchor: bottom; y: 4.5833vh; width: 100vw; height: 9.1667vh; background: #ecf1ff; }
+.calendar-house { anchor: center; y: -1.3889vh; width: 45vh; height: 88.889vh; }
+.door-0 { x: 0vh; y: -34.167vh; width: 9.1667vh; height: 11.667vh; }
+.door-1 { x: -8.0556vh; y: -19.722vh; width: 10.833vh; height: 10.833vh; }
+.door-2 { x: 8.0556vh; y: -19.722vh; width: 10.833vh; height: 10.833vh; }
+.door-3 { x: -8.0556vh; y: -5.8333vh; width: 10.833vh; height: 10.833vh; }
+.door-4 { x: 8.0556vh; y: -5.8333vh; width: 10.833vh; height: 10.833vh; }
+.door-5 { x: -8.0556vh; y: 8.0556vh; width: 10.833vh; height: 10.833vh; }
+.door-6 { x: 8.0556vh; y: 8.0556vh; width: 10.833vh; height: 10.833vh; }
+.door-7 { x: 0vh; y: 21.806vh; width: 9.1667vh; height: 9.1667vh; }
+.door { position: absolute; anchor: center; border-radius: 1.1111vh; background: #1b1d52; }
+.door-round { border-radius: 5.5556vh; }
+.door.open { background: #ffcf6e; }
+.door.open:hover { background: #ffe09a; }
+.screen-calendar.on > .door.open.on { animation: beckon 1100ms ease-in-out infinite; }
+.door-face { position: absolute; x: 0vh; y: 0.41667vh; width: 8.6111vh; height: 8.6111vh; tint: #ffffff00; }
+.door-round > .door-face { width: 7.2222vh; height: 7.2222vh; }
+.door.open > .door-face { tint: #ffffff; }
+.door-word { font-size: 4.1667vh; line-height: 5vh; color: #7c86d8; }
+.door.open > .door-word { x: -3.3333vh; y: 3.6111vh; width: 4.1667vh; height: 3.3333vh; font-size: 2.3611vh; line-height: 2.9167vh; color: #ffffff; }
+.door-0.open > .door-word { x: -2.6389vh; y: 4.1667vh; }
+.door-round.open > .door-word { x: 0vh; y: 3.1944vh; }
+.door-stars { position: absolute; x: 0vh; y: -4.0278vh; width: 8.3333vh; height: 2.5vh; direction: row; gap: 0.13889vh; align-items: center; justify-content: center; }
+.door-round > .door-stars { y: -2.9167vh; }
+.door-star { width: 2.3611vh; height: 2.3611vh; tint: #ffffff00; }
+.door.open > .door-stars > .door-star { tint: #3a2a5ec0; }
+.door.open > .door-stars > .door-star.on { tint: #ffffff; }
+.calendar-title-box { anchor: top_left; x: 13.056vh; y: -3.6111vh; width: 24.444vh; height: 5.5556vh; }
+.calendar-title { font-size: 4.7222vh; line-height: 5.5556vh; color: #ffd84a; }
+.calendar-tally { anchor: top_right; x: -6.3889vh; y: -3.6111vh; width: 10.833vh; height: 4.4444vh; background: #2b2f6ecc; border-radius: 1.6667vh; }
+.calendar-tally-star { position: absolute; x: -3.4722vh; y: 0vh; width: 3.0556vh; height: 3.0556vh; }
+.calendar-stars { x: 1.5278vh; font-size: 2.0833vh; line-height: 2.6389vh; }
+.calendar-line-box { anchor: bottom; y: 3.0556vh; width: 27.778vh; height: 5.2778vh; x: 6.3889vh; }
+.calendar-line { font-size: 2.0833vh; line-height: 2.5vh; color: #2a1a5e; }
+.calendar-back { anchor: bottom_left; x: 8.0556vh; y: 3.0556vh; }
+
+/* --- Who it will be tonight ------------------------------------------------- */
+
+.opening-top { anchor: top; y: -20.833vh; width: 100vw; height: 41.667vh; }
+.opening-low { anchor: bottom; y: 16.667vh; width: 100vw; height: 33.333vh; }
+.opening-day-box { anchor: top; y: -7.2222vh; width: 96vw; height: 4.1667vh; }
+.opening-day { font-size: 2.9167vh; line-height: 3.6111vh; color: #aebcf5; }
+.opening-title-box { anchor: top; y: -15.556vh; width: min(77.778vh, 92vw); height: 12.222vh; }
+.opening-title { font-size: min(5.2778vh, 11vw); line-height: min(5.8333vh, 12vw); color: #ffd84a; }
+.opening-line-box { anchor: bottom; y: 9.7222vh; width: min(63.889vh, 90vw); height: 7.2222vh; }
+.opening-line { font-size: 2.7778vh; line-height: 3.4722vh; }
+
 /* --- The night ---------------------------------------------------------------- */
 
 .dad-face { anchor: top_left; x: 5.2778vh; y: -5.8333vh; width: 8.3333vh; height: 8.3333vh; }
@@ -52,6 +105,8 @@
 .pips { anchor: top_left; x: 22.778vh; y: -8.0556vh; width: 25.556vh; height: 3.6111vh; direction: row; gap: 0.27778vh; align-items: center; justify-content: start; }
 .pip { width: 3.3333vh; height: 3.3333vh; }
 .pip-off, .pip-on { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+.pip-off { tint: #ffffff70; }
+.pip.need > .pip-off { tint: #ffffff; }
 .pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
 .pip.on > .pip-on { tint: #ffffff; }
 .pause { anchor: top_right; x: -4.4444vh; y: -4.1667vh; width: 6.1111vh; height: 5.5556vh; }
@@ -69,16 +124,19 @@
 .pause-title { font-size: 7.5vh; line-height: 8.6111vh; }
 .pause-on { anchor: center; y: 1.1111vh; }
 .pause-out { anchor: center; y: -8.0556vh; }
-.result-top { anchor: top; y: -22.222vh; width: 100vw; height: 44.444vh; }
+.result-top { anchor: top; y: -26.389vh; width: 100vw; height: 52.778vh; }
 .result-low { anchor: bottom; y: 20.833vh; width: 100vw; height: 41.667vh; }
 .result-title-box { anchor: top; y: -9.1667vh; width: 98vw; height: 8.8889vh; }
 .result-title { font-size: min(7.2222vh, 11vw); line-height: 8.3333vh; color: #ffd84a; }
-.stars { anchor: top; y: -19.722vh; width: 36.111vh; height: 11.667vh; direction: row; gap: 0.55556vh; align-items: center; justify-content: center; }
+.stars { anchor: top; y: -19.722vh; width: 41.667vh; height: 11.667vh; direction: row; gap: 2.2222vh; align-items: center; justify-content: center; }
 .star { width: 10.833vh; height: 10.833vh; }
 .star-art { position: absolute; x: 0vh; y: 0vh; width: 10.833vh; height: 10.833vh; }
 .star-lit { tint: #ffffff00; }
 .star.on > .star-lit { tint: #ffffff; animation: pop 420ms ease-out; }
+.star-word { y: -6.1111vh; width: 13.333vh; height: 2.2222vh; font-size: 1.6667vh; line-height: 2.0833vh; color: #7f8ad0; }
+.star.on > .star-word { color: #ffffff; }
 .result-line-box { anchor: bottom; y: 23.889vh; width: min(63.889vh, 90vw); height: 7.2222vh; }
 .result-line { font-size: 2.6389vh; line-height: 3.3333vh; }
 .again { anchor: bottom; y: 15vh; }
-.change { anchor: bottom; y: 6.3889vh; }
+.once { anchor: bottom; x: -8.8889vh; y: 6.3889vh; }
+.change { anchor: bottom; x: 8.8889vh; y: 6.3889vh; }

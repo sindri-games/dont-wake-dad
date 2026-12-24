@@ -1,31 +1,48 @@
-//! Many nights, by players of different skill, to see how hard they are:
-//! cargo run --release --bin nights -- [nights each]
+//! Every night, many times, by players of different skill, to see how hard they
+//! are: cargo run --release --bin nights -- [times each] [only this day]
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use house::{Bot, EXPERT, Ending, GOOD, NEW, Night};
 
+struct Played {
+    name: &'static str,
+    n: usize,
+    kid: u8,
+    seed: u64,
+    ending: Ending,
+    got: f32,
+    phews: f32,
+    noticed: bool,
+    time: f32,
+    at: [f32; 2],
+}
+
 /// One night told second by second, up to its end.
-fn tell(name: &str, skill: house::Skill, kid: u8, seed: u64) {
-    let mut night = Night::begin(kid);
-    let mut bot = Bot::new(skill, seed);
+fn tell(name: &str, skill: house::Skill, n: usize, kid: u8, seed: u64) {
+    let mut night = Night::begin(n, kid);
+    let mut bot = Bot::new(n, skill, seed);
     let mut lines = vec![];
     let mut next = 0.0;
     while night.is("Night.live") && night.time < 180.0 {
-        bot.steer(&mut night);
+        if name == "asleep" {
+            night.put_child(2.5, 2.7);
+        } else {
+            bot.steer(&mut night);
+        }
         if night.time >= next {
             next += 0.5;
             let (g, [x, z]) = (|n: &str| night.get(n), night.child());
             lines.push(format!(
-                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  has {} at {} part {:.1} opened {}",
+                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  dustin {:4.1},{:4.1}  has {} at {} part {:.1} opened {}",
                 night.time, bot.steer[0], bot.steer[1], bot.goal as i64, g("Night.hidden"), g("Mom.x"), g("Mom.z"), g("Mom.yaw"), g("Mom.mode"), g("Mom.to_x"), g("Mom.to_z"),
-                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
+                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Dustin.x"), g("Dustin.z"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
             ));
         }
         night.step();
     }
-    println!("{name} {kid} {seed}: {:?}", night.ending());
+    println!("{name} on the {}th as {kid}, {seed}: {:?}", 17 + n, night.ending());
     let last = std::env::var("LAST").ok().and_then(|n| n.parse().ok()).unwrap_or(24);
     for line in &lines[lines.len().saturating_sub(last)..] {
         println!("{line}");
@@ -34,7 +51,8 @@ fn tell(name: &str, skill: house::Skill, kid: u8, seed: u64) {
 
 fn main() {
     if let Ok(which) = std::env::var("TELL") {
-        // TELL="good 1 3": who, which child, which seed.
+        // TELL="good 18 1 3": who, which day, which child, which seed. An
+        // "asleep" one never leaves the bed.
         let mut words = which.split_whitespace();
         let name = words.next().expect("a player").to_owned();
         let skill = match name.as_str() {
@@ -43,16 +61,20 @@ fn main() {
             _ => NEW,
         };
         let mut number = || words.next().and_then(|n| n.parse::<u64>().ok()).expect("a number");
-        let (kid, seed) = (number() as u8, number());
-        return tell(&name, skill, kid, seed);
+        let (n, kid, seed) = (number() as usize - 17, number() as u8, number());
+        return tell(&name, skill, n, kid, seed);
     }
-    let many: usize = std::env::args().nth(1).and_then(|n| n.parse().ok()).unwrap_or(8);
+    let mut words = std::env::args().skip(1).filter_map(|n| n.parse::<usize>().ok());
+    let many = words.next().unwrap_or(3);
+    let only = words.next();
     let players = [("expert", EXPERT), ("good", GOOD), ("new", NEW)];
     let mut jobs = vec![];
-    for (name, skill) in players {
-        for kid in 0..3u8 {
-            for seed in 0..many {
-                jobs.push((name, skill, kid, seed as u64 + 1));
+    for n in (0..house::house().nights.len()).filter(|n| only.is_none_or(|day| day == n + 17)) {
+        for (name, skill) in players {
+            for kid in 0..3u8 {
+                for seed in 0..many {
+                    jobs.push((name, skill, n, kid, seed as u64 + 1));
+                }
             }
         }
     }
@@ -62,33 +84,40 @@ fn main() {
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
             scope.spawn(|| {
-                while let Some((name, skill, kid, seed)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).copied() {
-                    let mut night = Night::begin(kid);
-                    let ending = Bot::new(skill, seed).play(&mut night, 180.0);
-                    let at = night.child();
-                    done.lock().expect("no panic").push((name, kid, ending, night.get("Night.got"), night.get("Night.phews"), night.time, at));
+                while let Some((name, skill, n, kid, seed)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).copied() {
+                    let mut night = Night::begin(n, kid);
+                    let ending = Bot::new(n, skill, seed).play(&mut night, 180.0);
+                    done.lock().expect("no panic").push(Played {
+                        name, n, kid, seed, ending, got: night.get("Night.got"), phews: night.get("Night.phews"), noticed: night.is("Night.noticed"), time: night.time, at: night.child(),
+                    });
                 }
             });
         }
     });
     let done = done.into_inner().expect("no panic");
-    let played: f32 = done.iter().map(|d| d.5).sum();
+    let played: f32 = done.iter().map(|d| d.time).sum();
     println!("{} nights, {:.0} s of play in {:.0} s", done.len(), played, started.elapsed().as_secs_f32());
-    for (name, _) in players {
-        for (kid, who) in ["Agnes", "Amund", "Alma"].iter().enumerate() {
-            let these: Vec<_> = done.iter().filter(|d| d.0 == name && usize::from(d.1) == kid).collect();
-            let count = |e: Ending| these.iter().filter(|d| d.2 == e).count();
-            let mean = |f: &dyn Fn(&(&str, u8, Ending, f32, f32, f32, [f32; 2])) -> f32| these.iter().map(|d| f(d)).sum::<f32>() / these.len() as f32;
+    println!("day player    home  Agnes Amund Alma   by Mom Dad  morning  presents  unnoticed  phews  seconds");
+    for n in 0..house::house().nights.len() {
+        for (name, _) in players {
+            let these: Vec<_> = done.iter().filter(|d| d.name == name && d.n == n).collect();
+            if these.is_empty() {
+                continue;
+            }
+            let count = |test: &dyn Fn(&Played) -> bool| these.iter().filter(|d| test(d)).count();
+            let mean = |f: &dyn Fn(&Played) -> f32| these.iter().map(|d| f(d)).sum::<f32>() / these.len() as f32;
+            let as_kid = |kid: u8| count(&|d| d.kid == kid && d.ending == Ending::Home);
             println!(
-                "{name:7} {who:6} home {:2} of {:2}  mom {:2}  dad {:2}  morning {:2}   presents {:.1}  phews {:.1}  {:.0} s",
-                count(Ending::Home), these.len(), count(Ending::Mom), count(Ending::Dad), count(Ending::Morning),
-                mean(&|d| d.3), mean(&|d| d.4), mean(&|d| d.5)
+                "{:3} {name:7} {:3}/{:<3} {:4} {:5} {:4} {:9} {:3} {:8} {:9.1} {:9} {:7.1} {:8.0}",
+                17 + n, count(&|d| d.ending == Ending::Home), these.len(), as_kid(0), as_kid(1), as_kid(2),
+                count(&|d| d.ending == Ending::Mom), count(&|d| d.ending == Ending::Dad), count(&|d| d.ending == Ending::Morning),
+                mean(&|d| d.got), count(&|d| d.ending == Ending::Home && !d.noticed), mean(&|d| d.phews), mean(&|d| d.time)
             );
         }
     }
     if std::env::var("WHERE").is_ok() {
-        for d in done.iter().filter(|d| d.2 != Ending::Home) {
-            println!("{:7} {} {:?} after {:.0} s with {} at {:.1},{:.1}", d.0, d.1, d.2, d.5, d.3, d.6[0], d.6[1]);
+        for d in done.iter().filter(|d| d.ending != Ending::Home) {
+            println!("{} {} {} {}: {:?} after {:.0} s with {} at {:.1},{:.1}", d.name, 17 + d.n, d.kid, d.seed, d.ending, d.time, d.got, d.at[0], d.at[1]);
         }
     }
 }

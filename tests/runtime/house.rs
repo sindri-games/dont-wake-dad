@@ -10,6 +10,29 @@ use sindri_runtime::{ProjectRun, StepReport};
 pub const STEP: f32 = 1.0 / 60.0;
 const TIPTOE: f32 = 1.2;
 
+/// Somebody's way round the house, and how long they look about at each stop.
+#[derive(Default)]
+pub struct Round {
+    pub stops: Vec<usize>,
+    pub looks: Vec<f32>,
+}
+
+/// What `tools/nights.py` says about one night.
+pub struct Tonight {
+    pub need: usize,
+    /// One for every slot; those off the map are not there.
+    pub treats: Vec<[f32; 2]>,
+    pub ducks: Vec<[f32; 2]>,
+    pub mom: Round,
+    pub dad: Round,
+}
+
+impl Tonight {
+    pub fn many(&self) -> usize {
+        self.treats.iter().filter(|t| t[0] >= 0.0).count()
+    }
+}
+
 /// What `tools/house.py` says about the house.
 pub struct House {
     pub wide: f32,
@@ -17,13 +40,10 @@ pub struct House {
     pub solids: Vec<[f32; 4]>,
     pub walls: Vec<[f32; 4]>,
     pub hides: Vec<[f32; 4]>,
-    pub treats: Vec<[f32; 2]>,
     pub creaks: Vec<[f32; 2]>,
-    pub toys: Vec<[f32; 2]>,
     pub lit: Vec<[f32; 3]>,
     pub nodes: Vec<[f32; 2]>,
-    pub patrol: Vec<usize>,
-    pub looks: Vec<f32>,
+    pub nights: Vec<Tonight>,
     /// From one node towards another, which comes next.
     pub routes: Vec<Vec<usize>>,
 }
@@ -52,13 +72,22 @@ impl House {
             solids: rows(&v["solids"]),
             walls: rows(&v["walls"]),
             hides: rows(&v["hides"]),
-            treats: rows(&v["treats"]),
             creaks: rows(&v["creaks"]),
-            toys: rows(&v["toys"]),
             lit: rows(&v["lit"]),
             nodes: rows(&v["nodes"]),
-            patrol: list(&v["patrol"]).iter().map(|n| *n as usize).collect(),
-            looks: list(&v["looks"]),
+            nights: v["nights"].as_array().expect("nights").iter().map(|n| {
+                let round = |who: &str| n["rounds"].get(who).map_or_else(Round::default, |r| Round {
+                    stops: list(&r["stops"]).iter().map(|s| *s as usize).collect(),
+                    looks: list(&r["looks"]),
+                });
+                Tonight {
+                    need: n["need"].as_f64().expect("a number") as usize,
+                    treats: rows(&n["treats"]),
+                    ducks: rows(&n["ducks"]),
+                    mom: round("mom"),
+                    dad: round("dad"),
+                }
+            }).collect(),
             routes: v["routes"].as_array().expect("rows").iter().map(|r| list(r).iter().map(|n| *n as usize).collect()).collect(),
         }
     }
@@ -125,6 +154,8 @@ pub enum Ending {
 pub struct Night {
     pub run: ProjectRun,
     pub time: f32,
+    /// Which of the nights, from 0.
+    pub n: usize,
 }
 
 impl Night {
@@ -132,21 +163,34 @@ impl Night {
     pub fn open(size: [f32; 2]) -> Self {
         let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let run = ProjectRun::open(&project, size).expect("the game opens");
-        let mut night = Self { run, time: 0.0 };
+        let mut night = Self { run, time: 0.0, n: 0 };
         night.run.connect(0);
         night.play(0.2);
         night
     }
 
-    /// Out of bed as `kid`: 0 Agnes, 1 Amund, 2 Alma.
-    pub fn begin(kid: u8) -> Self {
+    pub fn press(&mut self, key: Key) {
+        self.run.key(key, true);
+        self.step();
+        self.run.key(key, false);
+        self.step();
+    }
+
+    /// Out of bed on night `n` as `kid`: 0 Agnes, 1 Amund, 2 Alma.
+    pub fn begin(n: usize, kid: u8) -> Self {
         let mut night = Self::open([412.0, 892.0]);
-        night.run.set_board("Night.kid", f32::from(kid));
-        night.run.key(Key::Enter, true);
-        night.step();
-        night.run.key(Key::Enter, false);
-        night.step();
+        night.set("Night.kid", f32::from(kid));
+        night.set("Night.n", n as f32);
+        night.n = n;
+        // From the title to its opening, and past that.
+        night.press(Key::Enter);
+        night.play(0.5);
+        night.press(Key::Enter);
         night.begun()
+    }
+
+    pub fn tonight(&self) -> &'static Tonight {
+        &house().nights[self.n]
     }
 
     /// The same with a thumb, as on a phone.
@@ -154,6 +198,7 @@ impl Night {
         let mut night = Self::open([412.0, 892.0]);
         night.tap(&format!("kid-{kid}"));
         night.tap("go");
+        night.play(4.0);
         night.begun()
     }
 
@@ -254,15 +299,15 @@ pub struct Skill {
     pub knows_round: bool,
     /// Whether they wait for a snore before making a noise.
     pub minds_snore: bool,
-    /// How many presents they want.
-    pub want: usize,
+    /// How many presents they want beyond what will do.
+    pub greed: usize,
     /// How far from the edge of her sight they like to be, in metres.
     pub wary: f32,
 }
 
-pub const EXPERT: Skill = Skill { delay: 0.15, knows_round: true, minds_snore: true, want: 7, wary: 0.5 };
-pub const GOOD: Skill = Skill { delay: 0.3, knows_round: true, minds_snore: true, want: 4, wary: 0.5 };
-pub const NEW: Skill = Skill { delay: 0.45, knows_round: false, minds_snore: false, want: 3, wary: 0.2 };
+pub const EXPERT: Skill = Skill { delay: 0.15, knows_round: true, minds_snore: true, greed: 7, wary: 0.5 };
+pub const GOOD: Skill = Skill { delay: 0.3, knows_round: true, minds_snore: true, greed: 1, wary: 0.5 };
+pub const NEW: Skill = Skill { delay: 0.45, knows_round: false, minds_snore: false, greed: 0, wary: 0.2 };
 
 const CELL: f32 = 0.3;
 /// How long one square takes, on tiptoe and at a run.
@@ -295,7 +340,8 @@ struct Floor {
     down: usize,
     free: Vec<bool>,
     cover: Vec<bool>,
-    noisy: Vec<f32>,
+    /// Where it squeaks or creaks, for every night.
+    noisy: Vec<Vec<f32>>,
     sees: Vec<u64>,
     ways: Vec<Vec<u32>>,
 }
@@ -332,16 +378,18 @@ impl Floor {
         let h = house();
         let (across, down) = ((h.wide / CELL) as usize, (h.deep / CELL) as usize + 1);
         let n = across * down;
-        let mut floor = Self { across, down, free: vec![false; n], cover: vec![false; n], noisy: vec![0.0; n], sees: vec![0; n * n / 64 + 1], ways: vec![vec![]; n] };
+        let mut floor = Self { across, down, free: vec![false; n], cover: vec![false; n], noisy: vec![vec![0.0; n]; h.nights.len()], sees: vec![0; n * n / 64 + 1], ways: vec![vec![]; n] };
         for i in 0..n {
             let p = floor.at(i);
             floor.free[i] = !h.is_solid(p, 0.2);
             floor.cover[i] = h.hides.iter().any(|s| apart(p, [s[0], s[1]]) < s[2] - 0.12) || p[0] < 4.85 && p[1] < 2.95;
-            if h.creaks.iter().any(|c| (p[0] - c[0]).abs() < 0.5 && (p[1] - c[1]).abs() < 0.34) {
-                floor.noisy[i] = 1.0;
-            }
-            if h.toys.iter().any(|t| apart(p, *t) < 0.4) {
-                floor.noisy[i] = 2.0;
+            for (noisy, night) in floor.noisy.iter_mut().zip(&h.nights) {
+                if h.creaks.iter().any(|c| (p[0] - c[0]).abs() < 0.5 && (p[1] - c[1]).abs() < 0.34) {
+                    noisy[i] = 1.0;
+                }
+                if night.ducks.iter().any(|t| apart(p, *t) < 0.4) {
+                    noisy[i] = 2.0;
+                }
             }
         }
         for a in 0..n {
@@ -380,6 +428,7 @@ fn floor() -> &'static Floor {
 
 pub struct Bot {
     skill: Skill,
+    n: usize,
     past: Vec<Seen>,
     /// Where the stick is held.
     pub steer: [f32; 2],
@@ -398,9 +447,9 @@ pub struct Bot {
 }
 
 impl Bot {
-    pub fn new(skill: Skill, seed: u64) -> Self {
+    pub fn new(n: usize, skill: Skill, seed: u64) -> Self {
         let dice = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
-        let mut bot = Self { skill, past: vec![], steer: [0.0; 2], think: 0.0, goal: usize::MAX, far: vec![], nearest: f32::MAX, waited: 0.0, dice, wait: 0.0, opened: vec![false; house().treats.len()] };
+        let mut bot = Self { skill, n, past: vec![], steer: [0.0; 2], think: 0.0, goal: usize::MAX, far: vec![], nearest: f32::MAX, waited: 0.0, dice, wait: 0.0, opened: house().nights[n].treats.iter().map(|t| t[0] < 0.0).collect() };
         bot.roll();
         bot.wait = bot.roll() * 6.0;
         bot
@@ -448,7 +497,7 @@ impl Bot {
 
     /// Where somebody will be and look, slice by slice, as far as can be told:
     /// square, place, yaw, and how much further round they may be looking.
-    fn guess(&self, who: Grownup, slice: f32) -> Vec<(usize, [f32; 2], f32, f32)> {
+    fn guess(&self, who: Grownup, round_of: &Round, slice: f32) -> Vec<(usize, [f32; 2], f32, f32)> {
         let h = house();
         let (mut at, mut yaw, mut to, mut goal) = (who.at, who.yaw, who.to, who.goal);
         let mut stop = who.stop;
@@ -498,18 +547,21 @@ impl Bot {
                     // Had a look, found nobody, and back to the round.
                     pause = 2.6;
                     round = true;
-                    goal = h.nodes[h.patrol[stop]];
+                    if round_of.stops.is_empty() {
+                        break;
+                    }
+                    goal = h.nodes[round_of.stops[stop]];
                     to = h.nodes[node(at)];
                     continue;
                 }
-                if !self.skill.knows_round {
+                if !self.skill.knows_round || round_of.stops.is_empty() {
                     // Anybody's guess: looking about, here.
                     spread = 60.0;
                     break;
                 }
-                pause = h.looks[stop];
-                stop = (stop + 1) % h.patrol.len();
-                goal = h.nodes[h.patrol[stop]];
+                pause = round_of.looks[stop];
+                stop = (stop + 1) % round_of.stops.len();
+                goal = h.nodes[round_of.stops[stop]];
                 to = goal;
             }
         }
@@ -547,7 +599,7 @@ impl Bot {
             }
             for j in &f.ways[i] {
                 let j = *j as usize;
-                let cost = d + apart(f.at(i), f.at(j)) / (TIPTOE * SLICE) + f.noisy[i] * 8.0;
+                let cost = d + apart(f.at(i), f.at(j)) / (TIPTOE * SLICE) + f.noisy[self.n][i] * 8.0;
                 if cost < self.far[j] {
                     self.far[j] = cost;
                     heap.push((std::cmp::Reverse((cost * 1000.0) as u32), j));
@@ -557,7 +609,7 @@ impl Bot {
     }
 
     fn decide(&mut self, night: &Night) -> [f32; 2] {
-        let (h, f) = (house(), floor());
+        let (tonight, f) = (&house().nights[self.n], floor());
         let me = night.child();
         let back = ((self.skill.delay / STEP) as usize).min(self.past.len() - 1);
         let seen = self.past[self.past.len() - 1 - back];
@@ -565,14 +617,14 @@ impl Bot {
         let here = f.nearest(me);
 
         // What next: the nearest present, or bed.
-        let near = |i: usize| (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), h.treats[i]) < 0.7).collect::<Vec<_>>();
+        let near = |i: usize| (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), tonight.treats[i]) < 0.7).collect::<Vec<_>>();
         let shaking = night.get("Night.at");
-        if got >= self.skill.want.min(h.treats.len()) {
+        if got >= (tonight.need + self.skill.greed).min(tonight.many()) {
             let bed: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && f.at(*s)[0] < 4.6 && f.at(*s)[1] < 2.8).collect();
             self.aim(1000, &bed);
         } else if self.goal >= 1000 || self.opened[self.goal] || self.goal == usize::MAX {
             let mut best = (f32::MAX, 0);
-            for i in 0..h.treats.len() {
+            for i in 0..tonight.treats.len() {
                 if self.opened[i] {
                     continue;
                 }
@@ -595,7 +647,7 @@ impl Bot {
 
         // A noise now is a noise he hears, or not.
         if treat && there && shaking as usize == self.goal && self.skill.minds_snore && !seen.dad.up {
-            let d = apart(h.treats[self.goal], [11.85, 4.9]) * if h.treats[self.goal][0] < 10.0 { 1.4 } else { 1.0 };
+            let d = apart(tonight.treats[self.goal], [11.85, 4.9]) * if tonight.treats[self.goal][0] < 10.0 { 1.4 } else { 1.0 };
             let quiet = night.is("Night.snoring");
             let wake = night.get("Night.wake");
             if d < 2.5 && !quiet && wake > 0.15 && night.get("Night.part") < 0.99 {
@@ -610,7 +662,14 @@ impl Bot {
     }
 
     fn danger_soon(&self, seen: Seen, here: usize) -> bool {
-        [seen.mom, seen.dad].iter().filter(|g| g.up).any(|g| self.guess(*g, SLICE).iter().take(6).any(|w| self.seen_from(*w, here) > 0.0))
+        self.ways(seen, SLICE).iter().any(|w| w.iter().take(6).any(|w| self.seen_from(*w, here) > 0.0))
+    }
+
+    /// Where everybody who is up will be, slice by slice.
+    fn ways(&self, seen: Seen, slice: f32) -> Vec<Vec<(usize, [f32; 2], f32, f32)>> {
+        let tonight = &house().nights[self.n];
+        let up = [(seen.mom, &tonight.mom), (seen.dad, &tonight.dad)];
+        up.into_iter().filter(|(g, _)| g.up).map(|(g, round)| self.guess(g, round, slice)).collect()
     }
 
     /// How bad it is to be on a square for a slice, somebody being where they are.
@@ -642,7 +701,8 @@ impl Bot {
         // Somebody after them, and near: this is what running is for.
         let hunted = [seen.mom, seen.dad].iter().any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0) || night.get("Mom.sure").max(night.get("Dad.sure")) > 0.3;
         let slice = if hunted { DASH } else { SLICE };
-        let ways: Vec<Vec<_>> = [seen.mom, seen.dad].iter().filter(|g| g.up).map(|g| self.guess(*g, slice)).collect();
+        let ways = self.ways(seen, slice);
+        let noisy = &f.noisy[self.n];
         let mut cost = vec![f32::MAX; n];
         let mut first = vec![(here as u32, false); n];
         cost[here] = 0.0;
@@ -650,7 +710,7 @@ impl Bot {
             let p = f.at(i);
             let far = |g: &Grownup| apart(g.at, p) * if f.in_view(f.square(g.at), i) { 1.0 } else { 1.4 };
             let snore = if seen.dad.up { 1.0 } else { 1.5 };
-            far(&seen.mom) < loud || far(&seen.dad) * snore < loud
+            seen.mom.up && far(&seen.mom) < loud || far(&seen.dad) * snore < loud
         };
         let mut reach = vec![here];
         for t in 0..SLICES {
@@ -686,8 +746,8 @@ impl Bot {
                     let j = *j as usize;
                     let long = apart(f.at(i), f.at(j)) / (TIPTOE * SLICE);
                     let mut noise = 0.0;
-                    if f.noisy[j] > 0.0 && f.noisy[i] < f.noisy[j] {
-                        noise = if hears(j, if f.noisy[j] > 1.5 { 5.4 } else { 3.6 }) { 14.0 } else { 1.5 };
+                    if noisy[j] > 0.0 && noisy[i] < noisy[j] {
+                        noise = if hears(j, if noisy[j] > 1.5 { 5.4 } else { 3.6 }) { 14.0 } else { 1.5 };
                     }
                     let c = base + danger(j) * long + long + noise;
                     if c < next[j] {
@@ -719,10 +779,8 @@ impl Bot {
     }
 
     fn note_opened(&mut self, night: &Night) {
-        let h = house();
-        for i in 0..h.treats.len() {
-            let gone = night.run.entity(&format!("treat-{i}")).is_some_and(|e| !night.run.world.is_active(e));
-            self.opened[i] = gone;
+        for i in 0..self.opened.len() {
+            self.opened[i] = night.run.entity(&format!("treat-{i}")).is_some_and(|e| !night.run.world.is_active(e));
         }
     }
 }

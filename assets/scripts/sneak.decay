@@ -1,8 +1,11 @@
 // The child who is up: feet, noise, presents and hiding places.
 
 state Night {
-    // Whether the night is running: not on the title, nor once it is decided.
+    // Which of the nights in tools/nights.py, and whether it is running: not on
+    // the title, nor while it is being introduced, nor once it is decided.
+    var n: number = 0.0;
     var live: bool = false;
+    var opening: bool = false;
     var paused: bool = false;
     var x: number = 2.5;
     var z: number = 2.9;
@@ -14,10 +17,15 @@ state Night {
     var still: number = 0.0;
     var hidden: bool = false;
     var lit: bool = false;
-    // Presents peeked at, the one within reach (or -1), how far along it is,
-    // and the same while it is being shaken.
+    // Presents peeked at, how many there are and how many are enough; the one
+    // within reach (or -1) and where it is, how far along it is, and the same
+    // while it is being shaken.
     var got: number = 0.0;
+    var many: number = 7.0;
+    var need: number = 3.0;
     var at: number = -1.0;
+    var at_x: number = 0.0;
+    var at_z: number = 0.0;
     var part: number = 0.0;
     var peek: number = 0.0;
     // How nearly awake Dad is, whether he is snoring, and whether he is up.
@@ -28,8 +36,16 @@ state Night {
     var carried: bool = false;
     // Which hiding place they are in, or -1.
     var spot: number = -1.0;
-    // How often somebody went by without noticing.
+    // Where they are asked to go, one long, and how hard, 0 to 1; and whether
+    // that steers Dustin, with them on his back.
+    var ask_x: number = 0.0;
+    var ask_z: number = 0.0;
+    var push: number = 0.0;
+    var riding: bool = false;
+    // How often somebody went by without noticing, and whether anybody ever
+    // noticed anything.
     var phews: number = 0.0;
+    var noticed: bool = false;
     // Which child: 0 Agnes, 1 Amund, 2 Alma.
     var kid: number = 1.0;
 }
@@ -44,18 +60,19 @@ state Thumb {
 }
 
 // Something was heard: where, how far it carries, and what it was (0 a step,
-// 1 a board, 2 a toy, 3 a present, 4 the dog).
+// 1 a board, 2 a duck, 3 a present, 4 the dog, 6 Dustin).
 event Noise(x: number, z: number, loud: number, kind: number);
 event Heard(x: number, z: number);
 event Peeked(which: number);
+// Somebody else went over a duck.
+event Trodden(which: number);
 event Phew();
-event Caught(dad: bool);
+event Caught(who: number);
 event Home();
-// Mom or Dad stands by a bed with their arms crossed.
-event Scold(dad: bool, x: number, z: number);
+// Whoever it was stands by a bed with their arms crossed.
+event Scold(who: number, x: number, z: number);
 event NightFalls();
 
-shared const NEEDED: number = 3.0;
 shared const TIPTOE: number = 1.2;
 // Any faster than this and it is running.
 shared const RUNS: number = 1.32;
@@ -132,12 +149,10 @@ script Sneak {
         hx = hide_x(); hz = hide_z(); hr = hide_r(); how = hide_how();
         rx = rest_x(); rw = rest_wide(); rz = rest_z();
         curtain = World.find("curtain"); full = World.find("curtain-full");
-        tx = treat_x(); tz = treat_z();
         cx = creak_x(); cz = creak_z();
-        ox = toy_x(); oz = toy_z();
         lx = lit_x(); lz = lit_z(); lr = lit_r();
-        for i in 0..TREATS { gifts.push(World.find("treat-" + i)); part.push(0.0); }
-        for i in 0..TOYS { toys.push(World.find("toy-" + i)); squash.push(0.0); }
+        for i in 0..SLOTS { gifts.push(World.find("treat-" + i)); part.push(0.0); }
+        for i in 0..DUCKS { toys.push(World.find("duck-" + i)); squash.push(0.0); }
     }
 
     on NightFalls() {
@@ -147,13 +162,13 @@ script Sneak {
         if Night.kid == 2.0 { top = 3.0; weight = 1.18; grip = 8.0; tall = 1.1; long = 0.53; }
         tucked = 0.0;
         drape(false, 0.0);
-        for i in 0..TREATS { part[i] = 0.0; World.set_active(gifts[i], true); lay(i); }
+        lay_out();
         Night.x = 0.9 + Night.kid * 1.6;
         Night.z = 2.7;
         Night.vx = 0.0; Night.vz = 0.0; Night.speed = 0.0;
         Night.got = 0.0; Night.at = -1.0; Night.part = 0.0; Night.peek = 0.0;
         Night.still = 1.0; Night.hidden = false; Night.lit = false;
-        Night.phews = 0.0;
+        Night.phews = 0.0; Night.noticed = false;
         Night.carried = false; Night.spot = -1.0;
         board = -1.0; toy = -1.0; spot = -1.0;
         walked = 0.0;
@@ -162,11 +177,33 @@ script Sneak {
         Thumb.held = false;
     }
 
+    // Tonight's presents, and tonight's ducks.
+    fn lay_out() {
+        tx = part_of(treat_x(), Night.n * SLOTS, SLOTS); tz = part_of(treat_z(), Night.n * SLOTS, SLOTS);
+        let high = part_of(treat_y(), Night.n * SLOTS, SLOTS);
+        Night.need = night_need()[Night.n]; Night.many = 0.0;
+        for i in 0..SLOTS {
+            part[i] = 0.0;
+            World.set_active(gifts[i], tx[i] >= 0.0);
+            if tx[i] < 0.0 { continue; }
+            Night.many += 1.0;
+            gifts[i].transform.position = Vec3(tx[i], high[i], tz[i]);
+            lay(i);
+        }
+        ox = part_of(duck_x(), Night.n * DUCKS, DUCKS); oz = part_of(duck_z(), Night.n * DUCKS, DUCKS);
+        for i in 0..DUCKS {
+            World.set_active(toys[i], ox[i] >= 0.0);
+            squash[i] = 0.0;
+            toys[i].transform.position = Vec3(ox[i], 0.01, oz[i]);
+            toys[i].transform.scale = Vec3(1.0, 1.0, 1.0);
+        }
+    }
+
     fn lay(i: number) { gifts[i].transform.rotation = turned(0.0, i * 34.0, 0.0); }
 
     fn update(dt: number) {
         clock += dt;
-        for i in 0..TOYS {
+        for i in 0..DUCKS {
             if squash[i] <= 0.0 { continue; }
             squash[i] = max(0.0, squash[i] - dt * 3.0);
             let s = squash[i];
@@ -175,8 +212,8 @@ script Sneak {
         if Night.carried { dangle(); }
         if !Night.live || Night.paused { Thumb.held = false; return; }
         listen();
-        walk(dt);
-        feet();
+        Night.ask_x = ask_x; Night.ask_z = ask_z; Night.push = push;
+        if Night.riding { ride(); } else { walk(dt); feet(); }
         hiding();
         presents(dt);
         let me = Person.on(body);
@@ -184,7 +221,10 @@ script Sneak {
         me.y = 0.0;
         me.z = Night.z;
         me.speed = Night.speed;
-        if Night.peek > 0.0 { me.pose = Pose.Peek; }
+        if Night.riding { me.y = 0.1; me.speed = 0.0; me.pose = Pose.Ride; me.yaw = Dustin.yaw - 62.0; me.look = 40.0; }
+        else { me.look = 0.0; }
+        if Night.riding { }
+        else if Night.peek > 0.0 { me.pose = Pose.Peek; }
         else if Night.hidden && spot < 0.0 { me.pose = Pose.Hide; }
         else if Night.hidden { nest = spot; settle(me); }
         else if Night.speed > RUNS { me.pose = Pose.Run; }
@@ -204,7 +244,7 @@ script Sneak {
         else { me.face = Face.Awake; }
         // Home again, with something to tell.
         if Night.z > 4.6 || Night.x > 5.1 { left = true; }
-        if left && Night.got >= NEEDED && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
+        if left && Night.got >= Night.need && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
     }
 
     // Under an arm, kicking.
@@ -325,6 +365,17 @@ script Sneak {
         } else if Night.speed < 0.3 { Night.still += dt; }
     }
 
+    // On Dustin's back, without a sound.
+    fn ride() {
+        Night.vx = (Dustin.x - Night.x) * 10.0; Night.vz = (Dustin.z - Night.z) * 10.0;
+        Night.x = Dustin.x; Night.z = Dustin.z;
+        Night.speed = TIPTOE;
+        Night.still = 0.0;
+        walked = 0.0;
+    }
+
+    on Trodden(which) { squash[which] = 1.0; }
+
     // A step to the side that opens the way ahead: 1 or -1, or 0 for none.
     fn way_round(here: Vec2) -> number {
         for i in 1..5 {
@@ -361,7 +412,7 @@ script Sneak {
         }
         board = on;
         on = -1.0;
-        for i in 0..TOYS { if away(Night.x, Night.z, ox[i], oz[i]) < 0.27 { on = i; } }
+        for i in 0..DUCKS { if away(Night.x, Night.z, ox[i], oz[i]) < 0.27 { on = i; } }
         if on != toy && on >= 0.0 {
             squash[on] = 1.0;
             Noise.emit(ox[on], oz[on], 5.2, 2.0);
@@ -388,8 +439,8 @@ script Sneak {
     fn presents(dt: number) {
         var near = -1.0;
         var best = 0.78;
-        for i in 0..TREATS {
-            if part[i] >= 1.0 { continue; }
+        for i in 0..SLOTS {
+            if part[i] >= 1.0 || tx[i] < 0.0 { continue; }
             let d = away(Night.x, Night.z, tx[i], tz[i]);
             if d < best { best = d; near = i; }
         }
@@ -401,6 +452,7 @@ script Sneak {
         Night.peek = 0.0;
         Night.part = 0.0;
         if near < 0.0 { return; }
+        Night.at_x = tx[near]; Night.at_z = tz[near];
         Night.part = part[near];
         if Night.still < 0.12 { lay(near); return; }
         part[near] += dt / 1.7;

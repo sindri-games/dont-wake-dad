@@ -10,8 +10,10 @@ from PIL import Image
 import decals
 import family
 import house
+import nights
 import poses
 import rooms
+import ui
 from poses import pose
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -120,7 +122,6 @@ def lights():
 
 
 def scene():
-    from ui import screens
     e = lights()
     # The moon's shadows are worked out around a point twice as far away as the
     # near plane, so the rig swaps lenses to keep that point in the room.
@@ -131,15 +132,16 @@ def scene():
     for i in range(3):
         b = house.LOW[f"bed-{i}"]
         e.append(entity(f"quilt-{i}", model(f"quilt-{i}"), ((b[0] + b[2]) / 2, 0.4, 1.38)))
-    for i, (x, z, y) in enumerate(house.TREATS):
-        e.append(entity(f"treat-{i}", model(f"present-{i}" if i < 6 else "cookie"), (x, y, z), (0, i * 34, 0)))
-    for i, (x, z) in enumerate(house.TOYS):
-        e.append(entity(f"toy-{i}", model("duck"), (x, 0.01, z), (0, i * 71, 0)))
+    # Laid out by sneak.decay, for the night in question.
+    for i in range(nights.SLOTS):
+        e.append(entity(f"treat-{i}", model(f"present-{i}" if i != nights.COOKIE else "cookie"), (0, 0, 0), (0, i * 34, 0), off=True))
+    for i in range(nights.DUCKS):
+        e.append(entity(f"duck-{i}", model("duck"), (0, 0, 0), (0, i * 71, 0), off=True))
     for i, who in enumerate(("agnes", "amund", "alma")):
         e += person(who, (1.35 + i * 1.15, 0, 2.75))
     for who, x, z in (("mom", 9.0, 2.3), ("dad", 11.85, 4.9)):
         e += person(who, (x, 0, z))
-        e.append(entity(f"{who}-mind", script("Grownup", "grownup", dad=who == "dad")))
+        e.append(entity(f"{who}-mind", script("Grownup", "grownup", who=1 + ("mom", "dad").index(who))))
         e.append(entity(f"{who}-torch", light("spot", [1.0, 0.8, 0.45], 42.0, 7.0, 25, 31), (0.85, 1.15, 0.3), (-20, -90, 0), parent=who, off=who == "dad"))
         e.append(entity(f"{who}-flashlight", model("flashlight"), (0.42, 1.12, 0.32), (0, 0, -14), parent=who, off=who == "dad"))
         for sign in ("ask", "alarm"):
@@ -150,30 +152,28 @@ def scene():
     e.append(entity("dog-tail", model("dog-tail"), (-0.28, 0.08, 0), parent="dog"))
     for i, (x, z) in enumerate(((0.2, 0.08), (0.2, -0.08), (-0.2, 0.08), (-0.2, -0.08))):
         e.append(entity(f"dog-leg-{i}", model("dog-leg"), (x, -0.1, z), parent="dog", off=True))
+    e.append(entity("robot", script("Robot", "robot")))
+    e += [entity("dustin", model("dustin"), off=True), entity("dustin-hat", model("dustin-hat"), parent="dustin", off=True)]
     for who in ("mom", "dad"):
         e.append(decal(f"{who}-sight", "sight", 1.0, [0, 4.8, 0.54, 0], layer=1))
     for i in range(8):
         e.append(decal(f"ring-{i}", "ring", 1.0, [0, 1, 0, 0], layer=2))
-    e.append(decal("snore-waves", "snore", 9.0, [4.4, 0, 0, 0], (11.85, 0.05, 4.9)))
+    e += [decal("snore-waves", "snore", 9.0, [4.4, 0, 10.1, 9.0], (11.85, 0.05, 4.9)), decal("dustin-hum", "snore", 4.2, [2.0, 0.8, 0, 4.2])]
     e += [entity("curtain", model("curtain")), entity("curtain-full", model("curtain-full"), house.CURTAIN_AT, off=True)]
     for i, (x, z, r, *_) in enumerate(house.HIDES):
         e.append(decal(f"spot-{i}", "spot", 2.6, [r, 0, 0, 0], (x, 0.07, z), layer=3))
     e += [decal("dial", "spot", 2.6, [0.42, 1, 0, 1], layer=3), decal("goal", "spot", 2.6, [0.75, 1, 1, 2], layer=3)]
     for i in range(3):
         e.append(entity(f"zed-{i}", model("zed"), (12, 1.6, 4.9), off=True))
-    for i in range(3):
-        e.append(entity(f"bubble-{i}", {}, off=True))
-        e.append(entity(f"bubble-sheet-{i}", {"sindri.shape": {"kind": "rect", "corner_radius": 0.5, "fill": [1, 1, 1, 1], "stroke": [0.02, 0.012, 0.07, 1], "stroke_width": 0.0, "layer": 20}}, parent=f"bubble-{i}"))
-        e.append(entity(f"bubble-words-{i}", {"sindri.text": {"text": "", "font": "fonts/LilitaOne-Regular.ttf", "font_size": 0.3, "line_height": 0.34, "color": [0.03, 0.02, 0.12, 1], "layer": 21}}, (0, 0, 0.01), parent=f"bubble-{i}"))
     for id, name, source in (("sneak", "Sneak", "sneak"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
         e.append(entity(id, script(name, source)))
-    e += screens()
+    e += ui.screens()
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}
 
 
 def main():
     assets = ROOT / "assets"
-    house.check()
+    house.check(), nights.check()
     made = {name: (toy, rooms.PAINT, shade) for name, (toy, shade) in rooms.models().items()} | {name: (toy, family.PAINT, None) for name, toy in family.models().items()}
     for old in (assets / "models").glob("*.glb"):
         if old.stem not in made:
@@ -181,13 +181,14 @@ def main():
     for name, (toy, paint, shade) in made.items():
         toy.write(assets / "models" / f"{name}.glb", paint, name, shade)
     decals.write(assets / "shaders")
-    (ROOT / "tests" / "runtime" / "house.json").write_text(json.dumps(house.for_tests()) + "\n")
+    (ROOT / "tests" / "runtime" / "house.json").write_text(json.dumps(house.for_tests() | {"nights": nights.for_tests()}) + "\n")
     (assets / "house.scene").write_text(json.dumps(scene(), indent=1) + "\n")
     (assets / "scripts" / "house.decay").write_text(house.decay())
+    (assets / "scripts" / "nights.decay").write_text(nights.decay())
     (assets / "scripts" / "poses.decay").write_text(poses.decay())
     w, h = Image.open(assets / "textures" / "logo.png").size
     sheet = (ROOT / "tools" / "game.weave").read_text().replace("LOGOVvw", f"{92 * h / w:.4g}vw").replace("LOGOq", f"{330 * h / w:.4g}q")
-    head, rules = sheet.split("*/\n", 1)
+    head, rules = sheet.replace("/* PLACES */\n", ui.places()).split("*/\n", 1)
     rules = re.sub(r"(-?[\d.]+)q\b", lambda m: f"{float(m[1]) / 7.2:.5g}vh", rules)
     (assets / "ui" / "game.weave").write_text("/* Written by tools/scene.py from tools/game.weave; change it there. */\n" + rules)
     sounds = sorted(p.name for p in (assets / "audio").iterdir())

@@ -1,9 +1,11 @@
 """The house: where everything stands and what the scripts know about it. Walls
 and furniture are listed once, here, so what is seen, what is bumped into and
-what hides you never disagree. `rooms.py` says what it all looks like.
+what hides you never disagree. `rooms.py` says what it all looks like, and
+`nights.py` what is different from night to night.
 
 x runs right, z runs towards the camera, a metre is a metre.
 """
+import functools
 import math
 
 WIDE, DEEP = 15.0, 11.0
@@ -46,12 +48,8 @@ UNDER, COAT, CURTAIN = 0, 1, 2
 HIDES = [(7.4, 2.35, 0.55, UNDER, 7.4, 0.3, 2.86), (7.5, 8.85, 0.75, UNDER, 7.5, 0.6, 9.46),
          (0.55, 5.5, 0.5, COAT, 0.43, 0, 5.5), (14.55, 8.9, 0.5, CURTAIN, 14.38, 0, 8.9)]
 CURTAIN_AT = (14.62, 0, HIDES[3][6])
-# Presents (and a cookie, last): x, z, height.
-TREATS = [(12.15, 1.0, 0), (14.3, 1.1, 0), (14.35, 2.75, 0), (12.95, 2.95, 0), (11.75, 3.75, 0), (4.35, 10.3, 0),
-          (8.9, 0.5, 0.86)]
-# Boards that creak, and toys underfoot.
+# Boards that creak.
 CREAKS = [(3.4, 5.1), (6.6, 5.85), (9.95, 5.2), (10.9, 3.2), (9.95, 2.1), (7.5, 7.0), (13.6, 6.9), (4.1, 9.1)]
-TOYS = [(2.0, 3.75), (4.45, 5.75), (9.0, 3.3), (13.75, 3.9), (9.3, 9.9), (11.2, 1.9)]
 # Carpets and rugs, where running is half as loud.
 SOFT = [(0, 0, 5, 4.5), (0, 6.5, 5, 11), (4.8, 5.1, 9.2, 5.9), (5.8, 7.7, 9.2, 10.0), (11.6, 2.3, 14.8, 4.5)]
 # Pools of light, where a child can be seen from any distance: x, z, radius.
@@ -61,9 +59,6 @@ LIT = [(5.6, 5.55, 1.15), (6.0, 1.6, 0.95)]
 NODES = [(6.0, 3.5), (7.5, 3.8), (9.0, 2.3), (8.6, 1.35), (7.5, 5.5), (3.7, 5.5), (1.6, 5.5), (9.3, 5.5), (3.7, 4.0),
          (3.7, 7.2), (3.9, 8.3), (7.5, 7.3), (9.3, 7.6), (9.2, 9.0), (7.5, 10.1), (10.75, 5.5), (10.8, 2.3), (11.9, 2.9),
          (13.4, 3.6), (13.4, 5.0), (13.6, 7.2), (10.75, 7.1), (10.7, 9.0), (13.6, 9.3), (4.0, 9.9), (9.2, 10.1), (9.3, 3.5)]
-# Once round the house, always the same way, so it can be learned.
-PATROL = [3, 2, 16, 17, 18, 19, 20, 23, 22, 13, 12, 11, 4, 5, 8, 5, 9, 10, 9, 5, 4, 1, 26]
-LOOKS = {3: 3.0, 8: 1.8, 10: 2.0, 13: 1.2, 23: 1.6, 18: 1.8}
 DAD_UP = 19
 
 
@@ -106,8 +101,9 @@ def routes():
     return step
 
 
-def check():
-    """Everything a child must reach can be reached."""
+@functools.cache
+def floor():
+    """Everywhere a child can get to, in tenths of a metre."""
     r, cell = 0.2, 0.1
     boxes = solids(False)
     free = lambda x, z: not any(b[0] - r < x < b[2] + r and b[1] - r < z < b[3] + r for b in boxes)
@@ -118,48 +114,69 @@ def check():
             if q not in seen and free(q[0] * cell, q[1] * cell):
                 seen.add(q)
                 todo.append(q)
-    def near(x, z, by):
-        return any(math.hypot(i * cell - x, j * cell - z) < by for i, j in seen)
-    for x, z, _ in TREATS:
-        assert near(x, z, 0.7), f"treat {x, z} is out of reach"
+    return [(i * cell, j * cell) for i, j in seen]
+
+
+def check_reach(places, by, what):
+    for x, z in places:
+        assert any(math.hypot(a - x, b - z) < by for a, b in floor()), f"{what}: {x, z} is out of reach"
+
+
+def check_round(stops, whose):
+    """Nobody has to go round by another room, which looks as if they turned on
+    their heel for no reason."""
+    for i, j in zip(stops, stops[1:] + stops[:1]):
+        assert not any(hits(NODES[i], NODES[j], s, 0.24) for s in solids(True)), f"{whose}: no way from {i} {NODES[i]} to {j} {NODES[j]}"
+
+
+def check():
     for x, z, by, *_ in HIDES:
-        assert near(x, z, by - 0.1), f"hiding place {x, z} is out of reach"
-    for x, z in CREAKS + TOYS:
-        assert near(x, z, 0.15), f"trap {x, z} is inside something"
-    # Mom never has to go round by another room, which looks as if she turned
-    # on her heel for no reason.
-    for i, j in zip(PATROL, PATROL[1:] + PATROL[:1]):
-        assert not any(hits(NODES[i], NODES[j], s, 0.24) for s in solids(True)), f"Mom cannot walk from {NODES[i]} to {NODES[j]}"
+        check_reach([(x, z)], by - 0.1, "hiding place")
+    check_reach(CREAKS, 0.15, "board")
+
+
+def nearby(boxes, line, x="x", z="z", most=5, margin=0.55):
+    """`line` for every box, but only for the boxes near (x, z): the house is
+    halved until there are few enough of them. Whoever asks is within `margin`
+    of them, and may be moved by less than that."""
+    def halve(region, inside, deep):
+        x0, z0, x1, z1 = region
+        near = [b for b in inside if b[0] - margin < x1 and b[2] + margin > x0 and b[1] - margin < z1 and b[3] + margin > z0]
+        pad = "    " * (deep + 1)
+        if len(near) <= most or deep > 5:
+            return [pad + line(b) for b in near]
+        across = x1 - x0 > z1 - z0
+        middle = (x0 + x1) / 2 if across else (z0 + z1) / 2
+        low, high = ((x0, z0, middle, z1), (middle, z0, x1, z1)) if across else ((x0, z0, x1, middle), (x0, middle, x1, z1))
+        return [f"{pad}if {x if across else z} < {float(round(middle, 3))} {{", *halve(low, near, deep + 1), f"{pad}}} else {{", *halve(high, near, deep + 1), pad + "}"]
+    return halve((-1.0, -1.0, WIDE + 1, DEEP + 1), boxes, 0)
 
 
 def decay():
     f = lambda v: f"{float(round(v, 3))}"
     lst = lambda vs: "[" + ", ".join(f(v) for v in vs) + "]"
     out = ["// Written by tools/scene.py from tools/house.py; change it there.", "",
-           "// Whether the line from a to b touches a box.",
+           "// Whether the line from a to b touches a box, given that it might.",
            "shared fn cuts(ax: number, az: number, bx: number, bz: number, x0: number, z0: number, x1: number, z1: number) -> bool {",
-           "    if ax < x0 && bx < x0 || ax > x1 && bx > x1 || az < z0 && bz < z0 || az > z1 && bz > z1 { return false; }",
            "    let dx = bx - ax;", "    let dz = bz - az;",
            "    let a = dx * (z0 - az) - dz * (x0 - ax);", "    let b = dx * (z1 - az) - dz * (x0 - ax);",
            "    let c = dx * (z0 - az) - dz * (x1 - ax);", "    let d = dx * (z1 - az) - dz * (x1 - ax);",
            "    return min(min(a, b), min(c, d)) <= 0.0 && max(max(a, b), max(c, d)) >= 0.0;", "}", "",
            "// Whether nothing stands in the way of a look.",
            "shared fn in_view(ax: number, az: number, bx: number, bz: number) -> bool {"]
-    for b in walls():
-        out.append(f"    if cuts(ax, az, bx, bz, {', '.join(f(v) for v in b)}) {{ return false; }}")
+    # Most of the house is nowhere near any one look.
+    reach = ["    let west = min(ax, bx);", "    let east = max(ax, bx);", "    let north = min(az, bz);", "    let south = max(az, bz);"]
+    blocked = lambda b: f"    if east >= {f(b[0])} && west <= {f(b[2])} && south >= {f(b[1])} && north <= {f(b[3])} && cuts(ax, az, bx, bz, {', '.join(f(v) for v in b)}) {{ return false; }}"
+    out += reach + [blocked(b) for b in walls()]
     out += ["    return true;", "}", "", "// Whether an adult can walk straight there.",
             "shared fn can_walk(ax: number, az: number, bx: number, bz: number) -> bool {"]
-    for b in solids(True):
-        g = (b[0] - .2, b[1] - .2, b[2] + .2, b[3] + .2)
-        out.append(f"    if cuts(ax, az, bx, bz, {', '.join(f(v) for v in g)}) {{ return false; }}")
+    out += reach + [blocked((b[0] - .2, b[1] - .2, b[2] + .2, b[3] + .2)) for b in solids(True)]
     out += ["    return true;", "}", "", "// Whether a child, or a dog, would be inside something.",
             "shared fn bumps(x: number, z: number, r: number) -> bool {"]
-    for b in solids(False):
-        out.append(f"    if x > {f(b[0])} - r && x < {f(b[2])} + r && z > {f(b[1])} - r && z < {f(b[3])} + r {{ return true; }}")
+    out += nearby(solids(False), lambda b: f"if x > {f(b[0])} - r && x < {f(b[2])} + r && z > {f(b[1])} - r && z < {f(b[3])} + r {{ return true; }}")
     out += ["    return false;", "}", "",
             "// A round thing at `p`, moved out of one box: off its nearest side, or round its corner.",
             "shared fn clear_box(p: Vec2, r: number, x0: number, z0: number, x1: number, z1: number) -> Vec2 {",
-            "    if p.x <= x0 - r || p.x >= x1 + r || p.y <= z0 - r || p.y >= z1 + r { return p; }",
             "    let near = Vec2(clamp(p.x, x0, x1), clamp(p.y, z0, z1));",
             "    let off = p - near;", "    let d = off.length;", "    if d >= r { return p; }",
             "    if d > 0.0001 { return near + off * (r / d); }",
@@ -169,24 +186,20 @@ def decay():
             "    if least == n { return Vec2(p.x, z0 - r); }", "    return Vec2(p.x, z1 + r);", "}", "",
             "// The same, out of everything a child or a dog cannot walk through.",
             "shared fn clear_of(x: number, z: number, r: number) -> Vec2 {", "    var p = Vec2(x, z);"]
-    for b in solids(False):
-        out.append(f"    p = clear_box(p, r, {', '.join(f(v) for v in b)});")
+    out += nearby(solids(False), lambda b: f"if p.x > {f(b[0])} - r && p.x < {f(b[2])} + r && p.y > {f(b[1])} - r && p.y < {f(b[3])} + r {{ p = clear_box(p, r, {', '.join(f(v) for v in b)}); }}")
     out += ["    return p;", "}", "", "// Whether there is a rug or a carpet underfoot.",
             "shared fn soft_floor(x: number, z: number) -> bool {"]
     for b in SOFT:
         out.append(f"    if x > {f(b[0])} && x < {f(b[2])} && z > {f(b[1])} && z < {f(b[3])} {{ return true; }}")
     out += ["    return false;", "}", ""]
-    tables = {"node_x": [n[0] for n in NODES], "node_z": [n[1] for n in NODES], "patrol_stops": PATROL,
-              "patrol_looks": [LOOKS.get(n, 0) for n in PATROL], "routes": [v for row in routes() for v in row],
+    tables = {"node_x": [n[0] for n in NODES], "node_z": [n[1] for n in NODES], "routes": [v for row in routes() for v in row],
               "hide_x": [h[0] for h in HIDES], "hide_z": [h[1] for h in HIDES], "hide_r": [h[2] for h in HIDES],
               "hide_how": [h[3] for h in HIDES], "rest_x": [h[4] for h in HIDES], "rest_wide": [h[5] for h in HIDES], "rest_z": [h[6] for h in HIDES],
-              "treat_x": [t[0] for t in TREATS], "treat_z": [t[1] for t in TREATS],
               "creak_x": [c[0] for c in CREAKS], "creak_z": [c[1] for c in CREAKS],
-              "toy_x": [c[0] for c in TOYS], "toy_z": [c[1] for c in TOYS],
               "lit_x": [c[0] for c in LIT], "lit_z": [c[1] for c in LIT], "lit_r": [c[2] for c in LIT]}
     for name, values in tables.items():
         out.append(f"shared fn {name}() -> List<number> {{ return {lst(values)}; }}")
-    for name, many in (("NODES", NODES), ("HIDES", HIDES), ("TREATS", TREATS), ("CREAKS", CREAKS), ("TOYS", TOYS), ("POOLS", LIT)):
+    for name, many in (("NODES", NODES), ("HIDES", HIDES), ("CREAKS", CREAKS), ("POOLS", LIT)):
         out.append(f"shared const {name}: number = {f(len(many))};")
     out.append(f"shared const DAD_UP: number = {f(DAD_UP)};")
     return "\n".join(out) + "\n"
@@ -194,8 +207,7 @@ def decay():
 
 def for_tests():
     """The same, for `tests/runtime`."""
-    return {"wide": WIDE, "deep": DEEP, "solids": solids(False), "walls": walls(), "hides": [h[:4] for h in HIDES], "treats": TREATS, "creaks": CREAKS, "toys": TOYS,
-            "lit": LIT, "nodes": NODES, "patrol": PATROL, "looks": [LOOKS.get(n, 0) for n in PATROL], "routes": routes()}
+    return {"wide": WIDE, "deep": DEEP, "solids": solids(False), "walls": walls(), "hides": [h[:4] for h in HIDES], "creaks": CREAKS, "lit": LIT, "nodes": NODES, "routes": routes()}
 
 
 if __name__ == "__main__":

@@ -1,54 +1,83 @@
-// What anybody says, in a bubble over their head: 0 the child, 1 Mom, 2 Dad.
+// What anybody says, in a bubble by their head: 0 the child, and the rest by
+// their numbers in grownup.decay. The bubbles are on the screen rather than in
+// the house, so that they can be read from any distance and stay on it.
 
 event Say(who: number, words: String, hold: number);
 
-const SPEAKERS: number = 3.0;
+const SPEAKERS: number = 7.0;
+// How wide a letter is and how high a line, as in tools/ui.py, the paper round
+// them, and how far the tail sticks out.
+const LETTER: number = 0.0262;
+const LINE: number = 0.061;
+const PAPER: number = 0.036;
+const TAIL: number = 0.03;
 
 script Talk {
-    var bubbles: List<Entity> = [];
-    var words: List<Entity> = [];
     var sheets: List<Entity> = [];
+    var words: List<Entity> = [];
+    var tails: List<Entity> = [];
     var left: List<number> = [];
     var age: List<number> = [];
+    var wide: List<number> = [];
+    var high: List<number> = [];
 
     fn start() {
         for i in 0..SPEAKERS {
-            bubbles.push(World.find("bubble-" + i));
+            sheets.push(World.find("bubble-" + i));
             words.push(World.find("bubble-words-" + i));
-            sheets.push(World.find("bubble-sheet-" + i));
-            left.push(0.0); age.push(0.0);
+            tails.push(World.find("bubble-tail-" + i));
+            left.push(0.0); age.push(0.0); wide.push(0.0); high.push(0.0);
         }
     }
 
-    on NightFalls() { for i in 0..SPEAKERS { left[i] = 0.0; World.set_active(bubbles[i], false); } }
+    fn show(i: number, on: bool, readable: bool) {
+        if World.is_active(sheets[i]) != on { World.set_active(sheets[i], on); World.set_active(tails[i], on); }
+        if World.is_active(words[i]) != readable { World.set_active(words[i], readable); }
+    }
+
+    on NightFalls() { for i in 0..SPEAKERS { left[i] = 0.0; show(i, false, false); } }
 
     on Say(who, what, hold) {
         Ui.set_text(words[who], what);
         // About as wide as the longer of its lines.
         var long = what.length;
-        var high = 0.52;
+        high[who] = LINE + PAPER;
         for i in 0..what.length {
-            if what.slice(i, i + 1.0) == "\n" { long = max(i, what.length - i - 1.0); high = 0.86; }
+            if what.slice(i, i + 1.0) == "\n" { long = max(i, what.length - i - 1.0); high[who] = LINE * 2.0 + PAPER; }
         }
-        sheets[who].transform.scale = Vec3(0.42 + long * 0.142, high, 1.0);
+        wide[who] = long * LETTER + PAPER * 2.0;
         left[who] = hold;
         age[who] = 0.0;
-        World.set_active(bubbles[who], true);
         put(who);
     }
 
     fn put(i: number) {
+        // The top of whose head.
         var x = Night.x;
         var z = Night.z;
-        var y = 1.75;
-        if i == 1.0 { x = Mom.x; z = Mom.z; y = 2.55; }
-        if i == 2.0 { x = Dad.x; z = Dad.z; y = 2.75; if !Dad.up { y = 2.5; } }
+        var y = 1.32 + Night.kid * 0.13;
+        // Whoever is awake can be heard from just past the edge.
+        var heard = true;
+        if i == MOM { x = Mom.x; z = Mom.z; y = 2.4; }
+        else if i == DAD { x = Dad.x; z = Dad.z; y = 2.55; if !Dad.up { y = 2.2; heard = false; } }
+        else if i == DUSTIN { x = Dustin.x; z = Dustin.z; y = 0.4; heard = false; if Night.riding { y = 1.5 + Night.kid * 0.13; } }
+        let at = on_screen(x, y, z);
+        let side = Viewport.aspect;
+        let past = abs(at.x) - side;
+        if past > 0.12 && !(heard && Night.live && away(x, z, Night.x, Night.z) < 9.0) { show(i, false, false); return; }
         // Popping out, and gone as quickly.
         let grow = min(1.0, age[i] / 0.14);
-        let s = (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0);
-        bubbles[i].transform.position = Vec3(x, y + age[i] * 0.06, z);
-        bubbles[i].transform.rotation = turned(Shot.pitch, 0.0, 0.0);
-        bubbles[i].transform.scale = Vec3(max(0.01, s), max(0.01, s), 1.0);
+        let s = max(0.01, (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0));
+        let half = wide[i] * 0.5;
+        let px = clamp(at.x, min(0.0, half + 0.02 - side), max(0.0, side - half - 0.02));
+        let py = clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, 0.56);
+        show(i, true, s > 0.8);
+        sheets[i].transform.position = Vec3(px, py, 0.0);
+        sheets[i].transform.scale = Vec3(wide[i] * s, high[i] * s, 1.0);
+        words[i].transform.position = Vec3(px, py, 0.0);
+        let to = clamp(at.x, px - half + 0.06, px + half - 0.06);
+        tails[i].transform.position = Vec3(to, py - (high[i] * 0.5 + TAIL * 0.12) * s, 0.0);
+        tails[i].transform.scale = Vec3(0.07 * s, 0.07 * s, 1.0);
     }
 
     fn update(dt: number) {
@@ -57,7 +86,7 @@ script Talk {
             if left[i] <= 0.0 { continue; }
             left[i] -= dt;
             age[i] += dt;
-            if left[i] <= 0.0 { World.set_active(bubbles[i], false); } else { put(i); }
+            if left[i] <= 0.0 { show(i, false, false); } else { put(i); }
         }
     }
 }

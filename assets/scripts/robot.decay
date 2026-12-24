@@ -1,0 +1,213 @@
+// Dustin, the robot vacuum cleaner. He goes where he likes, hums loudly enough
+// to walk beside, and carries whoever steps onto him.
+
+state Dustin {
+    var on: bool = false;
+    var x: number = 0.0;
+    var z: number = 0.0;
+    var yaw: number = 0.0;
+}
+
+// How far his hum covers other noise.
+shared const HUM: number = 2.0;
+// How fast he goes by himself, and with somebody steering.
+const STRIDE: number = 0.55;
+const RIDDEN: number = 1.65;
+const ROUND: number = 0.2;
+
+script Robot {
+    var to_x: number = 0.0;
+    var to_z: number = 0.0;
+    var speed: number = 0.0;
+    // How much longer he stands there, how long until he may be stepped onto
+    // again, and since when nobody has been steering.
+    var wait: number = 0.0;
+    var cool: number = 0.0;
+    var idle: number = 0.0;
+    var stuck: number = 0.0;
+    var clock: number = 0.0;
+    var hum: number = 0.0;
+    // How often he has run into somebody, how long they have been on his back,
+    // and until when somebody has said hello to him.
+    var excuses: number = 0.0;
+    var rode: number = 0.0;
+    var met: number = 0.0;
+    var duck: number = -1.0;
+    // Everywhere he might want to go: where people walk, and under the tables.
+    var gx: List<number> = [];
+    var gz: List<number> = [];
+    var dx: List<number> = [];
+    var dz: List<number> = [];
+    var body: Entity;
+    var hat: Entity;
+    var ring: Entity;
+
+    fn start() {
+        gx = node_x(); gz = node_z();
+        for i in 0..HIDES { if hide_how()[i] == 0.0 { gx.push(hide_x()[i]); gz.push(hide_z()[i]); } }
+        body = World.find("dustin");
+        hat = World.find("dustin-hat");
+        ring = World.find("dustin-hum");
+    }
+
+    on NightFalls() {
+        Dustin.on = night_robot(Night.n);
+        World.set_active(body, Dustin.on);
+        // It was in one of the parcels on his first night.
+        World.set_active(hat, Night.n > 3.0);
+        World.set_active(ring, false);
+        Night.riding = false;
+        Dustin.x = robot_x(); Dustin.z = robot_z(); Dustin.yaw = -70.0;
+        speed = 0.0; wait = 0.8; cool = 0.0; excuses = 0.0; met = 0.0; duck = -1.0; clock = 0.0;
+        dx = part_of(duck_x(), Night.n * DUCKS, DUCKS); dz = part_of(duck_z(), Night.n * DUCKS, DUCKS);
+        place();
+    }
+
+    fn place() {
+        body.transform.position = Vec3(Dustin.x, 0.0, Dustin.z);
+        body.transform.rotation = turned(sin(clock * 31.0) * 0.6 * min(1.0, speed * 3.0), Dustin.yaw, 0.0);
+    }
+
+    fn far() -> number { return away(Dustin.x, Dustin.z, Night.x, Night.z); }
+
+    fn says(words: String, hold: number) { Say.emit(DUSTIN, words, hold); Audio.play("audio/robot.wav", clamp(1.0 - far() * 0.1, 0.1, 0.6)); }
+
+    fn update(dt: number) {
+        if !Dustin.on || Night.paused { return; }
+        let before = clock;
+        clock += dt;
+        if Night.opening {
+            // Pleased to meet you.
+            Dustin.yaw = -70.0 + sin(clock * 2.0) * 38.0;
+            if Night.n == 3.0 && before < 0.7 && clock >= 0.7 { says("HELLO.\nI AM DUSTIN.", 2.4); }
+            place();
+            return;
+        }
+        if !Night.live { World.set_active(ring, false); return; }
+        cool = max(0.0, cool - dt);
+        met = max(0.0, met - dt);
+        if Night.riding { carry(dt); } else { roam(dt); meet(); }
+        ducks();
+        place();
+        hum -= dt;
+        if hum <= 0.0 { hum = 0.1; Audio.set_volume("dustin", clamp(1.0 - far() * 0.15, 0.06, 0.8)); }
+        World.set_active(ring, true);
+        ring.transform.position = Vec3(Dustin.x, 0.05, Dustin.z);
+    }
+
+    on Peeked(which) { if Dustin.on && far() < 4.0 { says(one_of(["I SAW NOTHING.", "MY LIPS ARE SEALED.", "NICE."]), 1.8); } }
+
+    // --- On his own ------------------------------------------------------------
+
+    fn roam(dt: number) {
+        speed = 0.0;
+        if wait > 0.0 { wait -= dt; if wait <= 0.0 { choose(); } return; }
+        let off = swing(Dustin.yaw, heading(to_x - Dustin.x, to_z - Dustin.z));
+        Dustin.yaw += clamp(off, -150.0 * dt, 150.0 * dt);
+        if abs(off) > 20.0 { return; }
+        if away(Dustin.x, Dustin.z, to_x, to_z) < 0.1 { wait = 0.4; return; }
+        speed = STRIDE;
+        let moved = drive(dt);
+        if moved < STRIDE * dt * 0.4 { stuck += dt; } else { stuck = 0.0; }
+        if stuck > 0.5 { stuck = 0.0; wait = 0.3; Audio.play("audio/bonk.wav", clamp(0.6 - far() * 0.07, 0.0, 0.5)); }
+    }
+
+    fn drive(dt: number) -> number {
+        let a = Dustin.yaw * PI / 180.0;
+        let there = clear_of(Dustin.x + cos(a) * speed * dt, Dustin.z - sin(a) * speed * dt, ROUND);
+        let moved = away(Dustin.x, Dustin.z, there.x, there.y);
+        Dustin.x = there.x; Dustin.z = there.y;
+        return moved;
+    }
+
+    // Somewhere else, in a straight line.
+    fn choose() {
+        var best = -1.0;
+        for i in 0..14 {
+            let k = Random.int(0.0, gx.length - 1.0);
+            let d = away(Dustin.x, Dustin.z, gx[k], gz[k]);
+            if d < 1.3 || d > 6.0 { continue; }
+            best = k;
+            if clear_way(gx[k], gz[k], d) { break; }
+        }
+        if best < 0.0 { return; }
+        to_x = gx[best]; to_z = gz[best];
+    }
+
+    fn clear_way(bx: number, bz: number, d: number) -> bool {
+        let steps = floor(d / 0.22) + 1.0;
+        for i in 1..steps {
+            let k = i / steps;
+            if bumps(Dustin.x + (bx - Dustin.x) * k, Dustin.z + (bz - Dustin.z) * k, ROUND - 0.02) { return false; }
+        }
+        return true;
+    }
+
+    // Stepped onto, or in somebody's way.
+    fn meet() {
+        if far() < 0.45 && cool <= 0.0 {
+            if Night.speed > 0.3 && Night.vx * (Dustin.x - Night.x) + Night.vz * (Dustin.z - Night.z) > 0.0 {
+                Night.riding = true;
+                idle = 0.0;
+                rode = 0.0;
+                Audio.play("audio/hop.wav", 0.5);
+                says(one_of(["PASSENGER\nDETECTED.", "HOLD ON TIGHT.", "WHEE.", "TICKETS, PLEASE."]), 1.3);
+                return;
+            }
+            excuses += 1.0;
+            var words = "OBSTACLE.";
+            if excuses > 1.0 { words = one_of(["OBSTACLE\nHAS SOCKS.", "PLEASE MOVE.", "HELLO, FEET.", "THIS DUST\nIS WARM."]); }
+            says(words, 1.6);
+            Noise.emit(Dustin.x, Dustin.z, 3.2, 6.0);
+            wait = 1.6;
+            cool = 3.0;
+        }
+        if met > 0.0 { return; }
+        if Mom.up && away(Dustin.x, Dustin.z, Mom.x, Mom.z) < 0.85 && (Mom.mode == Mode.Patrol || Mom.mode == Mode.Look) {
+            met = 22.0;
+            wait = 1.0;
+            Say.emit(MOM, one_of(["Not now, Dustin.", "Mind my toes.", "You missed a spot."]), 1.5);
+        } else if Dad.up && away(Dustin.x, Dustin.z, Dad.x, Dad.z) < 0.9 && (Dad.mode == Mode.Patrol || Dad.mode == Mode.Look) {
+            met = 22.0;
+            wait = 1.0;
+            Say.emit(DAD, one_of(["Good boy, Dustin.", "At least YOU help.", "Seen anybody?"]), 1.5);
+        }
+    }
+
+    // --- With somebody on his back ------------------------------------------------
+
+    fn carry(dt: number) {
+        var want = 0.35;
+        if Night.push > 0.0 {
+            idle = 0.0;
+            let off = swing(Dustin.yaw, heading(Night.ask_x, Night.ask_z));
+            Dustin.yaw += clamp(off, -330.0 * dt, 330.0 * dt);
+            want = RIDDEN * clamp(1.2 - abs(off) / 90.0, 0.15, 1.0);
+        } else { idle += dt; }
+        speed += (want - speed) * (1.0 - exp(-dt * 6.0));
+        drive(dt);
+        let was = rode;
+        rode += dt;
+        if was < 3.5 && rode >= 3.5 { says(one_of(["TOO MUCH CANDY.", "ARE WE THERE YET?", "I AM A HORSE NOW.", "SO HEAVY."]), 1.8); }
+        // Letting go is stepping off.
+        if idle > 0.4 {
+            Night.riding = false;
+            cool = 1.3;
+            wait = 1.6;
+            speed = 0.0;
+            Audio.play("audio/hop.wav", 0.35);
+        }
+    }
+
+    // A duck is a duck, whoever goes over it.
+    fn ducks() {
+        var on = -1.0;
+        for i in 0..DUCKS { if dx[i] >= 0.0 && away(Dustin.x, Dustin.z, dx[i], dz[i]) < 0.3 { on = i; } }
+        if on != duck && on >= 0.0 {
+            Trodden.emit(on);
+            Noise.emit(dx[on], dz[on], 5.2, 2.0);
+            says("SORRY, DUCK.", 1.2);
+        }
+        duck = on;
+    }
+}
