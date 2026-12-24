@@ -1,5 +1,6 @@
 """Photographs everybody's face with the engine and cuts them out as the small
-round portraits the screens use: python3 tools/faces.py path/to/sindri"""
+round portraits the screens and the calendar's doors use:
+python3 tools/faces.py path/to/sindri [only these]"""
 import json
 import pathlib
 import subprocess
@@ -13,24 +14,30 @@ from scene import entity, light, model
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INK = (22, 18, 58, 255)
 KEY = (0, 255, 0)
-# Portrait: model, disc colour, how far round and up the camera stands, how far away, how high it looks.
+# Portrait: its models, the colour of its disc, and how they are turned, who
+# face right if they are not.
 FACES = {
-    "agnes": ("agnes-head", "#ff9cc0"), "amund": ("amund-head", "#7db7ff"), "alma": ("alma-head", "#ffd766"),
-    "mom": ("mom-head-wary", "#ffb347"), "dad": ("dad-head-oh", "#ff6b5e"), "dad-asleep": ("dad-head-sleep", "#7c8cf0"), "dad-awake": ("dad-head-wary", "#ffb347"),
+    "face-agnes": (["agnes-head"], "#ff9cc0"), "face-amund": (["amund-head"], "#7db7ff"), "face-alma": (["alma-head"], "#ffd766"),
+    "face-mom": (["mom-head-wary"], "#ffb347"), "face-dad": (["dad-head-oh"], "#ff6b5e"),
+    "face-dad-asleep": (["dad-head-sleep"], "#7c8cf0"), "face-dad-awake": (["dad-head-wary"], "#ffb347"),
+    # What is behind each door.
+    "night-17": (["dad-head-sleep"], "#7c8cf0"), "night-18": (["mom-head-wary"], "#ffb347"), "night-19": (["duck"], "#6fc3ff"),
+    "night-20": (["dustin", "dustin-hat"], "#5b6fd6", (0, 0, -26)), "night-21": (["nan-head"], "#d9b3ff"), "night-22": (["rabbit-on"], "#4d9a6e", (0, 90, 0)),
 }
 
 
-def photograph(sindri, name, folder):
-    """One head on plain green."""
+def photograph(sindri, name, models, turn, folder):
+    """Something on plain green."""
     assets = folder / "assets"
     (assets / "models").mkdir(parents=True, exist_ok=True)
-    (assets / "models" / f"{name}.glb").write_bytes((ROOT / "assets" / "models" / f"{name}.glb").read_bytes())
+    for m in models:
+        (assets / "models" / f"{m}.glb").write_bytes((ROOT / "assets" / "models" / f"{m}.glb").read_bytes())
     scene = {"format_version": 10, "metadata": {"name": "face"}, "entities": [
         {"id": "environment", "name": "environment", "components": {"sindri.environment": {
             "background": [0, 1, 0, 1], "ambient_color": [0.8, 0.85, 1], "ambient_intensity": 0.75, "shadows": {"enabled": False}}}},
         entity("sun", light("directional", [1, 0.95, 0.9], 1.5), (0, 5, 0), (-32, 62, 0)),
         entity("camera", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 24, "near": 0.1, "far": 30}}, (4.0, 0.42, 0.9), (-3, 77, 0)),
-        entity("head", model(name))]}
+        *(entity(m, model(m), turn=turn) for m in models)]}
     (assets / "face.scene").write_text(json.dumps(scene))
     (folder / "sindri.toml").write_text('format_version = 1\n\n[project]\nname = "face"\nmain_scene = "assets/face.scene"\n')
     out = folder / f"{name}.png"
@@ -58,13 +65,29 @@ def portrait(head, disc, size=160):
     return out.resize((size, size), Image.LANCZOS)
 
 
+def eyes(size=160):
+    """Somebody, in the dark."""
+    big = size * 4
+    out = Image.new("RGBA", (big, big))
+    d = ImageDraw.Draw(out)
+    d.ellipse((0, 0, big - 1, big - 1), fill=INK), d.ellipse((24, 24, big - 25, big - 25), fill="#1d2456")
+    for x, w in ((0.35, 0.115), (0.66, 0.125)):
+        cx, cy, r = x * big, 0.5 * big, w * big
+        d.ellipse((cx - r, cy - r * 1.2, cx + r, cy + r * 1.2), fill="#fffaf0")
+        d.ellipse((cx - r * 0.2, cy - r * 0.5, cx + r * 0.75, cy + r * 0.62), fill=INK), d.ellipse((cx + r * 0.3, cy - r * 0.4, cx + r * 0.6, cy - r * 0.1), fill="#ffffff")
+    return out.resize((size, size), Image.LANCZOS)
+
+
 def main():
-    sindri = sys.argv[1]
+    sindri, only = sys.argv[1], sys.argv[2:]
     with tempfile.TemporaryDirectory() as folder:
-        for name, (head, disc) in FACES.items():
-            picture = portrait(photograph(sindri, head, pathlib.Path(folder) / head), disc)
-            picture.save(ROOT / "assets" / "textures" / f"face-{name}.png")
+        for name, (models, disc, *turn) in FACES.items():
+            if only and name not in only:
+                continue
+            picture = portrait(photograph(sindri, name, models, (turn or [(0, 0, 0)])[0], pathlib.Path(folder) / name), disc)
+            picture.save(ROOT / "assets" / "textures" / f"{name}.png")
             print(name, picture.size)
+    eyes().save(ROOT / "assets" / "textures" / "night-23.png")
 
 
 if __name__ == "__main__":
