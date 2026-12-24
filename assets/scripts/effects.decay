@@ -1,77 +1,119 @@
-// What can be seen of a sound: rings on the floor, and Zs over an armchair.
+// What can be seen and felt of the night: noise on the floor, somewhere to
+// hide, Zs over an armchair, and a heart that beats faster.
+
+// How near trouble is, 0 to 1, as it is felt.
+state Nerves {
+    var danger: number = 0.0;
+}
 
 const RINGS: number = 8.0;
 const ZEDS: number = 3.0;
+const FLOOR: number = 0.06;
+
+// How wide a decal is that reaches this far.
+shared fn decal_size(reach: number) -> Vec3 { let s = 2.0 * (reach + 0.06); return Vec3(s, s, 1.0); }
 
 script Effects {
-    var quiet: List<Entity> = [];
-    var loud: List<Entity> = [];
-    var heard: List<Entity> = [];
-    var zeds: List<Entity> = [];
+    var rings: List<Entity> = [];
     var age: List<number> = [];
-    var size: List<number> = [];
+    var goes: List<number> = [];
     var kind: List<number> = [];
-    var rx: List<number> = [];
-    var rz: List<number> = [];
     var next: number = 0.0;
-    var goal: Entity;
+    var spots: List<Entity> = [];
+    var sx: List<number> = [];
+    var sz: List<number> = [];
+    var sr: List<number> = [];
+    var tx: List<number> = [];
+    var tz: List<number> = [];
+    var zeds: List<Entity> = [];
+    var dial: Entity;
+    var bed: Entity;
+    var snore: Entity;
+    var world: Entity;
+    var loud: number = 0.0;
     var clock: number = 0.0;
+    var beat: number = 0.0;
+    var tick: number = 0.0;
 
     fn start() {
-        for i in 0..RINGS {
-            quiet.push(World.find("ring-" + i));
-            loud.push(World.find("ring-loud-" + i));
-            heard.push(World.find("ring-heard-" + i));
-            age.push(-1.0); size.push(0.0); kind.push(0.0); rx.push(0.0); rz.push(0.0);
-        }
+        for i in 0..RINGS { rings.push(World.find("ring-" + i)); age.push(-1.0); goes.push(0.0); kind.push(0.0); }
+        for i in 0..HIDES { spots.push(World.find("spot-" + i)); }
+        sx = hide_x(); sz = hide_z(); sr = hide_r();
+        tx = treat_x(); tz = treat_z();
         for i in 0..ZEDS { zeds.push(World.find("zed-" + i)); }
-        goal = World.find("goal");
+        dial = World.find("dial");
+        bed = World.find("goal");
+        snore = World.find("snore-waves");
+        world = World.find("environment");
     }
 
-    fn ring_of(i: number) -> Entity {
-        if kind[i] == 2.0 { return heard[i]; }
-        if kind[i] == 1.0 { return loud[i]; }
-        return quiet[i];
+    on NightFalls() {
+        for i in 0..RINGS { age[i] = -1.0; World.set_active(rings[i], false); }
+        Nerves.danger = 0.0;
+        loud = 0.0;
     }
 
-    fn ring(x: number, z: number, wide: number, what: number) {
+    fn ring(x: number, z: number, far: number, what: number) {
         let n = next;
         next = (next + 1.0) % RINGS;
-        World.set_active(ring_of(n), false);
-        age[n] = 0.0; size[n] = wide; kind[n] = what; rx[n] = x; rz[n] = z;
-        World.set_active(ring_of(n), true);
-        ring_of(n).transform.scale = Vec3(0.05, 1.0, 0.05);
+        age[n] = 0.0; goes[n] = far; kind[n] = what;
+        rings[n].transform.position = Vec3(x, FLOOR + 0.004 * n, z);
+        rings[n].transform.scale = decal_size(far);
+        World.set_active(rings[n], true);
+        spread(n);
     }
 
-    on Noise(x, z, wide, what) {
+    fn spread(n: number) {
+        let long = 0.42 + goes[n] * 0.07;
+        let k = age[n] / long;
+        if k >= 1.6 { age[n] = -1.0; World.set_active(rings[n], false); return; }
+        let e = rings[n];
+        let out = min(1.0, k);
+        // What was heard closes in on where it came from.
+        if kind[n] == 2.0 { e.sprite.shader_params.x = goes[n] * (1.0 - 0.75 * out); } else { e.sprite.shader_params.x = goes[n] * (1.0 - (1.0 - out) * (1.0 - out)); }
+        e.sprite.shader_params.y = goes[n];
+        e.sprite.shader_params.z = kind[n];
+        e.sprite.shader_params.w = clamp((1.6 - k) / 0.6, 0.0, 1.0);
+    }
+
+    on Noise(x, z, far, what) {
         var k = 0.0;
-        if wide > 2.9 { k = 1.0; }
-        ring(x, z, wide, k);
-        if what == 0.0 { Audio.play("audio/step.wav", 0.45); }
+        if far > 2.9 { k = 1.0; }
+        ring(x, z, far, k);
+        if what == 0.0 { Audio.play("audio/step.wav", clamp(far * 0.14, 0.12, 0.5)); }
         if what == 1.0 { Audio.play("audio/creak.wav", 0.8); }
         if what == 2.0 { Audio.play("audio/squeak.wav", 0.8); }
         if what == 3.0 { Audio.play("audio/rattle.wav", 0.55); }
         if what == 4.0 { Audio.play("audio/jingle.wav", 0.45); }
     }
 
-    on Heard(x, z) { ring(x, z, 0.9, 2.0); }
+    on Heard(x, z) { ring(x, z, 0.95, 2.0); }
+
+    on Phew() {
+        if !Night.live { return; }
+        Night.phews += 1.0;
+        Audio.play("audio/phew.wav", 0.6);
+        Say.emit(0.0, "Phew!", 1.1);
+    }
 
     fn update(dt: number) {
         if Night.paused { return; }
         clock += dt;
-        for i in 0..RINGS {
-            if age[i] < 0.0 { continue; }
-            age[i] += dt;
-            let k = age[i] / 0.65;
-            let e = ring_of(i);
-            if k >= 1.0 { age[i] = -1.0; World.set_active(e, false); continue; }
-            let s = size[i] * (1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k));
-            e.transform.position = Vec3(rx[i], 0.08, rz[i]);
-            e.transform.scale = Vec3(s, 1.0, s);
-        }
+        for i in 0..RINGS { if age[i] >= 0.0 { age[i] += dt; spread(i); } }
+        zs();
+        places();
+        nerves(dt);
+        var up = 0.0;
+        if Night.snoring && Night.live { up = 1.0; }
+        loud += (up - loud) * (1.0 - exp(-dt * 5.0));
+        if World.is_active(snore) != (loud > 0.02) { World.set_active(snore, loud > 0.02); }
+        snore.sprite.shader_params.y = loud;
+    }
+
+    fn zs() {
         for i in 0..ZEDS {
             let e = zeds[i];
-            World.set_active(e, Night.snoring);
+            if World.is_active(e) != Night.snoring { World.set_active(e, Night.snoring); }
             if !Night.snoring { continue; }
             let k = (clock * 0.42 + i / ZEDS) % 1.0;
             let s = 0.09 + k * 0.17;
@@ -79,8 +121,49 @@ script Effects {
             e.transform.rotation = turned(-50.0, 0.0, sin(k * 9.0) * 14.0);
             e.transform.scale = Vec3(s, s, s);
         }
+    }
+
+    // Where to hide, what is within reach, and the way back to bed.
+    fn places() {
+        for i in 0..HIDES {
+            let d = away(Night.x, Night.z, sx[i], sz[i]);
+            var show = 0.0;
+            var full = 0.0;
+            if Night.live { show = clamp((4.2 - d) / 1.6, 0.0, 1.0) * (0.6 + 0.4 * Nerves.danger); }
+            if d < sr[i] && Night.live { show = 1.0; if Night.hidden { full = 1.0; } }
+            if World.is_active(spots[i]) != (show > 0.01) { World.set_active(spots[i], show > 0.01); }
+            spots[i].sprite.shader_params.y = show;
+            spots[i].sprite.shader_params.z = full;
+        }
+        let near = Night.live && Night.at >= 0.0;
+        if World.is_active(dial) != near { World.set_active(dial, near); }
+        if near {
+            dial.transform.position = Vec3(tx[Night.at], 0.07, tz[Night.at]);
+            dial.sprite.shader_params.z = Night.part;
+        }
         let ready = Night.live && Night.got >= NEEDED;
-        if World.is_active(goal) != ready { World.set_active(goal, ready); }
-        if ready { let s = 0.75 + sin(clock * 4.0) * 0.1; goal.transform.scale = Vec3(s, 1.0, s); }
+        if World.is_active(bed) != ready { World.set_active(bed, ready); }
+        if ready {
+            bed.transform.position = Vec3(0.9 + Night.kid * 1.6, 0.07, 2.6);
+            bed.sprite.shader_params.x = 0.72 + sin(clock * 4.0) * 0.08;
+        }
+    }
+
+    // A heart in the ears, and the edges of things going dark.
+    fn nerves(dt: number) {
+        var want = max(Mom.near, Dad.near);
+        if !Night.live { want = 0.0; }
+        var rate = 1.6;
+        if want > Nerves.danger { rate = 5.0; }
+        Nerves.danger += (want - Nerves.danger) * (1.0 - exp(-dt * rate));
+        let d = Nerves.danger;
+        world.environment.post_process.vignette = 0.34 + d * 0.3;
+        if !Night.live { return; }
+        beat -= dt;
+        if beat <= 0.0 && d > 0.3 { beat = 1.05 - 0.6 * d; Audio.play("audio/heart.wav", clamp((d - 0.2) * 1.1, 0.0, 0.9)); }
+        // While somebody is making them out, faster and faster.
+        let sure = max(Mom.sure, Dad.sure);
+        tick -= dt;
+        if (Mom.sees || Dad.sees) && tick <= 0.0 { tick = 0.2 - 0.14 * min(1.0, sure); Audio.play("audio/tick.wav", 0.25 + 0.4 * min(1.0, sure)); }
     }
 }

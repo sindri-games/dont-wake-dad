@@ -1,0 +1,255 @@
+//! Playing the game the way a person does, and reading back what happened.
+
+use house::{Bot, EXPERT, Ending, GOOD, Night, house};
+use sindri_platform::Key;
+
+const MOM_CATCHES: f32 = 6.0;
+
+/// Out of bed as Amund, with Mom and Dad where they start.
+fn night() -> Night {
+    Night::begin(1)
+}
+
+fn press(night: &mut Night, key: Key) {
+    night.run.key(key, true);
+    night.step();
+    night.run.key(key, false);
+    night.step();
+}
+
+/// Plays on until `done`, for at most `seconds`.
+fn until(night: &mut Night, seconds: f32, done: impl Fn(&Night) -> bool) -> bool {
+    let end = night.time + seconds;
+    while night.time < end {
+        if done(night) {
+            return true;
+        }
+        night.step();
+    }
+    done(night)
+}
+
+#[test]
+fn a_night_begins_in_the_children_s_room() {
+    let night = night();
+    let [x, z] = night.child();
+    assert!(x < 5.0 && z < 4.5, "{x} {z}");
+    assert_eq!(night.get("Night.got"), 0.0);
+    assert!(!night.is("Dad.up") && night.is("Mom.up"));
+}
+
+#[test]
+fn a_small_push_tiptoes_and_a_big_one_runs() {
+    let mut night = night();
+    night.put_child(6.0, 5.4);
+    night.push(0.6, 0.0);
+    night.play(0.5);
+    let slow = night.get("Night.speed");
+    night.put_child(6.0, 5.4);
+    night.push(1.0, 0.0);
+    night.play(0.5);
+    let fast = night.get("Night.speed");
+    assert!((1.0..1.3).contains(&slow), "tiptoe is {slow}");
+    assert!((2.3..2.8).contains(&fast), "a run is {fast}");
+}
+
+#[test]
+fn dad_sleeps_through_a_tiptoe_but_not_a_run() {
+    let wakes = |push: f32| {
+        let mut night = night();
+        night.put_child(11.6, 6.0);
+        let mut most = 0.0_f32;
+        for turn in 0..8 {
+            night.push(if turn % 2 == 0 { push } else { -push }, 0.0);
+            night.play(0.45);
+            most = most.max(night.get("Night.wake"));
+        }
+        most
+    };
+    assert_eq!(wakes(0.6), 0.0);
+    assert!(wakes(1.0) > 0.3, "{}", wakes(1.0));
+}
+
+#[test]
+fn a_snore_covers_a_noise() {
+    // The same run, a little way off, while he snores and while he does not.
+    let heard = |snoring: bool| {
+        let mut night = night();
+        night.put_child(12.9, 6.1);
+        assert!(until(&mut night, 12.0, |n| n.is("Night.snoring") == snoring));
+        assert!(until(&mut night, 12.0, |n| n.is("Night.snoring") != snoring));
+        assert!(until(&mut night, 12.0, |n| n.is("Night.snoring") == snoring));
+        night.put_child(12.9, 6.1);
+        let mut most = 0.0_f32;
+        for turn in 0..4 {
+            night.push(if turn % 2 == 0 { 1.0 } else { -1.0 }, 0.0);
+            night.play(0.5);
+            most = most.max(night.get("Night.wake"));
+        }
+        most
+    };
+    assert_eq!(heard(true), 0.0);
+    assert!(heard(false) > 0.0);
+}
+
+#[test]
+fn mom_catches_whoever_stands_in_her_way() {
+    let mut night = night();
+    // The next few steps of her round lead here.
+    let [x, z] = [night.get("Mom.goal_x"), night.get("Mom.goal_z")];
+    night.put_child(x, z + 0.1);
+    assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")), "she walked past");
+    assert_eq!(night.ending(), Ending::Mom);
+}
+
+#[test]
+fn she_walks_past_whoever_hides_and_it_is_a_near_miss() {
+    let hide = house().hides[0];
+    let mut night = night();
+    night.put_child(hide[0], hide[1]);
+    night.play(55.0);
+    assert!(night.is("Night.live") && night.is("Night.hidden"));
+    assert!(night.get("Night.phews") >= 1.0, "nobody said phew");
+}
+
+#[test]
+fn every_hiding_place_hides_for_a_whole_round() {
+    for (i, hide) in house().hides.iter().enumerate() {
+        let mut night = night();
+        night.put_child(hide[0], hide[1]);
+        night.play(56.0);
+        assert!(night.is("Night.live"), "found in hiding place {i}");
+    }
+}
+
+#[test]
+fn hiding_in_plain_sight_fools_nobody() {
+    let hide = house().hides[1];
+    let mut night = night();
+    // Wait under the dining table until she is near, then come out and dive
+    // back under while she looks.
+    night.put_child(hide[0], hide[1]);
+    let near = |n: &Night| (n.get("Mom.x") - hide[0]).hypot(n.get("Mom.z") - hide[1]) < 2.6;
+    assert!(until(&mut night, 60.0, near), "she never comes");
+    let [mx, mz] = [night.get("Mom.x"), night.get("Mom.z")];
+    let yaw = night.get("Mom.yaw").to_radians();
+    night.put_child(mx + yaw.cos() * 1.3, mz - yaw.sin() * 1.3);
+    assert!(until(&mut night, 0.5, |n| n.is("Mom.sees")), "she does not see");
+    night.put_child(hide[0], hide[1]);
+    let found = until(&mut night, MOM_CATCHES, |n| !n.is("Night.live"));
+    assert!(found || night.get("Mom.mode") >= 4.0, "she lost interest at once");
+}
+
+#[test]
+fn a_present_is_shaken_open_and_waits_if_interrupted() {
+    let treat = house().treats[2];
+    let mut night = night();
+    night.put_child(treat[0], treat[1] + 0.5);
+    night.play(1.0);
+    let part = night.get("Night.part");
+    assert!((0.3..0.8).contains(&part), "{part}");
+    // Off, and back again.
+    night.put_child(treat[0], treat[1] + 1.8);
+    night.push(0.0, 0.3);
+    night.play(0.2);
+    night.push(0.0, 0.0);
+    night.put_child(treat[0], treat[1] + 0.5);
+    night.play(0.3);
+    assert!(night.get("Night.part") >= part, "it had to be started again");
+    assert!(until(&mut night, 2.0, |n| n.get("Night.got") == 1.0));
+}
+
+#[test]
+fn home_needs_three_presents() {
+    for (got, home) in [(2.0, false), (3.0, true)] {
+        let mut night = night();
+        // Out, so that there is something to come home from.
+        night.put_child(3.7, 5.2);
+        night.play(0.1);
+        night.set("Night.got", got);
+        night.put_child(2.5, 2.6);
+        night.play(0.5);
+        assert_eq!(night.ending() == Ending::Home, home, "with {got}");
+    }
+}
+
+#[test]
+fn dad_gets_up_looks_about_and_goes_back_to_sleep() {
+    let mut night = night();
+    // Under the kitchen table, where neither of them finds anybody.
+    let hide = house().hides[0];
+    assert!(until(&mut night, 12.0, |n| n.is("Night.snoring")));
+    assert!(until(&mut night, 12.0, |n| !n.is("Night.snoring")));
+    night.put_child(12.5, 6.0);
+    night.set("Night.wake", 0.97);
+    night.push(1.0, 0.0);
+    assert!(until(&mut night, 2.0, |n| n.is("Dad.up")), "he slept through it");
+    night.push(0.0, 0.0);
+    night.put_child(hide[0], hide[1]);
+    assert!(until(&mut night, 30.0, |n| !n.is("Dad.up")), "he never sat down again");
+    assert!(night.is("Night.live"));
+    let dad = [night.get("Dad.x"), night.get("Dad.z")];
+    assert!((dad[0] - 11.85).abs() < 0.2 && (dad[1] - 4.9).abs() < 0.2, "{dad:?}");
+}
+
+#[test]
+fn nothing_moves_while_it_is_paused() {
+    let mut night = night();
+    night.play(1.0);
+    press(&mut night, Key::P);
+    let before = [night.get("Mom.x"), night.get("Mom.z"), night.get("Night.x")];
+    night.push(1.0, 0.0);
+    night.play(2.0);
+    assert_eq!(before, [night.get("Mom.x"), night.get("Mom.z"), night.get("Night.x")]);
+    press(&mut night, Key::P);
+    night.play(0.5);
+    assert_ne!(before[2], night.get("Night.x"));
+}
+
+#[test]
+fn after_being_caught_the_next_night_starts_afresh() {
+    let mut night = night();
+    night.set("Night.got", 2.0);
+    night.put_child(night.get("Mom.goal_x"), night.get("Mom.goal_z") + 0.1);
+    assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")));
+    night.play(4.0);
+    press(&mut night, Key::Enter);
+    night.play(0.2);
+    assert!(night.is("Night.live"), "no new night");
+    assert_eq!(night.get("Night.got"), 0.0);
+    let [x, z] = night.child();
+    assert!(x < 5.0 && z < 4.5, "{x} {z}");
+}
+
+#[test]
+fn mom_never_stops_for_long_and_comes_round_again() {
+    let mut night = night();
+    let hide = house().hides[1];
+    night.put_child(hide[0], hide[1]);
+    let (mut last, mut still, mut longest) = ([0.0; 2], 0.0_f32, 0.0_f32);
+    let mut stops = [false; 64];
+    while night.time < 60.0 {
+        night.step();
+        let at = [night.get("Mom.x"), night.get("Mom.z")];
+        still = if at == last { still + house::STEP } else { 0.0 };
+        longest = longest.max(still);
+        last = at;
+        stops[night.get("Mom.stop") as usize] = true;
+    }
+    assert!(longest < 4.0, "she stood for {longest} s");
+    let seen = stops.iter().filter(|s| **s).count();
+    assert_eq!(seen, house().patrol.len(), "she skipped a part of her round");
+}
+
+#[test]
+fn it_can_be_won_by_everybody() {
+    // Somebody who knows the house gets home as any of the three.
+    std::thread::scope(|scope| {
+        for kid in 0..3 {
+            scope.spawn(move || {
+                let home = |skill| (1..=3).any(|seed| Bot::new(skill, seed).play(&mut Night::begin(kid), 180.0) == Ending::Home);
+                assert!(home(GOOD) || home(EXPERT), "child {kid} never gets home");
+            });
+        }
+    });
+}

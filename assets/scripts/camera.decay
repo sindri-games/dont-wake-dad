@@ -7,20 +7,50 @@ state Shot {
     var cut: bool = true;
     var x: number = 0.0;
     var z: number = 0.0;
+    // Where the camera is, and how far down it looks, in degrees.
+    var at_x: number = 0.0;
+    var at_y: number = 0.0;
+    var at_z: number = 0.0;
+    var pitch: number = -34.0;
+    // How far to either side of it there may be anything to see, in metres.
+    var wide: number = 20.0;
 }
 
+// Half the height of what the lens takes in, a metre away.
+const LENS: number = 0.268;
+
+// Where a place in the house is on the screen, in overlay units.
+shared fn on_screen(x: number, y: number, z: number) -> Vec2 {
+    let a = Shot.pitch * PI / 180.0;
+    let dy = y - Shot.at_y;
+    let dz = z - Shot.at_z;
+    let deep = max(0.1, dy * sin(a) - dz * cos(a)) * 0.268;
+    return Vec2((x - Shot.at_x) / deep, (dy * cos(a) + dz * sin(a)) / deep);
+}
+
+// The height nothing in the house stands above.
+const TALLEST: number = 2.7;
+
 script CameraRig {
+    // The lenses, and their near planes as in tools/scene.py.
+    var lenses: List<Entity> = [];
+    var near: List<number> = [2.4, 4.8, 8.0, 13.0];
+    var lens: number = 0.0;
     var x: number = 2.5;
     var y: number = 1.0;
     var z: number = 2.0;
     var far: number = 9.0;
-    var pitch: number = -34.0;
     var clock: number = 0.0;
+    // A little ahead of the feet, and towards whoever is about.
+    var lead_x: number = 0.0;
+    var lead_z: number = 0.0;
+
+    fn start() { for i in 0..4 { lenses.push(World.find("lens-" + i)); } }
 
     fn update(dt: number) {
         clock += dt;
-        // How far back to stand for a metre to fit across a 30 degree lens.
-        let across = 1.0 / (0.536 * max(0.35, Viewport.aspect));
+        // How far back to stand for a metre to fit across the lens.
+        let across = 1.0 / (LENS * 2.0 * max(0.35, Viewport.aspect));
         var tx = 2.5 + sin(clock * 0.3) * 0.12;
         var ty = 0.95;
         var tz = 2.7;
@@ -30,28 +60,50 @@ script CameraRig {
         match Shot.view {
             View.Title => { }
             View.Night => {
-                tf = max(12.0, 6.0 * across);
+                tf = max(13.5, 6.0 * across);
                 // Leave a little of the wall behind, and none of the dark.
-                let half = tf * 0.268 * Viewport.aspect;
-                tx = clamp(Night.x, min(7.5, half - 0.6), max(7.5, 15.6 - half));
+                let half = tf * LENS * Viewport.aspect;
+                lead(dt, half);
+                tx = clamp(Night.x + lead_x, min(7.5, half - 0.6), max(7.5, 15.6 - half));
                 ty = 0.4;
                 let deep = tf * 0.3;
-                tz = clamp(Night.z - 0.3, min(4.7, deep - 1.4), max(4.7, 11.6 - deep));
+                tz = clamp(Night.z - 0.3 + lead_z, min(4.7, deep - 1.4), max(4.7, 11.6 - deep));
                 tp = -58.0;
-                rate = 4.5;
+                rate = 5.0;
             }
             View.Caught => { tx = Shot.x; ty = 0.7; tz = Shot.z; tf = max(6.4, 3.4 * across); tp = -42.0; rate = 5.0; }
             View.Bed => { tx = Shot.x; ty = 0.6; tz = 1.3; tf = max(5.6, 3.2 * across); tp = -40.0; rate = 4.0; }
         }
         var k = 1.0 - exp(-dt * rate);
-        if Shot.cut { k = 1.0; Shot.cut = false; }
+        if Shot.cut { k = 1.0; Shot.cut = false; lead_x = 0.0; lead_z = 0.0; }
         x += (tx - x) * k;
         y += (ty - y) * k;
         z += (tz - z) * k;
         far += (tf - far) * k;
-        pitch += (tp - pitch) * k;
-        let a = pitch * PI / 180.0;
-        this.transform.position = Vec3(x, y - sin(a) * far, z + cos(a) * far);
-        this.transform.rotation = turned(pitch, 0.0, 0.0);
+        Shot.pitch += (tp - Shot.pitch) * k;
+        Shot.wide = far * LENS * Viewport.aspect * 1.35 + 1.2;
+        let a = Shot.pitch * PI / 180.0;
+        Shot.at_x = x;
+        Shot.at_y = y - sin(a) * far;
+        Shot.at_z = z + cos(a) * far;
+        this.transform.position = Vec3(Shot.at_x, Shot.at_y, Shot.at_z);
+        this.transform.rotation = turned(Shot.pitch, 0.0, 0.0);
+        // The longest lens that cuts nothing off at the bottom of the picture.
+        let clear = (Shot.at_y - TALLEST) / sin(PI / 12.0 - a) * cos(PI / 12.0);
+        var best = 0.0;
+        for i in 1..4 { if near[i] <= clear { best = i; } }
+        if best != lens { World.set_active(lenses[lens], false); World.set_active(lenses[best], true); lens = best; }
+    }
+
+    fn lead(dt: number, half: number) {
+        var gx = clamp(Night.vx * 0.55, -1.3, 1.3);
+        var gz = clamp(Night.vz * 0.35, -0.8, 0.8);
+        // Never so far that the child leaves the middle of the picture.
+        if Mom.up { gx += clamp((Mom.x - Night.x) * 0.3, -1.2, 1.2) * Mom.near; }
+        if Dad.up { gx += clamp((Dad.x - Night.x) * 0.3, -1.2, 1.2) * Dad.near; }
+        gx = clamp(gx, -half * 0.45, half * 0.45);
+        let k = 1.0 - exp(-dt * 2.2);
+        lead_x += (gx - lead_x) * k;
+        lead_z += (gz - lead_z) * k;
     }
 }

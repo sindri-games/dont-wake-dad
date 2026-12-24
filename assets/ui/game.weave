@@ -21,9 +21,14 @@
 
 /* --- Title ----------------------------------------------------------------- */
 
+/* Something that moves for ever has the whole of every screen styled again each
+   frame, hidden or not, so these only move while the title is up. */
+.screen-title.on > .logo { animation: bob 3600ms ease-in-out infinite; }
+.screen-title.on > .go { animation: breathe 1500ms ease-in-out infinite; }
+
 .title-top { anchor: top; y: -18.056vh; width: 100vw; height: 36.111vh; }
 .title-low { anchor: bottom; y: 20.833vh; width: 100vw; height: 41.667vh; }
-.logo { anchor: top; y: -16.389vh; width: min(45.833vh, 92vw); height: min(28.264vh, 56.73vw); animation: bob 3600ms ease-in-out infinite; }
+.logo { anchor: top; y: -16.389vh; width: min(45.833vh, 92vw); height: min(28.264vh, 56.73vw); }
 .kids { anchor: bottom; y: 25.833vh; width: min(55.556vh, 96vw); height: 6.9444vh; direction: row; gap: 0.83333vh; align-items: center; justify-content: center; }
 .kid { width: 13.611vh; height: 6.1111vh; border-radius: 2.2222vh; background: #2b2f6ee0; }
 .kid:hover { background: #454a9c; }
@@ -32,21 +37,23 @@
 .kid.on > .kid-word { color: #ffffff; }
 .kid-line-box { anchor: bottom; y: 19.167vh; width: min(63.889vh, 92vw); height: 5.5556vh; }
 .kid-line { font-size: 2.2222vh; line-height: 2.7778vh; }
-.go { anchor: bottom; y: 10.833vh; animation: breathe 1500ms ease-in-out infinite; }
+.go { anchor: bottom; y: 10.833vh; }
 .sound { anchor: bottom; y: 3.6111vh; }
 
 /* --- The night ---------------------------------------------------------------- */
 
-.pips { anchor: top_left; x: 16.389vh; y: -3.6111vh; width: 29.444vh; height: 4.4444vh; direction: row; gap: 0.27778vh; align-items: center; justify-content: start; }
-.pip { width: 3.75vh; height: 3.75vh; }
+.dad-face { anchor: top_left; x: 5.2778vh; y: -5.8333vh; width: 8.3333vh; height: 8.3333vh; }
+.dad-is { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+.wake { anchor: top_left; x: 20vh; y: -3.8889vh; width: 22.778vh; height: 3.3333vh; background: #1a1c4ad0; border-radius: 1.25vh; }
+.wake-well { position: absolute; x: 0vh; y: 0vh; width: 21.667vh; height: 2.2222vh; background: #34387c; border-radius: 0.83333vh; }
+.wake-fill { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; tint: #6f8cff; }
+.wake.hot > .wake-well > .wake-fill { tint: #ff5d6c; }
+.wake-word { font-size: 1.8056vh; line-height: 2.3611vh; height: 2.6389vh; }
+.pips { anchor: top_left; x: 22.778vh; y: -8.0556vh; width: 25.556vh; height: 3.6111vh; direction: row; gap: 0.27778vh; align-items: center; justify-content: start; }
+.pip { width: 3.3333vh; height: 3.3333vh; }
 .pip-off, .pip-on { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
 .pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
 .pip.on > .pip-on { tint: #ffffff; }
-.wake { anchor: top_left; x: 15.556vh; y: -8.3333vh; width: 27.778vh; height: 3.6111vh; background: #1a1c4ad0; border-radius: 1.25vh; }
-.wake-well { position: absolute; x: 0vh; y: 0vh; width: 26.667vh; height: 2.5vh; background: #34387c; border-radius: 0.83333vh; }
-.wake-fill { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; tint: #6f8cff; }
-.wake.hot > .wake-well > .wake-fill { tint: #ff5d6c; }
-.wake-word { font-size: 1.9444vh; line-height: 2.5vh; height: 2.7778vh; }
 .pause { anchor: top_right; x: -4.4444vh; y: -4.1667vh; width: 6.1111vh; height: 5.5556vh; }
 .pause > .button-word { font-size: 2.5vh; line-height: 3.0556vh; height: 3.3333vh; }
 .tip-box { anchor: top; y: -15.556vh; width: min(59.722vh, 90vw); height: 7.2222vh; background: #14163fd8; border-radius: 2.2222vh; }

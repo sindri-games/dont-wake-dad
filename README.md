@@ -9,9 +9,9 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **Tiptoe** with a gentle drag, **run** with a long one. Running is loud.
 - **Stand still** beside a present to shake it. Three make a good night; there are seven.
 - **Dad** is asleep by the fire. Noise wakes him, but he hears little while he snores.
-- **Mom** walks round the house with a torch. Hide under a table, among the coats or behind the curtain, and keep still.
+- **Mom** walks round the house with a torch. What it lights on the floor is exactly what she sees. Hide under a table, among the coats or behind the curtain, and keep still.
 - **The dog** is pleased to see you, and wears a bell. Stand still with it for a moment.
-- Pale boards creak. Ducks squeak.
+- Pale boards creak, ducks squeak, and rugs are quiet.
 
 Agnes is quiet and slow, Alma fast and loud, Amund in between.
 
@@ -20,14 +20,31 @@ Keys: arrows or `WASD` to tiptoe, with `Shift` to run. `Esc` pauses.
 ## Building it
 
 Check the engine out beside this repository's parent, at the commit in `.sindri-engine`.
+The tools need Python with Pillow and numpy.
 
 | Where | What |
 | --- | --- |
-| `tools/house.py` | Walls, furniture, presents, traps and Mom's round, listed once: the model, the collisions and the lines of sight all come from here |
-| `tools/scene.py` | Writes the scene, the house's models, the stylesheet, `house.decay` and `poses.decay` |
+| `tools/house.py` | Walls, furniture, presents, traps, hiding places and Mom's round, listed once: the models, the collisions, the lines of sight and the tests all come from here |
+| `tools/scene.py` | Writes the scene, every model, the floor's shaders, the stylesheet, `house.decay` and `poses.decay`. Run it after changing anything in `tools/` |
+| `tools/rooms.py`, `tools/floors.py` | What the house and the things in it look like; its floors are painted, shadows and all |
+| `tools/family.py`, `tools/poses.py` | The five people and their faces; how they stand |
+| `tools/toy.py`, `tools/cloth.py`, `tools/glb.py` | Rounded shapes, printed cloth, and one mesh with one picture out of all of it |
+| `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
-| `tools/ui_art.py`, `tools/audio.py` | The lettering and icons; every sound and both songs |
-| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `director` (screens), `effects`, `camera`, `person` (the joints) |
-| `tests/bot.py` | Plays eight nights through the keys: `python3 tests/bot.py path/to/sindri` |
+| `tools/ui_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; portraits, taken in the engine; every sound and song |
+| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `director` (the evening), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
-`assets/models/` also holds the family's own models, copied from Family Fighter.
+A frame is drawn on a phone up to three times over, once for each light that
+casts shadows, so every model is one mesh with one material and only what can be
+seen is awake.
+
+## Testing it
+
+```
+cargo test --release --manifest-path tests/runtime/Cargo.toml
+```
+
+`tests/runtime` runs the real game without a window. The tests put a
+child in all sorts of trouble and see what happens. `cargo run --release --bin nights`
+has three bots of different skill play whole nights, to see how hard they are,
+and `--bin cost` says where the time in a frame goes.

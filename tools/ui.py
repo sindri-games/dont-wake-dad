@@ -35,11 +35,14 @@ class Screens:
             art["fill"] = {"amount": 1.0, "from": fill}
         return self.add(id, parent, classes, off, **{"sindri.ui.image": art})
 
-    def stick(self, id, size, fill, stroke, layer):
-        """A disc a script moves about: a transform of its own, and no style."""
+    def disc(self, id, size, fill, stroke, layer, kind="ellipse", width=0.03, count=48):
+        """Something a script moves about: a transform of its own, and no style."""
         self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [size, size, 1]},
-                              "components": {"sindri.ui.shape": {"kind": "ellipse", "count": 48, "fill": [0.75, 0.8, 1, fill],
-                                                                 "stroke": [0.9, 0.92, 1, stroke], "stroke_width": 0.03, "anchor": "center", "layer": layer}}})
+                              "components": {"sindri.ui.shape": {"kind": kind, "count": count, "fill": fill, "stroke": stroke, "stroke_width": width, "anchor": "center", "layer": layer}}})
+
+    def face(self, id, texture, size, layer):
+        self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [size, size, 1]},
+                              "components": {"sindri.ui.image": {"texture": f"textures/{texture}.png", "anchor": "center", "layer": layer}}})
 
     def text(self, id, words, parent, classes=(), layer=110, font=DISPLAY, outline=0.0, off=False):
         return self.add(id, parent, ("words", *classes), off, **{"sindri.ui.text": {
@@ -74,11 +77,19 @@ def screens():
         s.image(f"pip-off-{i}", "gift-off", f"pip-{i}", ("pip-off",), 101), s.image(f"pip-on-{i}", "gift-on", f"pip-{i}", ("pip-on",), 102)
     s.box("wake", root, layer=100)
     s.box("wake-well", "wake", layer=101), s.image("wake-fill", "white", "wake-well", layer=102, fill="left")
-    s.text("wake-word", "DAD: ZZZZZ", "wake", layer=104)
+    s.text("wake-word", "ZZZZZ", "wake", layer=104)
+    s.box("dad-face", root, layer=105)
+    for i, how in enumerate(("asleep", "awake", "up")):
+        s.image(f"dad-{how}", "face-dad" if how == "up" else f"face-dad-{how}", "dad-face", ("dad-is",), 106, off=i > 0)
     s.button("pause", "II", root, ("small",))
     s.box("tip-box", root, layer=100, off=True), s.text("tip", "", "tip-box", font=BODY, layer=122)
     s.box("hidden", root, layer=100, off=True), s.text("hidden-word", "HIDDEN", "hidden", layer=122)
-    s.stick("stick-ring", 0.4, 0.14, 0.5, 91), s.stick("stick-knob", 0.14, 0.75, 1.0, 92)
+    pale, warm = [0.75, 0.8, 1], [1.0, 0.45, 0.12]
+    s.disc("stick-ring", 0.44, [*pale, 0.1], [*pale, 0.4], 91), s.disc("stick-hot", 0.44, [*warm, 0.2], [*warm, 0.9], 91)
+    s.disc("stick-soft", 0.44 * 0.66, [*pale, 0.1], [*pale, 0.35], 92, width=0.02)
+    s.disc("stick-knob", 0.15, [*pale, 0.8], [1, 1, 1, 1], 93), s.disc("stick-knob-hot", 0.17, [*warm, 0.95], [1, 0.85, 0.6, 1], 93)
+    for who, ring in (("mom", [1.0, 0.72, 0.25, 1]), ("dad", [1.0, 0.4, 0.35, 1])):
+        s.disc(f"near-{who}-arrow", 0.07, ring, ring, 94, kind="polygon", count=3), s.face(f"near-{who}", f"face-{who}", 0.14, 95)
 
     root = s.screen("pause")
     s.box("pause-dim", root, layer=300)

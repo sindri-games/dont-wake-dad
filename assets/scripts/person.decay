@@ -1,7 +1,8 @@
 // A figure: where it stands, which way it looks and how it holds itself.
 // Something else decides all of that; this only moves the joints there.
 
-enum Face { Awake, Oh, Asleep }
+// At ease, caught, asleep, wary, delighted, and in the middle of a blink.
+enum Face { Awake, Oh, Asleep, Wary, Happy, Blink }
 
 shared fn turned(rx: number, ry: number, rz: number) -> Quat {
     let h = PI / 360.0;
@@ -10,6 +11,22 @@ shared fn turned(rx: number, ry: number, rz: number) -> Quat {
     let sz = sin(rz * h); let cz = cos(rz * h);
     return Quat(x: sx * cy * cz - cx * sy * sz, y: cx * sy * cz + sx * cy * sz,
         z: cx * cy * sz - sx * sy * cz, w: cx * cy * cz + sx * sy * sz);
+}
+
+// The same for the joints that turn fewer ways, which most do: a knee or an
+// elbow, a shoulder or a thigh, and a back or a neck.
+fn tipped(rz: number) -> Quat { let h = rz * PI / 360.0; return Quat(x: 0.0, y: 0.0, z: sin(h), w: cos(h)); }
+
+fn swung(rx: number, rz: number) -> Quat {
+    let a = rx * PI / 360.0; let b = rz * PI / 360.0;
+    let sx = sin(a); let cx = cos(a); let sz = sin(b); let cz = cos(b);
+    return Quat(x: sx * cz, y: sx * sz, z: cx * sz, w: cx * cz);
+}
+
+fn bowed(ry: number, rz: number) -> Quat {
+    let a = ry * PI / 360.0; let b = rz * PI / 360.0;
+    let sy = sin(a); let cy = cos(a); let sz = sin(b); let cz = cos(b);
+    return Quat(x: -sy * sz, y: sy * cz, z: cy * sz, w: cy * cz);
 }
 
 // The yaw, in degrees, that looks along (dx, dz).
@@ -35,88 +52,136 @@ script Person {
     var face = Face.Awake;
     // How fast the feet go, for the stride.
     var speed: number = 0.0;
+    // Which way the head looks besides, in degrees to the left.
+    var look: number = 0.0;
+    // Behind something down to the shins.
+    var veiled: bool = false;
     // Straight there, rather than easing into it.
     var snap: bool = true;
     var ease_rate: number = 11.0;
 
     var facing: number = -90.0;
-    var stride: number = 0.0;
+    var looking: number = 0.0;
     var clock: number = 0.0;
+    var stride: number = 0.0;
+    // How much of a walk it is, 0 to 1.
+    var gait: number = 0.0;
+    // The pose as written, how far the joints have got towards it, and for how
+    // much longer they will be on their way.
+    var held = Pose.Stand;
+    var rest: List<number> = [];
     var now: List<number> = [];
+    var settling: number = 0.0;
+    var blink: number = 1.0;
+    // Whether the limbs are where they should be, and which head is on.
+    var limber: bool = false;
+    var shown: number = -1.0;
     var heads: List<Entity> = [];
     var limbs: List<Entity> = [];
     var hips: Entity;
     var chest: Entity;
 
     fn start() {
+        held = pose;
+        rest = pose_of(pose);
         now = pose_of(pose);
         hips = World.find(who + "-hips");
         chest = World.find(who + "-body");
-        heads = [World.find(who + "-head"), World.find(who + "-head-hurt"), World.find(who + "-head-sleep")];
-        for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l"] { limbs.push(World.find(who + "-" + part)); }
+        for mood in ["", "-oh", "-sleep", "-wary", "-happy", "-blink"] { heads.push(World.find(who + "-head" + mood)); }
+        for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l", "hips-shape", "body-shape"] { limbs.push(World.find(who + "-" + part)); }
         clock = hip * 10.0;
     }
 
     // Under a quilt only the head shows, so only the head is drawn.
-    fn lying(on: bool) { for limb in limbs { World.set_active(limb, !on); } }
+    fn lying(on: bool) { veiled = false; for limb in limbs { World.set_active(limb, !on); } }
 
     fn update(dt: number) {
         clock += dt;
-        var up = 0.0;
-        if face == Face.Oh { up = 1.0; }
-        if face == Face.Asleep { up = 2.0; }
-        for i in 0..3 { if World.is_active(heads[i]) != (i == up) { World.set_active(heads[i], i == up); } }
-
-        var goal = pose_of(pose);
-        let breath = sin(clock * 2.4);
-        goal[2] += breath * 1.4;
-        if pose == Pose.Doze || pose == Pose.Bed { goal[2] += breath * 2.0; }
-        if pose == Pose.Wave { goal[8] += sin(clock * 9.0) * 24.0; }
-        if pose == Pose.Cheer { let hop = max(0.0, sin(clock * 9.0)); goal[0] += hop * 22.0; goal[14] += hop * 26.0; goal[17] += hop * 26.0; }
-        if pose == Pose.Peek { goal[6] += sin(clock * 26.0) * 12.0; goal[9] += sin(clock * 26.0) * 12.0; }
-        if pose == Pose.Point { goal[6] += sin(clock * 8.0) * 7.0; }
-        if speed > 0.05 {
-            stride += dt * speed * (3.0 / hip);
-            let s = sin(stride);
-            let c = cos(stride);
-            var reach = min(42.0, 16.0 + speed * 13.0);
-            if pose == Pose.Run {
-                goal[6] = s * -48.0;
-                goal[9] = s * 48.0;
-            }
-            goal[12] += s * reach;
-            goal[15] -= s * reach;
-            // Sneaking lifts the knees far too high.
-            var knee = 36.0;
-            if pose == Pose.Sneak { knee = 62.0; }
-            goal[12] += max(0.0, c) * knee * 0.45;
-            goal[15] += max(0.0, -c) * knee * 0.45;
-            goal[14] += max(0.0, c) * knee;
-            goal[17] += max(0.0, -c) * knee;
-            goal[0] += abs(c) * 6.0;
-            goal[3] += s * 7.0;
+        blink -= dt;
+        if blink < -0.13 { blink = 1.8 + (clock * 7.3) % 3.4; }
+        var up = match face { Face.Oh => 1.0, Face.Asleep => 2.0, Face.Wary => 3.0, Face.Happy => 4.0, _ => 0.0 };
+        if blink < 0.0 && (up == 0.0 || up == 3.0) { up = 5.0; }
+        if veiled { up = -2.0; }
+        if up != shown {
+            for i in 0..6 { World.set_active(heads[i], i == up); }
+            if veiled || shown == -2.0 { for i in [0, 1, 2, 3, 8, 9] { World.set_active(limbs[i], !veiled); } }
+            shown = up;
         }
+
+        if pose != held { held = pose; rest = pose_of(pose); settling = 8.0 / ease_rate; limber = false; }
         var ease = 1.0 - exp(-dt * ease_rate);
-        if snap { ease = 1.0; facing = yaw; snap = false; }
-        for i in 0..19 { now[i] += (goal[i] - now[i]) * ease; }
-        facing += swing(facing, yaw) * ease;
+        if snap { ease = 1.0; facing = yaw; snap = false; settling = 0.001; limber = false; }
+        if settling > 0.0 {
+            settling -= dt;
+            for i in 0..19 { now[i] += (rest[i] - now[i]) * ease; }
+        }
+        facing = (facing + swing(facing, yaw) * ease) % 360.0;
+        looking += (look - looking) * ease;
+        var walk = 0.0;
+        if speed > 0.05 { walk = 1.0; stride += dt * speed * (3.0 / hip); }
+        gait += (walk - gait) * ease;
 
         this.transform.position = Vec3(x, y, z);
         this.transform.rotation = turned(0.0, facing, 0.0);
-        // Lying down, the hips are as low as a body is thick.
-        var h = hip * (1.0 + now[0] / 100.0);
-        if now[0] < -60.0 { h += (0.19 - h) * clamp((-now[0] - 60.0) / 40.0, 0.0, 1.0); }
-        hips.transform.position = Vec3(0.0, h, 0.0);
-        hips.transform.rotation = turned(0.0, 0.0, now[18] - now[1]);
-        chest.transform.rotation = turned(0.0, now[3], -now[2]);
-        heads[up].transform.rotation = turned(0.0, now[5], -now[4]);
-        limbs[0].transform.rotation = turned(-now[7], 0.0, now[6]);
-        limbs[1].transform.rotation = turned(0.0, 0.0, now[8]);
-        limbs[2].transform.rotation = turned(now[10], 0.0, now[9]);
-        limbs[3].transform.rotation = turned(0.0, 0.0, now[11]);
-        limbs[4].transform.rotation = turned(-now[13], 0.0, now[12]);
-        limbs[5].transform.rotation = turned(0.0, 0.0, -now[14]);
-        limbs[6].transform.rotation = turned(now[16], 0.0, now[15]);
-        limbs[7].transform.rotation = turned(0.0, 0.0, -now[17]);
+        // Nobody sees the joints of somebody in another room.
+        if abs(x - Shot.at_x) > Shot.wide { limber = false; return; }
+
+        let breath = sin(clock * 2.4);
+        var lift = now[0];
+        var body = now[2] + breath * 1.4;
+        if pose == Pose.Doze || pose == Pose.Bed { body += breath * 2.0; }
+        var twist = now[3];
+        var knee_r = now[14];
+        var knee_l = now[17];
+        let moving = settling > 0.0 || gait > 0.01 || pose == Pose.Wave || pose == Pose.Cheer || pose == Pose.Peek || pose == Pose.Point;
+        if moving || !limber {
+            limber = !moving;
+            var arm_r = now[6];
+            var arm_l = now[9];
+            var hand_r = now[8];
+            var thigh_r = now[12];
+            var thigh_l = now[15];
+            if gait > 0.01 {
+                let s = sin(stride) * gait;
+                let c = cos(stride) * gait;
+                // As far as the ground goes by, so that no foot slides.
+                var reach = 28.0;
+                var knee = 34.0;
+                if pose == Pose.Run {
+                    reach = 31.0; knee = 58.0;
+                    arm_r -= s * 44.0; arm_l += s * 44.0;
+                    lift += abs(s) * 7.0;
+                } else if pose == Pose.Sneak {
+                    // Sneaking lifts the knees far too high.
+                    reach = 25.0; knee = 54.0;
+                    arm_r += c * 9.0; arm_l -= c * 9.0;
+                    lift += abs(c) * 5.0;
+                } else { arm_l += s * 16.0; lift += abs(c) * 3.0; }
+                thigh_r += s * reach + max(0.0, c) * knee * 0.45;
+                thigh_l += max(0.0, -c) * knee * 0.45 - s * reach;
+                knee_r += max(0.0, c) * knee;
+                knee_l += max(0.0, -c) * knee;
+                twist += s * 7.0;
+            }
+            if pose == Pose.Wave { hand_r += sin(clock * 9.0) * 24.0; }
+            else if pose == Pose.Cheer { let hop = max(0.0, sin(clock * 9.0)); lift += hop * 22.0; knee_r += hop * 26.0; knee_l += hop * 26.0; }
+            else if pose == Pose.Peek { arm_r += sin(clock * 26.0) * 12.0; arm_l += sin(clock * 26.0) * 12.0; }
+            else if pose == Pose.Point { arm_r += sin(clock * 8.0) * 7.0; }
+            limbs[0].transform.rotation = swung(-now[7], arm_r);
+            limbs[1].transform.rotation = tipped(hand_r);
+            limbs[2].transform.rotation = swung(now[10], arm_l);
+            limbs[3].transform.rotation = tipped(now[11]);
+            limbs[4].transform.rotation = swung(-now[13], thigh_r);
+            limbs[5].transform.rotation = tipped(-knee_r);
+            limbs[6].transform.rotation = swung(now[16], thigh_l);
+            limbs[7].transform.rotation = tipped(-knee_l);
+            // Lying down, the hips are as low as a body is thick.
+            var h = hip * (1.0 + lift / 100.0);
+            if lift < -60.0 { h += (0.19 - h) * clamp((-lift - 60.0) / 40.0, 0.0, 1.0); }
+            hips.transform.position = Vec3(0.0, h, 0.0);
+            hips.transform.rotation = tipped(now[18] - now[1]);
+        }
+        chest.transform.rotation = bowed(twist, -body);
+        if up >= 0.0 { heads[up].transform.rotation = bowed(now[5] + looking, -now[4]); }
     }
 }

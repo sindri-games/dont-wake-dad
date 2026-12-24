@@ -4,7 +4,9 @@
 state Won {
     var nights: number = 0.0;
     var last: number = 0.0;
-    // Where and when it was decided, for the tests.
+    // How it was decided, 1 home, 2 by Mom, 3 by Dad, and where and when, for
+    // the tests.
+    var how: number = 0.0;
     var x: number = 0.0;
     var z: number = 0.0;
     var time: number = 0.0;
@@ -19,6 +21,8 @@ script Director {
     var sound: bool = true;
     var ending: number = -1.0;
     var dad_did_it: bool = false;
+    // How Dad was shown last: quiet, snoring, stirring or up.
+    var dad_is: number = -1.0;
     var tip: String = "";
     var tip_hold: number = 0.0;
     var taught: number = 0.0;
@@ -77,6 +81,8 @@ script Director {
         screen = to;
         clock = 0.0;
         World.set_active(e("screen-title"), to == Screen.Title);
+        // What moves for ever, moves only while it can be seen.
+        Ui.set_class(e("screen-title"), "on", to == Screen.Title);
         World.set_active(e("screen-hud"), to == Screen.Night);
         World.set_active(e("screen-result"), to == Screen.Caught || to == Screen.Home);
         World.set_active(e("screen-pause"), false);
@@ -112,7 +118,7 @@ script Director {
         for i in 0..3 {
             let k = Person.on(e(kid_name(i)));
             Ui.set_class(e("kid-" + i), "on", i == Night.kid);
-            if i == Night.kid { k.pose = Pose.Wave; k.face = Face.Awake; k.z = 3.0; } else { k.pose = Pose.Yawn; k.face = Face.Asleep; k.z = 2.6; }
+            if i == Night.kid { k.pose = Pose.Wave; k.face = Face.Happy; k.z = 3.0; } else { k.pose = Pose.Yawn; k.face = Face.Asleep; k.z = 2.6; }
         }
         let lines = ["Small and light. Nobody hears her, but she is slow.", "A bit of everything, and a sneak.", "Fast! And everybody hears about it."];
         Ui.set_text(e("kid-line"), lines[Night.kid]);
@@ -123,6 +129,7 @@ script Director {
     fn night() {
         show(Screen.Night);
         ending = -1.0;
+        Won.how = 0.0;
         taught = 0.0;
         tip_hold = 0.0;
         NightFalls.emit();
@@ -168,17 +175,29 @@ script Director {
     }
 
     fn hud(dt: number) {
-        Ui.set_fill(e("wake-fill"), Night.wake);
-        Ui.set_class(e("wake"), "hot", Night.wake > 0.6 || Night.dad_up);
-        if Night.dad_up { Ui.set_text(e("wake-word"), "DAD IS UP!"); Ui.set_fill(e("wake-fill"), 1.0); }
-        else if Night.snoring { Ui.set_text(e("wake-word"), "DAD: ZZZZZ"); }
-        else { Ui.set_text(e("wake-word"), "DAD: ..."); }
+        var full = Night.wake;
+        if Night.dad_up { full = 1.0; }
+        Ui.set_fill(e("wake-fill"), full);
+        var dad = 0.0;
+        if Night.dad_up { dad = 3.0; } else if Night.wake > 0.6 { dad = 2.0; } else if Night.snoring { dad = 1.0; }
+        if dad != dad_is {
+            dad_is = dad;
+            let words = ["...", "ZZZZZ", "HM...?", "DAD IS UP!"];
+            Ui.set_text(e("wake-word"), words[dad]);
+            Ui.set_class(e("wake"), "hot", dad > 1.0);
+            World.set_active(e("dad-asleep"), dad < 2.0);
+            World.set_active(e("dad-awake"), dad == 2.0);
+            World.set_active(e("dad-up"), dad == 3.0);
+        }
         World.set_active(e("hidden"), Night.hidden && Night.live);
-        let sure = max(Night.mom_sure, Night.dad_sure);
+        let sure = max(Mom.sure, Dad.sure);
         let seen = Night.live && sure > 0.12;
         Ui.set_class(e("tip-box"), "hot", seen);
         if seen {
-            if Night.mom_sure >= Night.dad_sure { say("MOM SEES SOMETHING. HIDE!", 0.5); } else { say("DAD SEES SOMETHING. HIDE!", 0.5); }
+            var who = "MOM";
+            if Dad.sure > Mom.sure { who = "DAD"; }
+            if Night.hidden && (Mom.sees || Dad.sees) { say(who + " SAW YOU GO IN THERE!", 0.5); }
+            else { say(who + " SEES SOMETHING. HIDE!", 0.5); }
             return;
         }
         tip_hold -= dt;
@@ -198,6 +217,8 @@ script Director {
         Night.live = false;
         dad_did_it = dad;
         Won.x = Night.x; Won.z = Night.z; Won.time = clock;
+        Won.how = 2.0;
+        if dad { Won.how = 3.0; }
         screen = Screen.Night;
         Ui.set_class(e("tip-box"), "hot", false);
         ending = 2.6;
@@ -215,10 +236,10 @@ script Director {
         if !Night.live { return; }
         Night.live = false;
         ending = 1.7;
-        Won.x = Night.x; Won.z = Night.z; Won.time = clock;
+        Won.x = Night.x; Won.z = Night.z; Won.time = clock; Won.how = 1.0;
         won = true;
         let k = Person.on(e(kid_name(Night.kid)));
-        k.pose = Pose.Cheer; k.speed = 0.0; k.yaw = -90.0;
+        k.pose = Pose.Cheer; k.face = Face.Happy; k.speed = 0.0; k.yaw = -90.0;
         Shot.view = View.Bed;
         Shot.x = Night.x;
         Audio.stop_all();

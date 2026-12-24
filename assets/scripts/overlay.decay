@@ -1,0 +1,58 @@
+// What lies over the picture without being a button: the thumb's stick, where
+// the thumb came down, and a mark at the edge of the screen for a grown-up who
+// is just past it.
+
+script Overlay {
+    var ring: Entity;
+    var soft: Entity;
+    var hot: Entity;
+    var knob: Entity;
+    var knob_hot: Entity;
+    var mom: Entity;
+    var mom_arrow: Entity;
+    var dad: Entity;
+    var dad_arrow: Entity;
+    var clock: number = 0.0;
+
+    fn start() {
+        ring = World.find("stick-ring"); soft = World.find("stick-soft"); hot = World.find("stick-hot");
+        knob = World.find("stick-knob"); knob_hot = World.find("stick-knob-hot");
+        mom = World.find("near-mom"); mom_arrow = World.find("near-mom-arrow");
+        dad = World.find("near-dad"); dad_arrow = World.find("near-dad-arrow");
+    }
+
+    fn show(e: Entity, on: bool) { if World.is_active(e) != on { World.set_active(e, on); } }
+
+    fn update(dt: number) {
+        clock += dt;
+        let on = Thumb.held && Night.live && !Night.paused;
+        let pull = sqrt(Thumb.x * Thumb.x + Thumb.y * Thumb.y);
+        let runs = pull > THUMB_SOFT + 0.06;
+        show(ring, on && !runs); show(hot, on && runs); show(soft, on);
+        show(knob, on && !runs); show(knob_hot, on && runs);
+        if on {
+            let at = Vec3(Thumb.from_x, Thumb.from_y, 0.0);
+            let to = Vec3(at.x + Thumb.x * THUMB_REACH, at.y - Thumb.y * THUMB_REACH, 0.0);
+            ring.transform.position = at; soft.transform.position = at; hot.transform.position = at;
+            knob.transform.position = to; knob_hot.transform.position = to;
+        }
+        edge(mom, mom_arrow, Mom.up, Mom.x, Mom.z, Mom.near);
+        edge(dad, dad_arrow, Dad.up, Dad.x, Dad.z, Dad.near);
+    }
+
+    fn edge(face: Entity, arrow: Entity, up: bool, x: number, z: number, near: number) {
+        var on = up && Night.live && !Night.paused && away(x, z, Night.x, Night.z) < 9.0;
+        let at = on_screen(x, 0.8, z);
+        let side = Viewport.aspect;
+        if abs(at.x) < side + 0.02 { on = false; }
+        show(face, on); show(arrow, on);
+        if !on { return; }
+        let s = 0.13 + 0.05 * near + 0.012 * sin(clock * (5.0 + near * 9.0));
+        let px = sign(at.x) * (side - 0.1);
+        let py = clamp(at.y, -0.62, 0.5);
+        face.transform.position = Vec3(px, py, 0.0);
+        face.transform.scale = Vec3(s, s, 1.0);
+        arrow.transform.position = Vec3(sign(at.x) * (side - 0.018), py, 0.0);
+        arrow.transform.rotation_z = -sign(at.x) * PI / 2.0;
+    }
+}

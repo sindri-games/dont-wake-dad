@@ -6,21 +6,37 @@ state Night {
     var paused: bool = false;
     var x: number = 2.5;
     var z: number = 2.9;
+    // Which way the feet really go, and how fast.
+    var vx: number = 0.0;
+    var vz: number = 0.0;
     var speed: number = 0.0;
+    // How long they have kept still, and whether that hides them.
+    var still: number = 0.0;
     var hidden: bool = false;
     var lit: bool = false;
-    // Presents peeked at, how many make a night of it, and the one in hand.
+    // Presents peeked at, the one within reach (or -1), how far along it is,
+    // and the same while it is being shaken.
     var got: number = 0.0;
+    var at: number = -1.0;
+    var part: number = 0.0;
     var peek: number = 0.0;
     // How nearly awake Dad is, whether he is snoring, and whether he is up.
     var wake: number = 0.0;
     var snoring: bool = false;
     var dad_up: bool = false;
-    // How sure each of them is that somebody is up.
-    var mom_sure: number = 0.0;
-    var dad_sure: number = 0.0;
+    // How often somebody went by without noticing.
+    var phews: number = 0.0;
     // Which child: 0 Agnes, 1 Amund, 2 Alma.
     var kid: number = 1.0;
+}
+
+// How far the thumb is pulled, -1 to 1, right and down, and from where.
+state Thumb {
+    var x: number = 0.0;
+    var y: number = 0.0;
+    var from_x: number = 0.0;
+    var from_y: number = 0.0;
+    var held: bool = false;
 }
 
 // Something was heard: where, how far it carries, and what it was (0 a step,
@@ -28,21 +44,20 @@ state Night {
 event Noise(x: number, z: number, loud: number, kind: number);
 event Heard(x: number, z: number);
 event Peeked(which: number);
+event Phew();
 event Caught(dad: bool);
 event Home();
 event NightFalls();
 
 shared const NEEDED: number = 3.0;
-const TIPTOE: number = 1.2;
-// A full pull of the thumb, where the screen is two high.
-shared const THUMB_REACH: number = 0.18;
-
-// How far the thumb is pulled, -1 to 1, right and down.
-state Thumb {
-    var x: number = 0.0;
-    var y: number = 0.0;
-}
-
+shared const TIPTOE: number = 1.2;
+// Any faster than this and it is running.
+shared const RUNS: number = 1.32;
+// A full pull of the thumb, where the screen is two high, and how much of it
+// is still a tiptoe.
+shared const THUMB_REACH: number = 0.2;
+shared const THUMB_SOFT: number = 0.66;
+const ROUND: number = 0.19;
 
 shared fn kid_name(i: number) -> String {
     if i == 0.0 { return "agnes"; }
@@ -60,6 +75,10 @@ script Sneak {
     var hx: List<number> = [];
     var hz: List<number> = [];
     var hr: List<number> = [];
+    var how: List<number> = [];
+    var rx: List<number> = [];
+    var rw: List<number> = [];
+    var rz: List<number> = [];
     var tx: List<number> = [];
     var tz: List<number> = [];
     var cx: List<number> = [];
@@ -69,52 +88,74 @@ script Sneak {
     var lx: List<number> = [];
     var lz: List<number> = [];
     var lr: List<number> = [];
-    var done: List<bool> = [];
+    // How far each present has been shaken, 0 to 1.
+    var part: List<number> = [];
     var gifts: List<Entity> = [];
     var toys: List<Entity> = [];
     var squash: List<number> = [];
     var body: Entity;
-    // Each child's own feet: how fast they run, and how loudly.
+    // Each child's own feet: how fast they run, how loudly, and how much they
+    // slide in their socks.
     var top: number = 2.6;
     var weight: number = 1.0;
+    var grip: number = 13.0;
+    // How high their neck is, and how far in front of their hips lying down.
+    var tall: number = 0.965;
+    var long: number = 0.5;
+    var swell: number = 0.0;
+    // Where they are asked to go, one long, and how hard, 0 to 1.
+    var ask_x: number = 0.0;
+    var ask_z: number = 0.0;
+    var push: number = 0.0;
     var walked: number = 0.0;
     var board: number = -1.0;
     var toy: number = -1.0;
-    var still: number = 0.0;
-    var at: number = -1.0;
+    var spot: number = -1.0;
+    // The last place they hid in, and how far into it they are, 0 to 1.
+    var nest: number = 0.0;
+    var tucked: number = 0.0;
+    var curtain: Entity;
+    var full: Entity;
     var rattle: number = 0.0;
     var clock: number = 0.0;
     var left: bool = false;
+    // For how much longer they are pleased with what they found.
+    var glee: number = 0.0;
 
     fn start() {
-        hx = hide_x(); hz = hide_z(); hr = hide_r();
+        hx = hide_x(); hz = hide_z(); hr = hide_r(); how = hide_how();
+        rx = rest_x(); rw = rest_wide(); rz = rest_z();
+        curtain = World.find("curtain"); full = World.find("curtain-full");
         tx = treat_x(); tz = treat_z();
         cx = creak_x(); cz = creak_z();
         ox = toy_x(); oz = toy_z();
         lx = lit_x(); lz = lit_z(); lr = lit_r();
-        for i in 0..TREATS { gifts.push(World.find("treat-" + i)); done.push(false); }
+        for i in 0..TREATS { gifts.push(World.find("treat-" + i)); part.push(0.0); }
         for i in 0..TOYS { toys.push(World.find("toy-" + i)); squash.push(0.0); }
     }
 
     on NightFalls() {
         body = World.find(kid_name(Night.kid));
-        top = 2.6;
-        weight = 1.0;
-        if Night.kid == 0.0 { top = 2.3; weight = 0.72; }
-        if Night.kid == 2.0 { top = 3.0; weight = 1.18; }
-        for i in 0..TREATS { done[i] = false; World.set_active(gifts[i], true); gifts[i].transform.rotation = turned(0.0, i * 34.0, 0.0); }
+        top = 2.6; weight = 1.0; grip = 13.0; tall = 0.965; long = 0.5;
+        if Night.kid == 0.0 { top = 2.3; weight = 0.72; grip = 16.0; tall = 0.805; long = 0.43; }
+        if Night.kid == 2.0 { top = 3.0; weight = 1.18; grip = 8.0; tall = 1.1; long = 0.53; }
+        tucked = 0.0;
+        drape(false, 0.0);
+        for i in 0..TREATS { part[i] = 0.0; World.set_active(gifts[i], true); lay(i); }
         Night.x = 0.9 + Night.kid * 1.6;
         Night.z = 2.7;
-        Night.got = 0.0;
-        Night.peek = 0.0;
-        Night.hidden = false;
-        Night.speed = 0.0;
-        at = -1.0;
-        board = -1.0;
-        toy = -1.0;
+        Night.vx = 0.0; Night.vz = 0.0; Night.speed = 0.0;
+        Night.got = 0.0; Night.at = -1.0; Night.part = 0.0; Night.peek = 0.0;
+        Night.still = 1.0; Night.hidden = false; Night.lit = false;
+        Night.phews = 0.0;
+        board = -1.0; toy = -1.0; spot = -1.0;
         walked = 0.0;
         left = false;
+        glee = 0.0;
+        Thumb.held = false;
     }
+
+    fn lay(i: number) { gifts[i].transform.rotation = turned(0.0, i * 34.0, 0.0); }
 
     fn update(dt: number) {
         clock += dt;
@@ -124,71 +165,164 @@ script Sneak {
             let s = squash[i];
             toys[i].transform.scale = Vec3(1.0 + s * 0.4, 1.0 - s * 0.6, 1.0 + s * 0.4);
         }
-        if !Night.live || Night.paused { return; }
-        // A thumb anywhere, or keys: a little push tiptoes, a big one runs.
-        var ix = Input.Keyboard.axis("A", "D") + Input.Keyboard.axis("ArrowLeft", "ArrowRight") + Gamepad.axis(0.0, "left_x");
-        var iz = Input.Keyboard.axis("W", "S") + Input.Keyboard.axis("ArrowUp", "ArrowDown") + Gamepad.axis(0.0, "left_y");
-        var push = min(1.0, sqrt(ix * ix + iz * iz));
-        if push > 0.9 && !Input.Keyboard.is_down("ShiftLeft") && !Input.Keyboard.is_down("ShiftRight") && Gamepad.axis(0.0, "left_x") == 0.0 && Gamepad.axis(0.0, "left_y") == 0.0 { push = 0.55; }
-        if Stick.held {
-            // The engine's own stick is a few millimetres long, which is too
-            // short to tell a tiptoe from a run, so the pull is measured here.
-            let pull = Pointer.overlay - Stick.anchor;
-            let far = sqrt(pull.x * pull.x + pull.y * pull.y);
-            push = min(1.0, far / THUMB_REACH);
-            if push < 0.08 { push = 0.0; }
-            ix = 0.0; iz = 0.0;
-            if far > 0.0 { ix = pull.x / far * push; iz = -pull.y / far * push; }
-            Thumb.x = ix; Thumb.y = iz;
-        }
-        var want = 0.0;
-        if push > 0.08 {
-            if push <= 0.62 { want = TIPTOE * min(1.0, push / 0.5); } else { want = TIPTOE + (top - TIPTOE) * (push - 0.62) / 0.38; }
-        }
-        Night.speed += (want - Night.speed) * (1.0 - exp(-dt * 14.0));
-        if want == 0.0 && Night.speed < 0.05 { Night.speed = 0.0; }
-        let me = Person.on(body);
-        if push > 0.08 {
-            let n = sqrt(ix * ix + iz * iz);
-            let step = Night.speed * dt;
-            let nx = Night.x + ix / n * step;
-            let nz = Night.z + iz / n * step;
-            let was_x = Night.x;
-            let was_z = Night.z;
-            if !bumps(nx, Night.z, 0.19) { Night.x = nx; }
-            if !bumps(Night.x, nz, 0.19) { Night.z = nz; }
-            walked += away(was_x, was_z, Night.x, Night.z);
-            me.yaw = heading(ix, iz);
-            still = 0.0;
-        } else { still += dt; }
+        if !Night.live || Night.paused { Thumb.held = false; return; }
+        listen();
+        walk(dt);
         feet();
         hiding();
         presents(dt);
+        let me = Person.on(body);
         me.x = Night.x;
-        // Right down, under a table.
-        var low = 0.0;
-        if Night.hidden && Night.x > 6.0 && Night.x < 9.0 { low = -0.3; }
-        me.y += (low - me.y) * (1.0 - exp(-dt * 12.0));
+        me.y = 0.0;
         me.z = Night.z;
         me.speed = Night.speed;
         if Night.peek > 0.0 { me.pose = Pose.Peek; }
-        else if Night.hidden { me.pose = Pose.Hide; }
-        else if Night.speed > TIPTOE + 0.12 { me.pose = Pose.Run; }
+        else if Night.hidden && spot < 0.0 { me.pose = Pose.Hide; }
+        else if Night.hidden { nest = spot; settle(me); }
+        else if Night.speed > RUNS { me.pose = Pose.Run; }
         else { me.pose = Pose.Sneak; }
+        // Into the hiding place, and out of it again.
+        var into = 0.0;
+        if Night.hidden && spot >= 0.0 { into = 1.0; }
+        tucked += (into - tucked) * (1.0 - exp(-dt * 13.0));
+        if tucked < 0.01 { tucked = 0.0; }
+        if tucked > 0.0 { nestle(me); }
+        me.veiled = into > 0.0 && how[nest] == 2.0;
+        drape(into > 0.0 && how[nest] == 2.0, dt);
+        glee = max(0.0, glee - dt);
+        if glee > 0.0 { me.face = Face.Happy; }
+        else if tucked > 0.5 && how[nest] == 1.0 { me.face = Face.Oh; }
+        else if Nerves.danger > 0.35 || Night.peek > 0.0 { me.face = Face.Wary; }
+        else { me.face = Face.Awake; }
         // Home again, with something to tell.
         if Night.z > 4.6 || Night.x > 5.1 { left = true; }
         if left && Night.got >= NEEDED && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
     }
 
+    // How somebody hides: on their tummy, as a coat, or as thin as they go.
+    fn settle(me: Person) {
+        if how[spot] == 0.0 { me.pose = Pose.Under; me.yaw = -90.0; }
+        else if how[spot] == 1.0 { me.pose = Pose.Hang; me.yaw = -58.0; }
+        else { me.pose = Pose.Thin; me.yaw = 180.0; }
+    }
+
+    // Where they are drawn, which is not quite where they stopped.
+    fn nestle(me: Person) {
+        var to = Vec3(clamp(Night.x, rx[nest] - rw[nest], rx[nest] + rw[nest]), 0.0, rz[nest]);
+        // The neck by the edge of the table, and the neck by the hook.
+        if how[nest] == 0.0 { to = Vec3(to.x, -0.07, to.z - long); }
+        if how[nest] == 1.0 { to = Vec3(to.x, 1.2 - tall, to.z); }
+        me.x += (to.x - me.x) * tucked;
+        me.y = to.y * tucked;
+        me.z += (to.z - me.z) * tucked;
+    }
+
+    // The curtain, with somebody in it who breathes, and shakes.
+    fn drape(on: bool, dt: number) {
+        if World.is_active(full) != on { World.set_active(full, on); World.set_active(curtain, !on); swell = 0.0; }
+        if !on { return; }
+        swell += dt;
+        let pop = exp(-swell * 5.0) * sin(swell * 22.0) * 0.16;
+        let shake = max(0.0, Nerves.danger - 0.45) * sin(clock * 47.0) * 0.045;
+        full.transform.scale = Vec3(1.0 + pop + sin(clock * 2.6) * 0.02, 1.0 - pop * 0.25, 1.0 + pop + sin(clock * 2.6) * 0.02 + shake);
+    }
+
+    // A thumb anywhere, a pad or keys: a little push tiptoes, a big one runs.
+    fn listen() {
+        var ix = Gamepad.axis(0.0, "left_x");
+        var iz = Gamepad.axis(0.0, "left_y");
+        push = min(1.0, sqrt(ix * ix + iz * iz));
+        if push < 0.15 {
+            ix = Input.Keyboard.axis("A", "D") + Input.Keyboard.axis("ArrowLeft", "ArrowRight");
+            iz = Input.Keyboard.axis("W", "S") + Input.Keyboard.axis("ArrowUp", "ArrowDown");
+            push = 0.0;
+            if ix != 0.0 || iz != 0.0 { push = 0.6; if Input.Keyboard.is_down("ShiftLeft") || Input.Keyboard.is_down("ShiftRight") { push = 1.0; } }
+        }
+        if Stick.held {
+            // The engine's own stick is a few millimetres long, which is too
+            // short to tell a tiptoe from a run, so the pull is measured here.
+            // Pulled further than it goes, it comes along, so that turning
+            // back is always just as near.
+            if !Thumb.held { Thumb.from_x = Stick.anchor.x; Thumb.from_y = Stick.anchor.y; }
+            var pull = Pointer.overlay - Vec2(Thumb.from_x, Thumb.from_y);
+            let far = pull.length;
+            if far > THUMB_REACH {
+                let over = pull * (1.0 - THUMB_REACH / far);
+                Thumb.from_x += over.x; Thumb.from_y += over.y;
+                pull = pull - over;
+            }
+            push = min(1.0, far / THUMB_REACH);
+            ix = pull.x; iz = -pull.y;
+            Thumb.x = pull.x / THUMB_REACH; Thumb.y = -pull.y / THUMB_REACH;
+        }
+        Thumb.held = Stick.held;
+        let n = sqrt(ix * ix + iz * iz);
+        if n < 0.0001 || push < 0.1 { push = 0.0; return; }
+        ask_x = ix / n;
+        ask_z = iz / n;
+    }
+
+    fn walk(dt: number) {
+        var want = 0.0;
+        if push > 0.0 {
+            if push <= THUMB_SOFT { want = TIPTOE * clamp(0.3 + 1.6 * (push - 0.1), 0.3, 1.0); }
+            else { want = TIPTOE + (top - TIPTOE) * (push - THUMB_SOFT) / (1.0 - THUMB_SOFT); }
+        }
+        // Stopping is quicker than starting, except in socks at a run.
+        var rate = grip;
+        if want == 0.0 && Night.speed <= RUNS { rate = 18.0; }
+        let ease = 1.0 - exp(-dt * rate);
+        var v = Vec2(Night.vx, Night.vz);
+        v = v + (Vec2(ask_x, ask_z) * want - v) * ease;
+        let here = Vec2(Night.x, Night.z);
+        var there = clear_of(here.x + v.x * dt, here.y + v.y * dt, ROUND);
+        there = clear_of(there.x, there.y, ROUND);
+        // Walking at a wall beside a doorway is meant for the doorway.
+        if want > 0.0 && here.distance(there) < want * dt * 0.35 {
+            let aside = way_round(here);
+            if aside != 0.0 { there = clear_of(here.x - ask_z * aside * want * dt, here.y + ask_x * aside * want * dt, ROUND); }
+        }
+        let moved = min(here.distance(there), top * dt);
+        var went = (there - here) * (1.0 / dt);
+        if went.length > top { went = went * (top / went.length); }
+        Night.vx = went.x;
+        Night.vz = went.y;
+        Night.speed = moved / dt;
+        if Night.speed < 0.03 { Night.vx = 0.0; Night.vz = 0.0; Night.speed = 0.0; }
+        Night.x = there.x;
+        Night.z = there.y;
+        walked += moved;
+        if want > 0.0 {
+            Person.on(body).yaw = heading(ask_x, ask_z);
+            Night.still = 0.0;
+        } else if Night.speed < 0.3 { Night.still += dt; }
+    }
+
+    // A step to the side that opens the way ahead: 1 or -1, or 0 for none.
+    fn way_round(here: Vec2) -> number {
+        for i in 1..5 {
+            let far = i * 0.14;
+            for side in [1.0, -1.0] {
+                let x = here.x - ask_z * side * far;
+                let z = here.y + ask_x * side * far;
+                if !bumps(x, z, ROUND - 0.02) && !bumps(x + ask_x * 0.3, z + ask_z * 0.3, ROUND - 0.02) { return side; }
+            }
+        }
+        return 0.0;
+    }
+
     fn feet() {
-        let running = Night.speed > TIPTOE + 0.12;
+        let running = Night.speed > RUNS;
         var stride = 0.42;
         if running { stride = 0.62; }
         if walked > stride {
             walked = 0.0;
+            let soft = soft_floor(Night.x, Night.z);
             if running {
-                Noise.emit(Night.x, Night.z, (1.1 + (Night.speed - TIPTOE) * 1.7) * weight, 0.0);
-            } else { Audio.play("audio/tiptoe.wav", 0.12); }
+                var loud = (1.1 + (Night.speed - TIPTOE) * 1.7) * weight;
+                if soft { loud *= 0.5; }
+                Noise.emit(Night.x, Night.z, loud, 0.0);
+            } else if soft { Audio.play("audio/tiptoe.wav", 0.07); } else { Audio.play("audio/tiptoe.wav", 0.14); }
         }
         var on = -1.0;
         for i in 0..CREAKS { if abs(Night.x - cx[i]) < 0.42 && abs(Night.z - cz[i]) < 0.24 { on = i; } }
@@ -208,48 +342,54 @@ script Sneak {
     }
 
     fn hiding() {
+        spot = -1.0;
+        for i in 0..HIDES { if away(Night.x, Night.z, hx[i], hz[i]) < hr[i] { spot = i; } }
         // Beside the beds, a child who keeps still is as good as asleep.
-        var in_place = Night.x < 5.0 && Night.z < 3.1;
-        for i in 0..HIDES { if away(Night.x, Night.z, hx[i], hz[i]) < hr[i] { in_place = true; } }
+        let in_place = spot >= 0.0 || Night.x < 5.0 && Night.z < 3.1;
         let was = Night.hidden;
-        Night.hidden = in_place && still > 0.2;
-        if Night.hidden && !was { Audio.play("audio/hide.wav", 0.5); }
+        Night.hidden = in_place && Night.still > 0.2;
+        if Night.hidden && !was && spot >= 0.0 { Audio.play("audio/hide.wav", 0.5); }
         Night.lit = false;
         for i in 0..POOLS { if away(Night.x, Night.z, lx[i], lz[i]) < lr[i] { Night.lit = true; } }
     }
 
-    // Standing still beside one is all it takes, and it rattles.
+    // Standing still beside one is all it takes, and it rattles. What has been
+    // shaken so far is not lost by running off to hide.
     fn presents(dt: number) {
         var near = -1.0;
         var best = 0.78;
         for i in 0..TREATS {
-            if done[i] { continue; }
+            if part[i] >= 1.0 { continue; }
             let d = away(Night.x, Night.z, tx[i], tz[i]);
             if d < best { best = d; near = i; }
         }
-        if near != at || still < 0.12 {
-            if at >= 0.0 && !done[at] { gifts[at].transform.rotation = turned(0.0, at * 34.0, 0.0); }
-            at = near;
-            Night.peek = 0.0;
+        if near != Night.at {
+            if Night.at >= 0.0 && part[Night.at] < 1.0 { lay(Night.at); }
+            Night.at = near;
             rattle = 0.25;
-            return;
         }
-        if at < 0.0 { return; }
-        Night.peek += dt / 1.7;
-        Person.on(body).yaw = heading(tx[at] - Night.x, tz[at] - Night.z);
-        gifts[at].transform.rotation = turned(sin(clock * 31.0) * 7.0, at * 34.0, sin(clock * 37.0) * 9.0);
+        Night.peek = 0.0;
+        Night.part = 0.0;
+        if near < 0.0 { return; }
+        Night.part = part[near];
+        if Night.still < 0.12 { lay(near); return; }
+        part[near] += dt / 1.7;
+        Night.part = part[near];
+        Night.peek = part[near];
+        Person.on(body).yaw = heading(tx[near] - Night.x, tz[near] - Night.z);
+        gifts[near].transform.rotation = turned(sin(clock * 31.0) * 7.0, near * 34.0, sin(clock * 37.0) * 9.0);
         rattle -= dt;
         if rattle <= 0.0 {
             rattle = 0.55;
-            Noise.emit(tx[at], tz[at], 2.3 * weight, 3.0);
+            Noise.emit(tx[near], tz[near], 2.3 * weight, 3.0);
         }
-        if Night.peek >= 1.0 {
-            done[at] = true;
+        if part[near] >= 1.0 {
             Night.got += 1.0;
             Night.peek = 0.0;
-            World.set_active(gifts[at], false);
-            Peeked.emit(at);
-            at = -1.0;
+            Night.at = -1.0;
+            World.set_active(gifts[near], false);
+            glee = 1.3;
+            Peeked.emit(near);
         }
     }
 }

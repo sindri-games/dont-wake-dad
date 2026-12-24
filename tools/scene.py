@@ -7,8 +7,11 @@ import re
 
 from PIL import Image
 
+import decals
+import family
 import house
 import poses
+import rooms
 from poses import pose
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -56,6 +59,12 @@ def light(kind, color, intensity, reach=None, inner=None, outer=None):
     return {"sindri.light": l}
 
 
+def decal(id, shader, wide, params, at=(0, 0, 0), off=True, layer=0):
+    """Something painted flat on the floor."""
+    return entity(id, {"sindri.sprite": {"texture": "textures/white.png", "shader": f"shaders/{shader}.wgsl", "shader_params": params,
+                                         "size": [wide, wide], "layer": layer, "unlit": True}}, at, (-90, 0, 0), off=off)
+
+
 # Where each joint sits in the part above it: Family Fighter's.
 JOINTS = {
     "agnes": {"hip": 0.375, "body": 0.06, "neck": 0.37, "shoulder": (0.0, 0.32, 0.185), "elbow": -0.15, "leg": (0.0, -0.045, 0.1), "knee": -0.12},
@@ -66,13 +75,22 @@ JOINTS = {
 }
 
 
+# How near the nearest thing to be seen may be, for each of the camera's lenses:
+# as in camera.decay.
+LENSES = (2.4, 4.8, 8.0, 13.0)
+
+
 def person(who, at):
     j, p, e = JOINTS[who], pose("Stand"), []
     add = lambda *a, **k: e.append(entity(*a, **k))
     add(who, script("Person", "person", who=who, hip=j["hip"]), at, (0, -90, 0))
-    add(f"{who}-hips", model(f"{who}-hips"), (0, j["hip"], 0), parent=who)
-    add(f"{who}-body", model(f"{who}-body"), (0, j["body"], 0), parent=f"{who}-hips")
-    for m in ("", "-hurt", "-sleep"):
+    # Joints first and what they carry beside it, so that a body under a quilt
+    # need not be drawn while its head is.
+    add(f"{who}-hips", {}, (0, j["hip"], 0), parent=who)
+    add(f"{who}-body", {}, (0, j["body"], 0), parent=f"{who}-hips")
+    for part in ("hips", "body"):
+        add(f"{who}-{part}-shape", model(f"{who}-{part}"), parent=f"{who}-{part}")
+    for m in family.MOODS:
         add(f"{who}-head{m}", model(f"{who}-head{m}"), (0, j["neck"], 0), parent=f"{who}-body", off=bool(m))
     for side, s in (("l", -1), ("r", 1)):
         x, y, z = j["shoulder"]
@@ -88,7 +106,7 @@ def lights():
     e = [entity("environment", {"sindri.environment": {
         "background": [0.012, 0.012, 0.045, 1.0], "ambient_color": [0.6, 0.66, 1.0], "ambient_intensity": 0.36,
         "ambient_occlusion": {"enabled": True, "strength": 0.6},
-        "shadows": {"enabled": True, "distance": 40.0, "map_size": 2048, "bias": 0.0015},
+        "shadows": {"enabled": True, "distance": 11.0, "map_size": 1024, "bias": 0.0015},
         "post_process": {"exposure": 0.15, "contrast": 1.06, "saturation": 1.0, "tone_mapping": "aces", "vignette": 0.34},
         "bloom": {"enabled": True, "threshold": 0.9, "knee": 0.25, "intensity": 0.55, "passes": 4}}})]
     e[0].pop("transform_3d")
@@ -104,9 +122,12 @@ def lights():
 def scene():
     from ui import screens
     e = lights()
-    e.append(entity("world-camera", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 30, "near": 0.3, "far": 80},
-                                     **script("CameraRig", "camera")}, (2.5, 4, 8), (-34, 0, 0)))
-    e.append(entity("house", model("house")))
+    # The moon's shadows are worked out around a point twice as far away as the
+    # near plane, so the rig swaps lenses to keep that point in the room.
+    e.append(entity("camera-rig", script("CameraRig", "camera"), (2.5, 4, 8), (-34, 0, 0)))
+    for i, near in enumerate(LENSES):
+        e.append(entity(f"lens-{i}", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 30, "near": near, "far": 80}}, parent="camera-rig", off=i > 0))
+    e += [entity(f"room-{name}", model(f"room-{name}")) for name in house.ROOMS]
     for i in range(3):
         b = house.LOW[f"bed-{i}"]
         e.append(entity(f"quilt-{i}", model(f"quilt-{i}"), ((b[0] + b[2]) / 2, 0.4, 1.38)))
@@ -119,7 +140,7 @@ def scene():
     for who, x, z in (("mom", 9.0, 2.3), ("dad", 11.85, 4.9)):
         e += person(who, (x, 0, z))
         e.append(entity(f"{who}-mind", script("Grownup", "grownup", dad=who == "dad")))
-        e.append(entity(f"{who}-torch", light("spot", [1.0, 0.9, 0.62], 80.0, 7.0, 25, 31), (0.85, 1.15, 0.3), (-20, -90, 0), parent=who, off=who == "dad"))
+        e.append(entity(f"{who}-torch", light("spot", [1.0, 0.8, 0.45], 42.0, 7.0, 25, 31), (0.85, 1.15, 0.3), (-20, -90, 0), parent=who, off=who == "dad"))
         e.append(entity(f"{who}-flashlight", model("flashlight"), (0.42, 1.12, 0.32), (0, 0, -14), parent=who, off=who == "dad"))
         for sign in ("ask", "alarm"):
             e.append(entity(f"{who}-{sign}", model(sign), (x, 2.1, z), (-48, 0, 0), 0.26, off=True))
@@ -129,13 +150,22 @@ def scene():
     e.append(entity("dog-tail", model("dog-tail"), (-0.28, 0.08, 0), parent="dog"))
     for i, (x, z) in enumerate(((0.2, 0.08), (0.2, -0.08), (-0.2, 0.08), (-0.2, -0.08))):
         e.append(entity(f"dog-leg-{i}", model("dog-leg"), (x, -0.1, z), parent="dog", off=True))
-    for name in ("ring", "ring-loud", "ring-heard"):
-        for i in range(8):
-            e.append(entity(f"{name}-{i}", model(name), (0, 0.08, 0), off=True))
+    for who in ("mom", "dad"):
+        e.append(decal(f"{who}-sight", "sight", 1.0, [0, 4.8, 0.54, 0], layer=1))
+    for i in range(8):
+        e.append(decal(f"ring-{i}", "ring", 1.0, [0, 1, 0, 0], layer=2))
+    e.append(decal("snore-waves", "snore", 9.0, [4.4, 0, 0, 0], (11.85, 0.05, 4.9)))
+    e += [entity("curtain", model("curtain")), entity("curtain-full", model("curtain-full"), house.CURTAIN_AT, off=True)]
+    for i, (x, z, r, *_) in enumerate(house.HIDES):
+        e.append(decal(f"spot-{i}", "spot", 2.6, [r, 0, 0, 0], (x, 0.07, z), layer=3))
+    e += [decal("dial", "spot", 2.6, [0.42, 1, 0, 1], layer=3), decal("goal", "spot", 2.6, [0.75, 1, 1, 2], layer=3)]
     for i in range(3):
         e.append(entity(f"zed-{i}", model("zed"), (12, 1.6, 4.9), off=True))
-    e.append(entity("goal", model("goal"), (2.5, 0.05, 2.75), off=True))
-    for id, name, source in (("sneak", "Sneak", "sneak"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("stick", "StickArt", "stick")):
+    for i in range(3):
+        e.append(entity(f"bubble-{i}", {}, off=True))
+        e.append(entity(f"bubble-sheet-{i}", {"sindri.shape": {"kind": "rect", "corner_radius": 0.5, "fill": [1, 1, 1, 1], "stroke": [0.02, 0.012, 0.07, 1], "stroke_width": 0.0, "layer": 20}}, parent=f"bubble-{i}"))
+        e.append(entity(f"bubble-words-{i}", {"sindri.text": {"text": "", "font": "fonts/LilitaOne-Regular.ttf", "font_size": 0.3, "line_height": 0.34, "color": [0.03, 0.02, 0.12, 1], "layer": 21}}, (0, 0, 0.01), parent=f"bubble-{i}"))
+    for id, name, source in (("sneak", "Sneak", "sneak"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
         e.append(entity(id, script(name, source)))
     e += screens()
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}
@@ -144,8 +174,14 @@ def scene():
 def main():
     assets = ROOT / "assets"
     house.check()
-    for name, mesh in house.models().items():
-        mesh.write(assets / "models" / f"{name}.glb", house.PAINT, name)
+    made = {name: (toy, rooms.PAINT, shade) for name, (toy, shade) in rooms.models().items()} | {name: (toy, family.PAINT, None) for name, toy in family.models().items()}
+    for old in (assets / "models").glob("*.glb"):
+        if old.stem not in made:
+            old.unlink()
+    for name, (toy, paint, shade) in made.items():
+        toy.write(assets / "models" / f"{name}.glb", paint, name, shade)
+    decals.write(assets / "shaders")
+    (ROOT / "tests" / "runtime" / "house.json").write_text(json.dumps(house.for_tests()) + "\n")
     (assets / "house.scene").write_text(json.dumps(scene(), indent=1) + "\n")
     (assets / "scripts" / "house.decay").write_text(house.decay())
     (assets / "scripts" / "poses.decay").write_text(poses.decay())

@@ -1,0 +1,58 @@
+// What anybody says, in a bubble over their head: 0 the child, 1 Mom, 2 Dad.
+
+event Say(who: number, words: String, hold: number);
+
+const SPEAKERS: number = 3.0;
+
+script Talk {
+    var bubbles: List<Entity> = [];
+    var words: List<Entity> = [];
+    var sheets: List<Entity> = [];
+    var left: List<number> = [];
+    var age: List<number> = [];
+
+    fn start() {
+        for i in 0..SPEAKERS {
+            bubbles.push(World.find("bubble-" + i));
+            words.push(World.find("bubble-words-" + i));
+            sheets.push(World.find("bubble-sheet-" + i));
+            left.push(0.0); age.push(0.0);
+        }
+    }
+
+    on NightFalls() { for i in 0..SPEAKERS { left[i] = 0.0; World.set_active(bubbles[i], false); } }
+
+    on Say(who, what, hold) {
+        Ui.set_text(words[who], what);
+        // About as wide as its letters.
+        sheets[who].transform.scale = Vec3(0.42 + what.length * 0.142, 0.52, 1.0);
+        left[who] = hold;
+        age[who] = 0.0;
+        World.set_active(bubbles[who], true);
+        put(who);
+    }
+
+    fn put(i: number) {
+        var x = Night.x;
+        var z = Night.z;
+        var y = 1.75;
+        if i == 1.0 { x = Mom.x; z = Mom.z; y = 2.55; }
+        if i == 2.0 { x = Dad.x; z = Dad.z; y = 2.6; if !Dad.up { y = 1.95; } }
+        // Popping out, and gone as quickly.
+        let grow = min(1.0, age[i] / 0.14);
+        let s = (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0);
+        bubbles[i].transform.position = Vec3(x, y + age[i] * 0.06, z);
+        bubbles[i].transform.rotation = turned(Shot.pitch, 0.0, 0.0);
+        bubbles[i].transform.scale = Vec3(max(0.01, s), max(0.01, s), 1.0);
+    }
+
+    fn update(dt: number) {
+        if Night.paused { return; }
+        for i in 0..SPEAKERS {
+            if left[i] <= 0.0 { continue; }
+            left[i] -= dt;
+            age[i] += dt;
+            if left[i] <= 0.0 { World.set_active(bubbles[i], false); } else { put(i); }
+        }
+    }
+}

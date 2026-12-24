@@ -13,6 +13,12 @@ POSES = {
     "Sneak": dict(lift=-7, hips=10, body=20, head=-22, ar=62, aro=14, are=78, al=50, alo=14, ale=92, tr=6, tl=6, tro=5, tlo=5, kr=26, kl=26),
     "Run": dict(lift=-4, hips=12, body=14, head=-18, ar=0, aro=20, are=80, al=0, alo=20, ale=80, tro=5, tlo=5, kr=20, kl=20),
     "Hide": dict(lift=-46, hips=14, body=30, head=-20, ar=70, aro=-16, are=110, al=70, alo=-16, ale=110, tr=70, tl=84, tro=12, tlo=12, kr=118, kl=118),
+    # On their tummy with their chin in their hands.
+    "Under": dict(lift=-100, hips=84, body=-10, head=-84, ar=122, aro=20, are=104, al=122, alo=20, ale=104, tr=-4, tl=-4, tro=8, tlo=8, kr=14, kl=14),
+    # One more coat on a hook.
+    "Hang": dict(lift=0, hips=-4, body=4, head=6, turn=-14, ar=8, aro=42, are=14, al=8, alo=42, ale=14, tr=6, tl=-2, tro=5, tlo=5, kr=16, kl=24),
+    # As thin as they go.
+    "Thin": dict(lift=1, hips=-3, body=-5, head=-4, ar=2, aro=2, are=2, al=2, alo=2, ale=2, tro=1, tlo=1),
     "Peek": dict(lift=-34, hips=18, body=26, head=4, ar=62, aro=-8, are=44, al=62, alo=-8, ale=44, tr=50, tl=66, tro=14, tlo=14, kr=100, kl=100),
     "Oops": dict(lift=2, hips=-6, body=-10, head=-6, ar=150, aro=36, are=40, al=150, alo=36, ale=40, tro=12, tlo=12, kr=6, kl=6),
     "Cheer": dict(lift=4, hips=-4, body=-8, head=-4, ar=168, aro=22, are=10, al=168, alo=22, ale=10, tro=9, tlo=9),

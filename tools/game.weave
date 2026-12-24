@@ -24,9 +24,14 @@
 
 /* --- Title ----------------------------------------------------------------- */
 
+/* Something that moves for ever has the whole of every screen styled again each
+   frame, hidden or not, so these only move while the title is up. */
+.screen-title.on > .logo { animation: bob 3600ms ease-in-out infinite; }
+.screen-title.on > .go { animation: breathe 1500ms ease-in-out infinite; }
+
 .title-top { anchor: top; y: -130q; width: 100vw; height: 260q; }
 .title-low { anchor: bottom; y: 150q; width: 100vw; height: 300q; }
-.logo { anchor: top; y: -118q; width: min(330q, 92vw); height: min(LOGOq, LOGOVvw); animation: bob 3600ms ease-in-out infinite; }
+.logo { anchor: top; y: -118q; width: min(330q, 92vw); height: min(LOGOq, LOGOVvw); }
 .kids { anchor: bottom; y: 186q; width: min(400q, 96vw); height: 50q; direction: row; gap: 6q; align-items: center; justify-content: center; }
 .kid { width: 98q; height: 44q; border-radius: 16q; background: #2b2f6ee0; }
 .kid:hover { background: #454a9c; }
@@ -35,21 +40,23 @@
 .kid.on > .kid-word { color: #ffffff; }
 .kid-line-box { anchor: bottom; y: 138q; width: min(460q, 92vw); height: 40q; }
 .kid-line { font-size: 16q; line-height: 20q; }
-.go { anchor: bottom; y: 78q; animation: breathe 1500ms ease-in-out infinite; }
+.go { anchor: bottom; y: 78q; }
 .sound { anchor: bottom; y: 26q; }
 
 /* --- The night ---------------------------------------------------------------- */
 
-.pips { anchor: top_left; x: 118q; y: -26q; width: 212q; height: 32q; direction: row; gap: 2q; align-items: center; justify-content: start; }
-.pip { width: 27q; height: 27q; }
+.dad-face { anchor: top_left; x: 38q; y: -42q; width: 60q; height: 60q; }
+.dad-is { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
+.wake { anchor: top_left; x: 144q; y: -28q; width: 164q; height: 24q; background: #1a1c4ad0; border-radius: 9q; }
+.wake-well { position: absolute; x: 0q; y: 0q; width: 156q; height: 16q; background: #34387c; border-radius: 6q; }
+.wake-fill { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; tint: #6f8cff; }
+.wake.hot > .wake-well > .wake-fill { tint: #ff5d6c; }
+.wake-word { font-size: 13q; line-height: 17q; height: 19q; }
+.pips { anchor: top_left; x: 164q; y: -58q; width: 184q; height: 26q; direction: row; gap: 2q; align-items: center; justify-content: start; }
+.pip { width: 24q; height: 24q; }
 .pip-off, .pip-on { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
 .pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
 .pip.on > .pip-on { tint: #ffffff; }
-.wake { anchor: top_left; x: 112q; y: -60q; width: 200q; height: 26q; background: #1a1c4ad0; border-radius: 9q; }
-.wake-well { position: absolute; x: 0q; y: 0q; width: 192q; height: 18q; background: #34387c; border-radius: 6q; }
-.wake-fill { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; tint: #6f8cff; }
-.wake.hot > .wake-well > .wake-fill { tint: #ff5d6c; }
-.wake-word { font-size: 14q; line-height: 18q; height: 20q; }
 .pause { anchor: top_right; x: -32q; y: -30q; width: 44q; height: 40q; }
 .pause > .button-word { font-size: 18q; line-height: 22q; height: 24q; }
 .tip-box { anchor: top; y: -112q; width: min(430q, 90vw); height: 52q; background: #14163fd8; border-radius: 16q; }

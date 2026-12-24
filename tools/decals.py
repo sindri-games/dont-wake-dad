@@ -1,0 +1,183 @@
+"""What is painted on the floor: where somebody can see, how far a noise
+carries, where to hide. Each is a flat sprite with a shader of its own, written
+from here as `assets/shaders/*.wgsl`, so that the walls a look or a sound meets
+are the very ones in `tools/house.py`.
+
+A decal lies on the floor without turning, so its middle can be worked out from
+any of its pixels. What it means by its four numbers is said in each. Those that
+reach as far as their second number are drawn no larger than that: a script
+scales them by `decal_size` (effects.decay).
+"""
+import house
+
+HEAD = """// Written by tools/scene.py from tools/decals.py; change it there.
+"""
+
+WALLS = """
+// Whether the line from `a`, one over `way` being `inv`, meets a box.
+fn meets(a: vec2<f32>, inv: vec2<f32>, box: vec4<f32>) -> f32 {
+    let one = (box.xy - a) * inv;
+    let two = (box.zw - a) * inv;
+    let lo = min(one, two);
+    let hi = max(one, two);
+    let into = max(lo.x, lo.y);
+    let past = min(hi.x, hi.y);
+    return select(0.0, 1.0, into <= past && past >= 0.0 && into <= 1.0);
+}
+
+// Whether a place is not on the floor of the house at all.
+fn outside(p: vec2<f32>) -> bool {
+    return p.x < 0.0 || p.y < 0.0 || p.x > @W@ || p.y > @D@;
+}
+
+// Whether anything tall stands between two places on the floor.
+fn walled(a: vec2<f32>, b: vec2<f32>) -> f32 {
+    var way = b - a;
+    way = select(way, vec2<f32>(0.0001), abs(way) < vec2<f32>(0.0001));
+    let inv = vec2<f32>(1.0) / way;
+    var any = 0.0;
+@BOXES@
+    return any;
+}
+"""
+
+SIGHT = """
+const TAU: f32 = 6.2831853;
+
+// Where somebody can see. params: which way they look, how far, half how wide
+// (radians), and how far out they are sure already. The tint's alpha fades it.
+fn sprite_shader(input: SpriteShaderInput) -> vec4<f32> {
+    let out = (input.local_uv - vec2<f32>(0.5)) * 2.0 * (input.params.y + 0.06);
+    let far = length(out);
+    let reach = input.params.y;
+    if far > reach + 0.05 {
+        return vec4<f32>(0.0);
+    }
+    var off = atan2(-out.y, out.x) - input.params.x;
+    off = abs(off - TAU * round(off / TAU));
+    let half = input.params.z;
+    // Right beside them, all the way round.
+    let near = 1.0 - smoothstep(0.76, 0.8, far);
+    let aside = (half - off) * max(far, 0.3);
+    if aside < -0.02 && near <= 0.0 {
+        return vec4<f32>(0.0);
+    }
+    let p = input.world_position.xz;
+    if outside(p) || walled(p - out, p) > 0.5 {
+        return vec4<f32>(0.0);
+    }
+    let within = max(near, smoothstep(-0.015, 0.015, aside));
+    let end = 1.0 - smoothstep(reach - 0.05, reach, far);
+    // The rim, so that the edge is never in doubt.
+    let rim = max(1.0 - smoothstep(0.02, 0.055, abs(aside)) * 1.0, smoothstep(reach - 0.1, reach - 0.05, far)) * (1.0 - near);
+    let ripple = 0.5 + 0.5 * sin((far - input.time * 1.3) * 9.0);
+    let sure = input.params.w;
+    let red = 1.0 - smoothstep(sure - 0.06, sure, far);
+    let front = (1.0 - smoothstep(0.0, 0.09, abs(far - sure))) * step(0.06, sure);
+    let calm = mix(vec3<f32>(1.0, 0.6, 0.1), vec3<f32>(1.0, 0.3, 0.04), smoothstep(0.0, 0.8, sure));
+    var ink = mix(calm, vec3<f32>(1.0, 0.05, 0.08), red);
+    ink = mix(ink, vec3<f32>(1.0, 0.75, 0.6), front * 0.7);
+    var much = 0.24 + 0.07 * ripple + rim * 0.4;
+    much = mix(much, 0.44 + rim * 0.2, red);
+    much = max(much, front * 0.8);
+    return vec4<f32>(ink, much * within * end * input.color.a);
+}
+"""
+
+RING = """
+// A noise on its way out. params: how far it has got, how far it goes, what it
+// was (0 soft, 1 loud, 2 heard) and how much of it is left. Round a corner a
+// sound has further to go, as it has for those who listen.
+fn sprite_shader(input: SpriteShaderInput) -> vec4<f32> {
+    let out = (input.local_uv - vec2<f32>(0.5)) * 2.0 * (input.params.y + 0.06);
+    let goes = input.params.y;
+    var far = length(out);
+    if far > goes + 0.02 {
+        return vec4<f32>(0.0);
+    }
+    let p = input.world_position.xz;
+    if outside(p) {
+        return vec4<f32>(0.0);
+    }
+    if input.params.z < 1.5 {
+        far = far * (1.0 + 0.4 * walled(p - out, p));
+    }
+    let now = input.params.x;
+    let thick = 0.05 + 0.03 * goes;
+    let wave = (1.0 - smoothstep(0.0, thick, abs(far - now)));
+    let trail = smoothstep(now - 1.1, now, far) * step(far, now) * 0.22;
+    // Where it stops, faintly.
+    let end = (1.0 - smoothstep(0.015, 0.05, abs(far - goes + 0.03))) * 0.55;
+    let inside = step(far, goes);
+    var ink = vec3<f32>(0.3, 0.5, 1.0);
+    var bold = 0.5;
+    if input.params.z > 0.5 { ink = vec3<f32>(1.0, 0.36, 0.05); bold = 0.85; }
+    if input.params.z > 1.5 { ink = vec3<f32>(1.0, 0.04, 0.12); bold = 1.0; }
+    return vec4<f32>(ink, max(max(wave, trail), end) * bold * inside * input.params.w * input.color.a);
+}
+"""
+
+SPOT = """
+const TAU: f32 = 6.2831853;
+
+// Somewhere worth standing. params: its radius, how clearly it shows, how full
+// it is (a present shaken, or somebody hidden) and 0 to hide, 1 for a present,
+// 2 for bed.
+fn sprite_shader(input: SpriteShaderInput) -> vec4<f32> {
+    let out = (input.local_uv - vec2<f32>(0.5)) * 2.6;
+    let far = length(out);
+    let wide = input.params.x;
+    let show = input.params.y;
+    if show <= 0.0 || far > wide + 0.12 {
+        return vec4<f32>(0.0);
+    }
+    let turn = atan2(out.x, -out.y) / TAU + 0.5;
+    var ink = vec3<f32>(0.1, 0.75, 0.68);
+    if input.params.w > 0.5 { ink = vec3<f32>(1.0, 0.62, 0.12); }
+    if input.params.w > 1.5 { ink = vec3<f32>(0.25, 0.65, 1.0); }
+    let line = 1.0 - smoothstep(0.02, 0.035, abs(far - wide));
+    let dash = smoothstep(0.42, 0.5, abs(fract(turn * 14.0 + input.time * 0.12) - 0.5) * 2.0);
+    let full = input.params.z;
+    let bold = 1.0 - smoothstep(0.045, 0.06, abs(far - wide));
+    // Counted clockwise from the top.
+    let done = step(fract(turn + 0.5), full);
+    let glow = (1.0 - smoothstep(0.0, wide, far)) * 0.0 + step(far, wide) * (0.1 + 0.16 * full);
+    let much = max(max(line * dash * 0.7, bold * done), glow);
+    return vec4<f32>(ink, much * show * input.color.a);
+}
+"""
+
+SNORE = """
+// A snore, rolling out over whatever else there is to hear. params: how far it
+// covers, how strong it is.
+fn sprite_shader(input: SpriteShaderInput) -> vec4<f32> {
+    let out = (input.local_uv - vec2<f32>(0.5)) * 9.0;
+    let far = length(out);
+    let covers = input.params.x;
+    let show = input.params.y;
+    // The living room is where it can be seen.
+    if show <= 0.0 || far > covers || input.world_position.x < 10.1 {
+        return vec4<f32>(0.0);
+    }
+    let wave = pow(0.5 + 0.5 * sin((far - input.time * 1.15) * 5.2), 3.0);
+    let fade = 1.0 - smoothstep(covers * 0.35, covers, far);
+    return vec4<f32>(vec3<f32>(0.42, 0.55, 1.0), wave * fade * 0.34 * show * input.color.a);
+}
+"""
+
+
+def boxes():
+    return "\n".join(f"    any = max(any, meets(a, inv, vec4<f32>({', '.join(f'{v:.4g}' if '.' in f'{v:.4g}' else f'{v:.1f}' for v in b)})));"
+                     for b in house.walls())
+
+
+def shaders():
+    walls = WALLS.replace("@BOXES@", boxes()).replace("@W@", f"{house.WIDE}").replace("@D@", f"{house.DEEP}")
+    return {"sight": HEAD + walls + SIGHT, "ring": HEAD + walls + RING,
+            "spot": HEAD + SPOT, "snore": HEAD + SNORE}
+
+
+def write(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in shaders().items():
+        (folder / f"{name}.wgsl").write_text(text)

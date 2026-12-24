@@ -1,0 +1,36 @@
+[package]
+name = "dont-wake-dad-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "house"
+path = "house.rs"
+
+[[bin]]
+name = "nights"
+path = "nights.rs"
+
+[[bin]]
+name = "cost"
+path = "cost.rs"
+
+[[test]]
+name = "the_game"
+path = "the_game.rs"
+
+[dependencies]
+sindri-core = { path = "../../../sindri-engine/crates/sindri-core" }
+sindri-platform = { path = "../../../sindri-engine/crates/sindri-platform" }
+sindri-runtime = { path = "../../../sindri-engine/crates/sindri-runtime" }
+serde_json = "1"
+
+[workspace]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

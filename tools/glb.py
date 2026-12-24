@@ -1,37 +1,44 @@
-"""A small, dependency-free writer of low-poly binary glTF (GLB) models.
+"""Writes a model as a small binary glTF file.
 
-Causeway's models are built rather than drawn: a figure is a handful of
-bevelled boxes, cylinders and cones; an island is a column per cell. This turns
-such a description into a self-contained GLB that `sindri-assets` decodes, with
-one primitive per material and flat face normals, so every facet catches the
-light on its own -- which is the whole low-poly look.
-
-Colours are written as sRGB hex and stored linear, as glTF wants. A material
-may glow (`emissive`), which the bloom picks up.
+However many paints a model is made of, it is one mesh with one material, so
+that it takes one draw. The paints are squares in a small picture the model
+carries with it, and every corner of every triangle points at its own. Printed
+cloth is a larger piece of the same picture. A second and a third picture, an
+eighth of the size, say how rough each paint is and how much it glows.
 """
+import io
 import json
 import math
 import struct
 
+from PIL import Image
 
-def srgb_to_linear(channel):
-    channel /= 255.0
-    if channel <= 0.04045:
-        return channel / 12.92
-    return ((channel + 0.055) / 1.055) ** 2.4
-
-
-def color(hex_color):
-    hex_color = hex_color.lstrip("#")
-    return [srgb_to_linear(int(hex_color[i:i + 2], 16)) for i in (0, 2, 4)]
+BLOCK = 8  # A flat paint's square, in pixels; as large as JPEG's, so it stays exact.
+SHADES = 4  # Squares to a paint that runs from shade into light.
+DARK = (0.44, 0.40, 0.56)  # What is left of a colour in the deepest shade.
 
 
-class Material:
-    def __init__(self, base, roughness=0.85, metallic=0.0, emissive=None, strength=1.0):
-        self.base = color(base)
-        self.roughness = roughness
-        self.metallic = metallic
-        self.emissive = [c * strength for c in color(emissive)] if emissive else [0.0, 0.0, 0.0]
+def rgb(colour):
+    colour = colour.lstrip("#")
+    return tuple(int(colour[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def to_linear(v):
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def to_srgb(v):
+    return round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+
+
+class Paint:
+    """A colour, how rough it is, and what it glows with. `cloth`, given a size
+    in metres, returns a picture of the stuff at `fine` pixels to the metre."""
+
+    def __init__(self, colour, rough=0.8, glow=None, strength=1.0, cloth=None, fine=256):
+        self.colour, self.rough, self.cloth, self.fine = rgb(colour), rough, cloth, fine
+        self.glow = [to_linear(c) * strength for c in rgb(glow)] if glow else [0.0] * 3
 
 
 # --- Small vector helpers ---------------------------------------------------
@@ -54,294 +61,159 @@ def norm(a):
 
 
 def rotation_matrix(degrees):
-    """Euler XYZ in degrees, applied X then Y then Z, as the baker does."""
+    """Degrees about X, then Y, then Z."""
     rx, ry, rz = (math.radians(d) for d in degrees)
     cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
-    x = ((1, 0, 0), (0, cx, -sx), (0, sx, cx))
-    y = ((cy, 0, sy), (0, 1, 0), (-sy, 0, cy))
-    z = ((cz, -sz, 0), (sz, cz, 0), (0, 0, 1))
-
-    def mul(a, b):
-        return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
-
-    return mul(z, mul(y, x))
+    return ((cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz),
+            (cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz),
+            (-sy, sx * cy, cx * cy))
 
 
-def apply(matrix, point):
-    return tuple(sum(matrix[i][j] * point[j] for j in range(3)) for i in range(3))
+def apply(matrix, p):
+    return tuple(row[0] * p[0] + row[1] * p[1] + row[2] * p[2] for row in matrix)
+
+
+class Sheet:
+    """The picture: flat paints in rows of squares, the printed ones below."""
+
+    def __init__(self, flat, printed, shaded=False):
+        self.shades = tall = SHADES if shaded else 1
+        widest = max([math.ceil(w * paint.fine) + 2 * BLOCK for paint, w, _ in printed.values()] + [0])
+        self.wide = max(8, math.ceil(widest / BLOCK), math.ceil(math.sqrt(len(flat))))
+        self.at, self.pieces, x, y, deep = {}, [], 0, 0, 1
+        for name in flat:
+            if x == self.wide:
+                x, y = 0, y + tall
+            self.at[name] = ((x + 0.5) * BLOCK, (y + 0.5) * BLOCK, 0)
+            self.pieces.append((x, y, 1, tall, flat[name], None))
+            x += 1
+        x, y = 0, y + tall if flat else 0
+        for name, (paint, w, h) in sorted(printed.items(), key=lambda item: -item[1][2] * item[1][0].fine):
+            across, down = (math.ceil((v * paint.fine) / BLOCK) + 2 for v in (w, h))
+            if x + across > self.wide:
+                x, y, deep = 0, y + deep, 1
+            self.at[name] = ((x + 1) * BLOCK, (y + 1) * BLOCK, paint.fine)
+            self.pieces.append((x, y, across, down, paint, paint.cloth(across * BLOCK / paint.fine, down * BLOCK / paint.fine)))
+            x, deep = x + across, max(deep, down)
+        self.high = max(y + h for _, y, _, h, _, _ in self.pieces)
+        self.strength = max(max(p[4].glow) for p in self.pieces)
+
+    def uv(self, name, uv, shade=0.0):
+        x, y, fine = self.at[name]
+        if not fine:
+            uv, fine = (0, shade * (self.shades - 1)), BLOCK
+        return (x + uv[0] * fine) / (self.wide * BLOCK), (y + uv[1] * fine) / (self.high * BLOCK)
+
+    def picture(self):
+        out = Image.new("RGB", (self.wide * BLOCK, self.high * BLOCK))
+        for x, y, w, h, paint, cloth in self.pieces:
+            box = (x * BLOCK, y * BLOCK, (x + w) * BLOCK, (y + h) * BLOCK)
+            out.paste(cloth.convert("RGB").resize((w * BLOCK, h * BLOCK)) if cloth else paint.colour, box)
+            if not cloth and h > 1 and not any(paint.glow):
+                for row in range(h * BLOCK):
+                    deep = min(1.0, max(0.0, ((row + 0.5) / BLOCK - 0.5) / (h - 1)))
+                    out.paste(tuple(round(c * (1 - deep * (1 - d))) for c, d in zip(paint.colour, DARK)), (box[0], box[1] + row, box[2], box[1] + row + 1))
+        return packed(out)
+
+    def small(self, value):
+        out = Image.new("RGB", (self.wide, self.high))
+        for x, y, w, h, paint, _ in self.pieces:
+            out.paste(value(paint), (x, y, x + w, y + h))
+        return packed(out)
+
+    def roughness(self):
+        return self.small(lambda paint: (0, round(paint.rough * 255), 0))
+
+    def glow(self):
+        return self.small(lambda paint: tuple(to_srgb(c / self.strength) for c in paint.glow))
+
+
+def packed(image):
+    """Whichever file is smaller; the lossy one only for a large picture."""
+    png = io.BytesIO()
+    image.save(png, "PNG", optimize=True)
+    if len(png.getvalue()) < 30_000:
+        return png.getvalue(), "image/png"
+    jpeg = io.BytesIO()
+    image.save(jpeg, "JPEG", quality=86, subsampling=0, optimize=True)
+    return min((png.getvalue(), "image/png"), (jpeg.getvalue(), "image/jpeg"), key=lambda f: len(f[0]))
 
 
 class Mesh:
-    """Polygons grouped by material, each polygon flat-shaded."""
+    """Triangles, by paint: points, normals, places on the cloth in metres, and
+    the corners of the triangles."""
 
     def __init__(self):
         self.groups = {}
 
-    def polygon(self, material, points, outward=None):
-        """A convex polygon. `outward` is a point it must face away from."""
-        if len(points) < 3:
-            return
-        normal = norm(cross(sub(points[1], points[0]), sub(points[2], points[0])))
-        if outward is not None:
-            centre = tuple(sum(p[i] for p in points) / len(points) for i in range(3))
-            if dot(normal, sub(centre, outward)) < 0:
-                points = list(reversed(points))
-                normal = (-normal[0], -normal[1], -normal[2])
-        group = self.groups.setdefault(material, ([], [], []))
-        positions, normals, indices = group
-        start = len(positions)
-        for point in points:
-            positions.append(point)
-            normals.append(normal)
-        for i in range(1, len(points) - 1):
-            indices.extend((start, start + i, start + i + 1))
+    def add(self, paint, points, normals, uvs, tris):
+        ps, ns, ts, idx = self.groups.setdefault(paint, ([], [], [], []))
+        base = len(ps)
+        ps += points
+        ns += normals
+        ts += uvs
+        for t in tris:
+            idx.extend(base + i for i in t)
 
-    def transformed(self, material, polygons, position=(0, 0, 0), rotation=None, centre=(0, 0, 0)):
-        matrix = rotation_matrix(rotation) if rotation else None
-        for points in polygons:
-            moved = []
-            for p in points:
-                if matrix:
-                    p = apply(matrix, p)
-                moved.append((p[0] + position[0], p[1] + position[1], p[2] + position[2]))
-            inside = centre
-            if matrix:
-                inside = apply(matrix, inside)
-            inside = (inside[0] + position[0], inside[1] + position[1], inside[2] + position[2])
-            self.polygon(material, moved, inside)
+    def triangles(self):
+        return sum(len(g[3]) // 3 for g in self.groups.values())
 
-    def reshape(self, shape):
-        """Moves every point through `shape` and faces each facet anew."""
-        for positions, normals, indices in self.groups.values():
-            positions[:] = [shape(p) for p in positions]
-            for i in range(0, len(indices), 3):
-                a, b, c = (positions[k] for k in indices[i:i + 3])
-                normal = norm(cross(sub(b, a), sub(c, a)))
-                for k in indices[i:i + 3]:
-                    normals[k] = normal
+    def write(self, path, paints, name="model", shade=None):
+        """`shade`, given a point and its normal, says how deep in shade the
+        flat paint is there, from 0 to 1."""
+        used = {n: g for n, g in self.groups.items() if g[3]}
+        flat = {n: paints[n] for n in used if not paints[n].cloth}
+        printed = {n: (paints[n], max(t[0] for t in used[n][2]), max(t[1] for t in used[n][2])) for n in used if paints[n].cloth}
+        sheet = Sheet(flat, printed, shade is not None)
+        # Corners that are the same in every way are one corner.
+        seen, corners, indices = {}, [], []
+        for paint, (ps, ns, ts, idx) in used.items():
+            for i in idx:
+                u, v = sheet.uv(paint, ts[i], min(1.0, max(0.0, shade(ps[i], ns[i]))) if shade else 0.0)
+                corner = (*(round(c * 8192) / 8192 for c in ps[i]), *(round(c * 256) / 256 for c in ns[i]),
+                          round(min(1.0, u) * 65535), round(min(1.0, v) * 65535))
+                if corner not in seen:
+                    seen[corner] = len(corners)
+                    corners.append(corner)
+                indices.append(seen[corner])
+        binary, views, accessors = bytearray(), [], []
 
-    # --- Shapes ---------------------------------------------------------------
+        def view(data, target=None):
+            views.append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(data)} | ({"target": target} if target else {}))
+            binary.extend(data + b"\0" * (-len(data) % 4))
+            return len(views) - 1
 
-    def box(self, material, position, size, rotation=None, bevel=0.0, bevel_bottom=True):
-        """A box centred on `position`, its edges chamfered by `bevel`."""
-        hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
-        b = min(bevel, hx * 0.9, hy * 0.9, hz * 0.9)
-        self.transformed(material, box_polygons(hx, hy, hz, b, bevel_bottom), position, rotation)
+        def accessor(data, kind, component, count, target=34962, **more):
+            accessors.append({"bufferView": view(data, target), "componentType": component, "count": count, "type": kind} | more)
+            return len(accessors) - 1
 
-    def cylinder(self, material, position, radius, height, top=None, segments=8, rotation=None):
-        """Centred on `position`; `top` tapers it into a frustum, 0 is a cone."""
-        top = radius if top is None else top
-        rings = []
-        for y, r in ((-height / 2, radius), (height / 2, top)):
-            ring = []
-            for i in range(segments):
-                a = 2 * math.pi * (i + 0.5) / segments
-                ring.append((math.cos(a) * r, y, math.sin(a) * r))
-            rings.append(ring)
-        polygons = []
-        for i in range(segments):
-            j = (i + 1) % segments
-            if top > 1e-6:
-                polygons.append([rings[0][i], rings[0][j], rings[1][j], rings[1][i]])
-            else:
-                polygons.append([rings[0][i], rings[0][j], (0, height / 2, 0)])
-        polygons.append(list(reversed(rings[0])))
-        if top > 1e-6:
-            polygons.append(rings[1])
-        self.transformed(material, polygons, position, rotation)
-
-    def cone(self, material, position, radius, height, segments=8, rotation=None):
-        self.cylinder(material, position, radius, height, top=0.0, segments=segments, rotation=rotation)
-
-    def sphere(self, material, position, radius, rings=4, segments=8, squash=1.0):
-        """A low-poly ball; `squash` flattens it vertically."""
-        polygons = []
-        points = []
-        for r in range(rings + 1):
-            phi = math.pi * r / rings
-            row = []
-            for s in range(segments):
-                theta = 2 * math.pi * (s + 0.5 * (r % 2)) / segments
-                row.append((math.sin(phi) * math.cos(theta) * radius,
-                            math.cos(phi) * radius * squash,
-                            math.sin(phi) * math.sin(theta) * radius))
-            points.append(row)
-        for r in range(rings):
-            for s in range(segments):
-                n = (s + 1) % segments
-                a, b, c, d = points[r][s], points[r][n], points[r + 1][n], points[r + 1][s]
-                if r == 0:
-                    polygons.append([a, c, d])
-                elif r == rings - 1:
-                    polygons.append([a, b, d])
-                else:
-                    polygons.append([a, b, c])
-                    polygons.append([a, c, d])
-        self.transformed(material, polygons, position)
-
-    def wedge(self, material, position, size, rotation=None):
-        """A roof: a triangular prism, its ridge along Z at the top."""
-        hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
-        a, b, c = (-hx, -hy, -hz), (hx, -hy, -hz), (0, hy, -hz)
-        d, e, f = (-hx, -hy, hz), (hx, -hy, hz), (0, hy, hz)
-        polygons = [[a, b, c], [d, f, e], [a, d, e, b], [a, c, f, d], [b, e, f, c]]
-        self.transformed(material, polygons, position, rotation)
-
-    # --- Writing --------------------------------------------------------------
-
-    def write(self, path, materials, name="model", *, textures=None):
-        """Write a GLB with optional material names mapped to PNG slots and UV projections.
-
-        Each material entry holds a dict of glTF texture slots to PNG bytes, and
-        a function mapping a position and normal to UV0.
-        """
-        binary = bytearray()
-        accessors, views, primitives, gltf_materials = [], [], [], []
-        images = {}
-        names = [m for m in self.groups if self.groups[m][2]]
-        for index, material_name in enumerate(names):
-            positions, normals, indices = self.groups[material_name]
-            material = materials[material_name]
-            gltf_materials.append({
-                "name": material_name,
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": material.base + [1.0],
-                    "metallicFactor": material.metallic,
-                    "roughnessFactor": material.roughness,
-                },
-                "emissiveFactor": [min(1.0, c) for c in material.emissive],
-            })
-            if max(material.emissive) > 1.0:
-                strength = max(material.emissive)
-                gltf_materials[-1]["emissiveFactor"] = [c / strength for c in material.emissive]
-                gltf_materials[-1].setdefault("extensions", {})["KHR_materials_emissive_strength"] = {
-                    "emissiveStrength": strength}
-            attributes = {}
-            for attribute, data in (("POSITION", positions), ("NORMAL", normals)):
-                offset = len(binary)
-                for value in data:
-                    binary += struct.pack("<3f", *value)
-                views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data) * 12, "target": 34962})
-                accessor = {"bufferView": len(views) - 1, "componentType": 5126, "count": len(data), "type": "VEC3"}
-                if attribute == "POSITION":
-                    accessor["min"] = [min(p[i] for p in data) for i in range(3)]
-                    accessor["max"] = [max(p[i] for p in data) for i in range(3)]
-                accessors.append(accessor)
-                attributes[attribute] = len(accessors) - 1
-            if textures and material_name in textures:
-                slots, project_uv = textures[material_name]
-                offset = len(binary)
-                for position, normal in zip(positions, normals):
-                    binary += struct.pack("<2f", *project_uv(position, normal))
-                views.append({"buffer": 0, "byteOffset": offset,
-                              "byteLength": len(binary) - offset, "target": 34962})
-                attributes["TEXCOORD_0"] = len(accessors)
-                accessors.append({"bufferView": len(views) - 1, "componentType": 5126,
-                                  "count": len(positions), "type": "VEC2"})
-
-                for slot, png in slots.items():
-                    if png not in images:
-                        offset = len(binary)
-                        binary += png
-                        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(png)})
-                        while len(binary) % 4:
-                            binary += b"\0"
-                        images[png] = (len(images), len(views) - 1)
-                    target = gltf_materials[-1]
-                    if slot in ("baseColorTexture", "metallicRoughnessTexture"):
-                        target = target["pbrMetallicRoughness"]
-                    target[slot] = {"index": images[png][0]}
-            offset = len(binary)
-            for value in indices:
-                binary += struct.pack("<I", value)
-            while len(binary) % 4:
-                binary += b"\0"
-            views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(indices) * 4, "target": 34963})
-            accessors.append({"bufferView": len(views) - 1, "componentType": 5125, "count": len(indices), "type": "SCALAR"})
-            primitives.append({"attributes": attributes, "indices": len(accessors) - 1, "material": index})
-        document = {
-            "asset": {"version": "2.0", "generator": "Fighting tools/glb.py"},
-            "scene": 0,
-            "scenes": [{"nodes": [0]}],
-            "nodes": [{"mesh": 0, "name": name}],
-            "meshes": [{"name": name, "primitives": primitives}],
-            "materials": gltf_materials,
-            "accessors": accessors,
-            "bufferViews": views,
-            "buffers": [{"byteLength": len(binary)}],
-        }
-        if images:
-            document["images"] = [{"bufferView": view, "mimeType": "image/png"}
-                                  for _, view in images.values()]
-            document["textures"] = [{"source": i} for i in range(len(images))]
-        if any("extensions" in m for m in gltf_materials):
-            document["extensionsUsed"] = ["KHR_materials_emissive_strength"]
+        n = len(corners)
+        attributes = {
+            "POSITION": accessor(b"".join(struct.pack("<3f", *c[:3]) for c in corners), "VEC3", 5126, n,
+                                 min=[min(c[i] for c in corners) for i in range(3)], max=[max(c[i] for c in corners) for i in range(3)]),
+            "NORMAL": accessor(b"".join(struct.pack("<3f", *c[3:6]) for c in corners), "VEC3", 5126, n),
+            "TEXCOORD_0": accessor(b"".join(struct.pack("<2H", *c[6:]) for c in corners), "VEC2", 5123, n, normalized=True)}
+        short = n < 65536
+        order = accessor(struct.pack(f"<{len(indices)}{'H' if short else 'I'}", *indices), "SCALAR", 5123 if short else 5125, len(indices), 34963)
+        pictures = [sheet.picture(), sheet.roughness()] + ([sheet.glow()] if sheet.strength else [])
+        images = [{"bufferView": view(data), "mimeType": kind} for data, kind in pictures]
+        material = {"name": "paint", "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}, "metallicFactor": 0.0, "roughnessFactor": 1.0}}
+        document = {"asset": {"version": "2.0", "generator": "Don't Wake Dad, tools/glb.py"}, "scene": 0, "scenes": [{"nodes": [0]}],
+                    "nodes": [{"mesh": 0, "name": name}], "materials": [material], "accessors": accessors, "bufferViews": views,
+                    "meshes": [{"name": name, "primitives": [{"attributes": attributes, "indices": order, "material": 0}]}],
+                    "images": images, "buffers": [{"byteLength": len(binary)}],
+                    # Edges hold, and never blend with the paint next door: every small picture is read as it is.
+                    "samplers": [{"magFilter": 9729, "minFilter": 9729 if not printed else 9987, "wrapS": 33071, "wrapT": 33071},
+                                 {"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
+                    "textures": [{"source": i, "sampler": min(i, 1)} for i in range(len(images))]}
+        if sheet.strength:
+            material["emissiveTexture"] = {"index": 2}
+            material["emissiveFactor"] = [min(1.0, sheet.strength)] * 3
+            if sheet.strength > 1:
+                material["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": sheet.strength}}
+                document["extensionsUsed"] = ["KHR_materials_emissive_strength"]
         text = json.dumps(document, separators=(",", ":")).encode()
-        while len(text) % 4:
-            text += b" "
-        with open(path, "wb") as out:
-            out.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(binary)))
-            out.write(struct.pack("<I4s", len(text), b"JSON"))
-            out.write(text)
-            out.write(struct.pack("<I4s", len(binary), b"BIN\0"))
-            out.write(bytes(binary))
-
-
-def box_polygons(hx, hy, hz, b, bevel_bottom=True):
-    """The faces of a box with every edge chamfered by `b`, or a plain box."""
-    if b <= 0:
-        corners = [(sx * hx, sy * hy, sz * hz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-        faces = []
-        for axis in range(3):
-            for sign in (-1, 1):
-                face = [c for c in corners if c[axis] * sign > 0]
-                # Order the four corners round the face.
-                u, v = [a for a in range(3) if a != axis]
-                face.sort(key=lambda p: math.atan2(p[v], p[u]))
-                faces.append(face)
-        return faces
-    polygons = []
-    half = (hx, hy, hz)
-
-    def point(sx, sy, sz, on):
-        # The corner (sx, sy, sz)'s point lying on the face of axis `on`.
-        p = []
-        for axis, s in enumerate((sx, sy, sz)):
-            h = half[axis]
-            p.append(s * (h if axis == on else h - b))
-        return tuple(p)
-
-    bottom_b = b if bevel_bottom else 0.0
-    signs = (-1, 1)
-    for axis in range(3):
-        for sign in signs:
-            u, v = [a for a in range(3) if a != axis]
-            face = []
-            for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                s = [0, 0, 0]
-                s[axis], s[u], s[v] = sign, su, sv
-                face.append(point(*s, axis))
-            polygons.append(face)
-    for a, c in ((0, 1), (0, 2), (1, 2)):
-        other = 3 - a - c
-        for sa in signs:
-            for sc in signs:
-                quad = []
-                for so in (-1, 1):
-                    s = [0, 0, 0]
-                    s[a], s[c], s[other] = sa, sc, so
-                    quad.append((tuple(s), a))
-                s0, s1 = quad[0][0], quad[1][0]
-                polygons.append([point(*s0, a), point(*s1, a), point(*s1, c), point(*s0, c)])
-    for sx in signs:
-        for sy in signs:
-            for sz in signs:
-                polygons.append([point(sx, sy, sz, 0), point(sx, sy, sz, 1), point(sx, sy, sz, 2)])
-    if not bevel_bottom:
-        # Flatten the lower chamfers into the bottom face: a column standing on
-        # the ground shows no seam under it.
-        flattened = []
-        for polygon in polygons:
-            flattened.append([(p[0], -hy if p[1] < 0 else p[1], p[2]) for p in polygon])
-        polygons = [p for p in flattened if len({(round(q[0], 6), round(q[1], 6), round(q[2], 6)) for q in p}) >= 3]
-    return polygons
+        text += b" " * (-len(text) % 4)
+        path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(binary)) + struct.pack("<I4s", len(text), b"JSON") + text
+                         + struct.pack("<I4s", len(binary), b"BIN\0") + bytes(binary))

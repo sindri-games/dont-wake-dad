@@ -3,9 +3,48 @@
 
 enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got }
 
+// Where each of them is and is going, for whoever needs to know: how sure they
+// are that somebody is up, whether they have a child in sight, and how near
+// they are to one, 0 to 1.
+state Mom {
+    var x: number = 0.0;
+    var z: number = 0.0;
+    var yaw: number = 0.0;
+    var to_x: number = 0.0;
+    var to_z: number = 0.0;
+    var goal_x: number = 0.0;
+    var goal_z: number = 0.0;
+    var pace: number = 0.0;
+    var stop: number = 0.0;
+    var mode = Mode.Doze;
+    var up: bool = false;
+    var sure: number = 0.0;
+    var sees: bool = false;
+    var near: number = 0.0;
+}
+state Dad {
+    var x: number = 0.0;
+    var z: number = 0.0;
+    var yaw: number = 0.0;
+    var to_x: number = 0.0;
+    var to_z: number = 0.0;
+    var goal_x: number = 0.0;
+    var goal_z: number = 0.0;
+    var pace: number = 0.0;
+    var mode = Mode.Doze;
+    var up: bool = false;
+    var sure: number = 0.0;
+    var sees: bool = false;
+    var near: number = 0.0;
+}
+
 const SEAT_X: number = 11.85;
 const SEAT_Z: number = 4.9;
-const SIGHT: number = 4.8;
+// How far and how wide they see, and the same of somebody in the light.
+shared const SIGHT: number = 4.8;
+shared const SIGHT_WIDE: number = 31.0;
+const SIGHT_LIT: number = 8.0;
+const SIGHT_LIT_WIDE: number = 55.0;
 
 script Grownup {
     @export let dad: bool;
@@ -16,12 +55,22 @@ script Grownup {
     var yaw: number = 0.0;
     var wait: number = 0.0;
     var pace: number = 1.0;
-    // How sure they are that somebody is there.
+    // How sure they are that somebody is there, and how long since they last
+    // had them in sight.
     var sure: number = 0.0;
+    var watched: number = 0.0;
     var stop: number = 0.0;
     var clock: number = 0.0;
     var snore: number = 0.0;
     var look_yaw: number = 0.0;
+    var again: number = 0.0;
+    var stepped: number = 0.0;
+    // A near miss: somebody came close, or was nearly sure.
+    var brush: bool = false;
+    // What the cone on the floor shows, easing towards what is true.
+    var reach: number = 4.8;
+    var wide: number = 31.0;
+    var front: number = 0.0;
 
     // The way there: straight to the goal, or by way of a point.
     var goal_x: number = 0.0;
@@ -39,6 +88,7 @@ script Grownup {
     var lamp: Entity;
     var ask: Entity;
     var alarm: Entity;
+    var cone: Entity;
 
     fn start() {
         nx = node_x(); nz = node_z(); next = routes();
@@ -50,6 +100,7 @@ script Grownup {
         torch = World.find(name + "-torch");
         ask = World.find(name + "-ask");
         alarm = World.find(name + "-alarm");
+        cone = World.find(name + "-sight");
         settle();
     }
 
@@ -57,9 +108,9 @@ script Grownup {
 
     // Where the night begins for them.
     fn settle() {
-        sure = 0.0;
-        clock = 0.0;
-        snore = 0.0;
+        sure = 0.0; watched = 0.0; front = 0.0;
+        clock = 0.0; snore = 0.0; brush = false;
+        reach = SIGHT; wide = SIGHT_WIDE;
         let me = Person.on(body);
         me.face = Face.Awake;
         if dad {
@@ -75,34 +126,46 @@ script Grownup {
             go(nx[stops[0]], nz[stops[0]]);
         }
         me.snap = true;
+        me.facing = yaw;
         show(0.0);
+        tell();
     }
 
-    on Noise(nx_, nz_, loud, kind) {
-        if !Night.live || mode == Mode.Got { return; }
-        var d = away(x, z, nx_, nz_);
-        // From the armchair he hears the whole room the same.
-        if mode != Mode.Doze && !in_view(x, z, nx_, nz_) || mode == Mode.Doze && nx_ < 10.0 { d *= 1.4; }
+    // How far a noise seems to them: further through a wall, and a snore
+    // covers a great deal. From the armchair he hears the whole room the same.
+    fn seems(at_x: number, at_z: number) -> number {
+        var d = away(x, z, at_x, at_z);
         if mode == Mode.Doze {
-            // A snore covers a great deal.
+            if at_x < 10.0 { d *= 1.4; }
             if Night.snoring { d *= 2.2; }
-            if d > loud { return; }
+        } else if !in_view(x, z, at_x, at_z) { d *= 1.4; }
+        return d;
+    }
+
+    on Noise(at_x, at_z, loud, kind) {
+        if !Night.live || mode == Mode.Got || mode == Mode.Rise { return; }
+        let d = seems(at_x, at_z);
+        if d > loud { return; }
+        Heard.emit(at_x, at_z);
+        if mode == Mode.Doze {
             Night.wake = min(1.0, Night.wake + 0.08 + 0.3 * (1.0 - d / loud));
-            Heard.emit(nx_, nz_);
-            if Night.wake >= 1.0 { rise(nx_, nz_); } else { Audio.play("audio/stir.wav", 0.5); }
+            if Night.wake >= 1.0 { rise(at_x, at_z); } else { Audio.play("audio/stir.wav", 0.5); }
             return;
         }
-        if d > loud || mode == Mode.Rise { return; }
-        Heard.emit(nx_, nz_);
         if mode != Mode.Check && mode != Mode.Wonder { Audio.play(voice(), 0.6); }
-        mode = Mode.Wonder;
-        wait = 0.7;
-        look_yaw = heading(nx_ - x, nz_ - z);
-        goal_x = nx_;
-        goal_z = nz_;
+        wonder(at_x, at_z, 0.7);
     }
 
     fn voice() -> String { if dad { return "audio/dad-hm.wav"; } return "audio/mom-hm.wav"; }
+
+    // "Hm?" They stop, and turn, and then they come and see.
+    fn wonder(at_x: number, at_z: number, hold: number) {
+        mode = Mode.Wonder;
+        wait = hold;
+        look_yaw = heading(at_x - x, at_z - z);
+        goal_x = at_x;
+        goal_z = at_z;
+    }
 
     fn rise(to_x: number, to_z: number) {
         mode = Mode.Rise;
@@ -151,6 +214,8 @@ script Grownup {
             if off > 70.0 { Person.on(body).speed = 0.3; return false; }
         }
         Person.on(body).speed = pace;
+        stepped += step;
+        if stepped > 0.62 { stepped = 0.0; footfall(); }
         if d > step { x += (px - x) / d * step; z += (pz - z) / d * step; return false; }
         x = px;
         z = pz;
@@ -163,30 +228,65 @@ script Grownup {
         return false;
     }
 
+    // Slippers, louder the nearer they are.
+    fn footfall() {
+        if !Night.live { return; }
+        var loud = clamp(1.0 - away(x, z, Night.x, Night.z) / 9.5, 0.0, 1.0);
+        if !in_view(x, z, Night.x, Night.z) { loud *= 0.75; }
+        if loud < 0.05 { return; }
+        if dad { Audio.play("audio/dad-step.wav", loud * loud * 0.9); } else { Audio.play("audio/slipper.wav", loud * loud * 0.6); }
+    }
+
     // --- Seeing ---------------------------------------------------------------
 
-    // How fast they are making somebody out, or 0.
-    fn sees() -> number {
-        let d = away(x, z, Night.x, Night.z);
-        if Night.hidden && d > 0.55 { return 0.0; }
-        if d > 8.0 { return 0.0; }
-        let off = abs(swing(yaw, heading(Night.x - x, Night.z - z)));
-        var reach = SIGHT;
-        var wide = 31.0;
-        if Night.lit { reach = 8.0; wide = 55.0; }
-        if d < 0.8 { wide = 180.0; }
-        if d > reach || off > wide || !in_view(x, z, Night.x, Night.z) { return 0.0; }
-        return 0.6 + 2.0 * (1.0 - d / reach);
+    // How fast they are making somebody out, or 0. Creeping under a table in
+    // plain sight fools nobody.
+    fn sees(d: number) -> number {
+        if d > SIGHT_LIT { return 0.0; }
+        var far = SIGHT;
+        var side = SIGHT_WIDE;
+        if Night.lit { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        if d < 0.8 { side = 180.0; }
+        if d > far { return 0.0; }
+        let off = abs(swing(Person.on(body).facing, heading(Night.x - x, Night.z - z)));
+        if off > side || !in_view(x, z, Night.x, Night.z) { return 0.0; }
+        if Night.hidden && watched <= 0.0 && d > 0.55 { return 0.0; }
+        var rate = 0.5 + 1.7 * (1.0 - d / far);
+        // Whoever freezes is harder to make out, and whoever runs is easier.
+        if Night.still > 0.25 { rate *= 0.6; }
+        if Night.speed > RUNS { rate *= 1.3; }
+        return rate;
     }
 
     fn show(mark: number) {
-        let up = dad && mode == Mode.Doze;
-        World.set_active(torch, !up);
-        World.set_active(lamp, !up);
+        let up = mode != Mode.Doze;
+        World.set_active(torch, up);
+        World.set_active(lamp, up);
+        World.set_active(cone, up && Night.live);
         World.set_active(ask, mark > 0.0 && mark < 1.0);
         World.set_active(alarm, mark >= 1.0);
-        let s = 0.12 + 0.2 * min(1.0, mark);
+        let s = 0.2 + 0.2 * min(1.0, mark);
         ask.transform.scale = Vec3(s, s, s);
+        ask.transform.position = Vec3(x, 2.5, z);
+        alarm.transform.position = Vec3(x, 2.5 + 0.1 * abs(sin(clock * 9.0)), z);
+    }
+
+    // The cone on the floor is what they see, to the centimetre.
+    fn paint(dt: number, d: number) {
+        var far = SIGHT;
+        var side = SIGHT_WIDE;
+        if Night.lit { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        let ease = 1.0 - exp(-dt * 9.0);
+        reach += (far - reach) * ease;
+        wide += (side - wide) * ease;
+        front = 0.0;
+        if sure > 0.0 { front = sure * clamp(d, 0.8, reach); }
+        cone.transform.position = Vec3(x, 0.06, z);
+        cone.transform.scale = decal_size(reach);
+        cone.sprite.shader_params.x = Person.on(body).facing * PI / 180.0;
+        cone.sprite.shader_params.y = reach;
+        cone.sprite.shader_params.z = wide * PI / 180.0;
+        cone.sprite.shader_params.w = front;
     }
 
     fn update(dt: number) {
@@ -194,41 +294,65 @@ script Grownup {
         clock += dt;
         let me = Person.on(body);
         me.speed = 0.0;
-        if mode == Mode.Doze { doze(dt); place(); return; }
-        if dad { Night.dad_sure = sure; } else { Night.mom_sure = sure; }
+        if mode == Mode.Doze { doze(dt); place(); tell(); return; }
+        // On her round, in doubt, and quite certain.
+        me.face = Face.Awake;
+        if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search || sure > 0.0 { me.face = Face.Wary; }
+        if mode == Mode.Got || mode == Mode.Rise { me.face = Face.Oh; }
+        let d = away(x, z, Night.x, Night.z);
         if mode == Mode.Got {
             // Right up to them, to carry them back.
             me.pose = Pose.Point;
-            if away(x, z, Night.x, Night.z) > 0.95 { pace = 3.0; me.pose = Pose.Run; walk(dt); }
+            if d > 0.95 { pace = 3.0; me.pose = Pose.Run; walk(dt); }
             else { yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0)); }
             show(1.0);
             place();
             return;
         }
-        if Night.live && mode != Mode.Rise {
-            let rate = sees();
-            if rate > 0.0 {
-                sure += rate * dt;
-                if sure > 0.25 && mode != Mode.Search && mode != Mode.Wonder {
-                    mode = Mode.Wonder;
-                    wait = 0.6;
-                    Audio.play(voice(), 0.6);
-                }
-                if mode == Mode.Wonder || mode == Mode.Search {
-                    look_yaw = heading(Night.x - x, Night.z - z);
-                    goal_x = Night.x;
-                    goal_z = Night.z;
-                }
-                if sure >= 1.0 { got(); place(); return; }
-            } else { sure = max(0.0, sure - dt * 0.4); }
-        }
+        watched -= dt;
+        if Night.live && mode != Mode.Rise && notice(dt, d) { return; }
         me.pose = Pose.Torch;
+        act(dt);
+        place();
+        var mark = sure;
+        if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search { mark = max(mark, 0.5); }
+        show(min(0.99, mark));
+        paint(dt, d);
+        tell();
+    }
+
+    // Looking, and being more and more sure. True once there is no doubt.
+    fn notice(dt: number, d: number) -> bool {
+        let rate = sees(d);
+        if rate > 0.0 {
+            watched = 0.4;
+            sure += rate * dt;
+            if sure > 0.4 || d < 1.6 { brush = true; }
+            if mode == Mode.Wonder { wonder(Night.x, Night.z, wait); }
+            else if sure > 0.25 && mode != Mode.Check && mode != Mode.Search {
+                Audio.play(voice(), 0.6);
+                wonder(Night.x, Night.z, 0.55);
+            } else if mode == Mode.Search { mode = Mode.Check; pace = 1.5; again = 0.0; }
+            if mode == Mode.Check {
+                // After them, for as long as they are in sight.
+                again -= dt;
+                if again <= 0.0 { again = 0.25; go(Night.x, Night.z); }
+            }
+            if sure >= 1.0 { got(); place(); tell(); return true; }
+        } else { sure = max(0.0, sure - dt * 0.4); }
+        // Right past, and none the wiser.
+        if d < 1.5 && Night.hidden { brush = true; }
+        if brush && sure <= 0.0 && d > 2.3 && (mode == Mode.Patrol || mode == Mode.Look || mode == Mode.Return) { brush = false; Phew.emit(); }
+        return false;
+    }
+
+    fn act(dt: number) {
         match mode {
             Mode.Rise => {
-                me.pose = Pose.Stir;
+                Person.on(body).pose = Pose.Stir;
                 wait -= dt;
                 if wait < 0.6 {
-                    me.pose = Pose.Stand;
+                    Person.on(body).pose = Pose.Stand;
                     x += (12.75 - x) * (1.0 - exp(-dt * 6.0));
                 }
                 if wait <= 0.0 { x = 12.75; pace = 1.35; mode = Mode.Check; go(goal_x, goal_z); }
@@ -249,15 +373,16 @@ script Grownup {
             Mode.Wonder => {
                 wait -= dt;
                 yaw += swing(yaw, look_yaw) * (1.0 - exp(-dt * 9.0));
-                if wait <= 0.0 { mode = Mode.Check; pace = 1.5; go(goal_x, goal_z); }
+                if wait <= 0.0 { mode = Mode.Check; pace = 1.5; again = 0.25; go(goal_x, goal_z); }
             }
             Mode.Check => { if walk(dt) { mode = Mode.Search; wait = 2.6; clock = 0.0; look_yaw = yaw; } }
             Mode.Search => {
                 wait -= dt;
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
-                    if dad { mode = Mode.Return; pace = 1.1; go(12.75, SEAT_Z); }
-                    else { mode = Mode.Patrol; pace = 1.1; go(nx[stops[stop]], nz[stops[stop]]); }
+                    pace = 1.1;
+                    if dad { mode = Mode.Return; go(12.75, SEAT_Z); }
+                    else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
                 }
             }
             Mode.Return => {
@@ -266,6 +391,7 @@ script Grownup {
                     x = SEAT_X;
                     yaw = 0.0;
                     snore = -2.0;
+                    sure = 0.0;
                     Night.wake = 0.45;
                     Night.dad_up = false;
                     Audio.play("audio/stir.wav", 0.6);
@@ -273,10 +399,6 @@ script Grownup {
             }
             _ => { }
         }
-        place();
-        var mark = sure;
-        if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search { mark = max(mark, 0.5); }
-        show(min(0.99, mark));
     }
 
     // In, and out. While he snores, a great deal goes unheard.
@@ -284,7 +406,7 @@ script Grownup {
         let me = Person.on(body);
         me.face = Face.Asleep;
         me.pose = Pose.Doze;
-        if Night.wake > 0.6 { me.pose = Pose.Stir; }
+        if Night.wake > 0.6 { me.pose = Pose.Stir; me.face = Face.Wary; }
         yaw = 0.0;
         Night.wake = max(0.0, Night.wake - dt * 0.045);
         snore += dt;
@@ -302,17 +424,33 @@ script Grownup {
         mode = Mode.Got;
         go(Night.x, Night.z);
         show(1.0);
+        World.set_active(cone, false);
         Caught.emit(dad);
     }
 
     fn place() {
         let me = Person.on(body);
-        if mode != Mode.Doze { me.face = Face.Awake; }
         me.x = x;
         me.z = z;
         me.yaw = yaw;
-        let mark_y = 2.15;
-        ask.transform.position = Vec3(x, mark_y, z);
-        alarm.transform.position = Vec3(x, mark_y + 0.1 * abs(sin(clock * 9.0)), z);
+    }
+
+    fn tell() {
+        let up = mode != Mode.Doze;
+        var near = 0.0;
+        if up && Night.live {
+            near = clamp(1.25 - away(x, z, Night.x, Night.z) / 4.8, 0.0, 1.0);
+            if !in_view(x, z, Night.x, Night.z) { near *= 0.6; }
+            near = max(near, sure);
+        }
+        var to = Vec2(goal_x, goal_z);
+        if hop >= 0.0 { to = Vec2(nx[hop], nz[hop]); }
+        if dad {
+            Dad.x = x; Dad.z = z; Dad.yaw = Person.on(body).facing; Dad.up = up; Dad.sure = sure; Dad.sees = watched > 0.0; Dad.near = near;
+            Dad.to_x = to.x; Dad.to_z = to.y; Dad.goal_x = goal_x; Dad.goal_z = goal_z; Dad.pace = pace; Dad.mode = mode;
+        } else {
+            Mom.x = x; Mom.z = z; Mom.yaw = Person.on(body).facing; Mom.up = up; Mom.sure = sure; Mom.sees = watched > 0.0; Mom.near = near;
+            Mom.to_x = to.x; Mom.to_z = to.y; Mom.goal_x = goal_x; Mom.goal_z = goal_z; Mom.pace = pace; Mom.mode = mode; Mom.stop = stop;
+        }
     }
 }
