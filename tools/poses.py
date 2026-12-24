@@ -1,0 +1,41 @@
+"""How everybody stands, by joint, in degrees; `scene.py` writes these out as
+`assets/scripts/poses.decay`. The joints are Family Fighter's.
+
+Forward is positive for anything that leans or lifts, outward for `aro`, `alo`
+and the thighs, and a knee or elbow only bends the way it can.
+"""
+JOINTS = ("lift", "hips", "body", "twist", "head", "turn", "ar", "aro", "are", "al", "alo", "ale",
+          "tr", "tro", "kr", "tl", "tlo", "kl", "roll")
+
+POSES = {
+    "Stand": dict(ar=6, aro=10, are=14, al=6, alo=10, ale=14, tro=4, tlo=4, kr=2, kl=2),
+    # On the toes, hunched, hands held up like paws.
+    "Sneak": dict(lift=-7, hips=10, body=20, head=-22, ar=62, aro=14, are=78, al=50, alo=14, ale=92, tr=6, tl=6, tro=5, tlo=5, kr=26, kl=26),
+    "Run": dict(lift=-4, hips=12, body=14, head=-18, ar=0, aro=20, are=80, al=0, alo=20, ale=80, tro=5, tlo=5, kr=20, kl=20),
+    "Hide": dict(lift=-46, hips=14, body=30, head=-20, ar=70, aro=-16, are=110, al=70, alo=-16, ale=110, tr=70, tl=84, tro=12, tlo=12, kr=118, kl=118),
+    "Peek": dict(lift=-34, hips=18, body=26, head=4, ar=62, aro=-8, are=44, al=62, alo=-8, ale=44, tr=50, tl=66, tro=14, tlo=14, kr=100, kl=100),
+    "Oops": dict(lift=2, hips=-6, body=-10, head=-6, ar=150, aro=36, are=40, al=150, alo=36, ale=40, tro=12, tlo=12, kr=6, kl=6),
+    "Cheer": dict(lift=4, hips=-4, body=-8, head=-4, ar=168, aro=22, are=10, al=168, alo=22, ale=10, tro=9, tlo=9),
+    "Wave": dict(body=-2, twist=6, head=-2, ar=150, aro=34, are=36, al=8, alo=14, ale=22, tro=5, tlo=5),
+    "Yawn": dict(hips=-4, body=-12, head=-18, ar=128, aro=30, are=126, al=150, alo=34, ale=24, tro=6, tlo=6),
+    "Torch": dict(body=4, head=2, ar=52, aro=4, are=30, al=8, alo=10, ale=20, tro=4, tlo=4, kr=3, kl=3),
+    "Point": dict(hips=6, body=10, twist=12, head=4, ar=80, aro=2, are=2, al=-28, alo=44, ale=88, tr=-10, tl=22, tro=5, tlo=5, kr=6, kl=18),
+    "Doze": dict(lift=-42, hips=-8, body=-10, head=34, turn=10, ar=28, aro=18, are=58, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
+    "Stir": dict(lift=-42, hips=-4, body=2, head=-4, turn=24, ar=50, aro=20, are=70, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
+    "Bed": dict(lift=-100, ar=20, aro=24, are=20, al=20, alo=24, ale=20, tro=7, tlo=7, kr=4, kl=4, head=4, turn=14, roll=88),
+}
+
+
+def pose(name):
+    return {joint: 0 for joint in JOINTS} | POSES[name]
+
+
+def decay():
+    out = ["// Written by tools/scene.py from tools/poses.py; change them there.",
+           "", "enum Pose { " + ", ".join(POSES) + " }", "",
+           "// Joint by joint: " + ", ".join(JOINTS) + ".",
+           "shared fn pose_of(pose: Pose) -> List<number> {", "    return match pose {"]
+    for name in POSES:
+        values = pose(name)
+        out.append(f"        Pose.{name} => [" + ", ".join(f"{float(values[j])}" for j in JOINTS) + "],")
+    return "\n".join(out + ["    };", "}"]) + "\n"

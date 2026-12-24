@@ -1,0 +1,57 @@
+// Over the house at night, over the child who is up in it.
+
+enum View { Title, Night, Caught, Bed }
+
+state Shot {
+    var view = View.Title;
+    var cut: bool = true;
+    var x: number = 0.0;
+    var z: number = 0.0;
+}
+
+script CameraRig {
+    var x: number = 2.5;
+    var y: number = 1.0;
+    var z: number = 2.0;
+    var far: number = 9.0;
+    var pitch: number = -34.0;
+    var clock: number = 0.0;
+
+    fn update(dt: number) {
+        clock += dt;
+        // How far back to stand for a metre to fit across a 30 degree lens.
+        let across = 1.0 / (0.536 * max(0.35, Viewport.aspect));
+        var tx = 2.5 + sin(clock * 0.3) * 0.12;
+        var ty = 0.95;
+        var tz = 2.7;
+        var tf = max(5.6, 4.1 * across);
+        var tp = -30.0;
+        var rate = 3.0;
+        match Shot.view {
+            View.Title => { }
+            View.Night => {
+                tf = max(12.0, 6.0 * across);
+                // Leave a little of the wall behind, and none of the dark.
+                let half = tf * 0.268 * Viewport.aspect;
+                tx = clamp(Night.x, min(7.5, half - 0.6), max(7.5, 15.6 - half));
+                ty = 0.4;
+                let deep = tf * 0.3;
+                tz = clamp(Night.z - 0.3, min(4.7, deep - 1.4), max(4.7, 11.6 - deep));
+                tp = -58.0;
+                rate = 4.5;
+            }
+            View.Caught => { tx = Shot.x; ty = 0.7; tz = Shot.z; tf = max(6.4, 3.4 * across); tp = -42.0; rate = 5.0; }
+            View.Bed => { tx = Shot.x; ty = 0.6; tz = 1.3; tf = max(5.6, 3.2 * across); tp = -40.0; rate = 4.0; }
+        }
+        var k = 1.0 - exp(-dt * rate);
+        if Shot.cut { k = 1.0; Shot.cut = false; }
+        x += (tx - x) * k;
+        y += (ty - y) * k;
+        z += (tz - z) * k;
+        far += (tf - far) * k;
+        pitch += (tp - pitch) * k;
+        let a = pitch * PI / 180.0;
+        this.transform.position = Vec3(x, y - sin(a) * far, z + cos(a) * far);
+        this.transform.rotation = turned(pitch, 0.0, 0.0);
+    }
+}

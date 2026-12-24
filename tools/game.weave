@@ -1,0 +1,80 @@
+/* Don't Wake Dad's screens. `tools/scene.py` writes this out as
+   `assets/ui/game.weave`, turning `q` into a real unit: a 720th of the
+   window's height. An anchored element is placed by its middle; `y` counts
+   upwards. Everything fits a phone held upright, 324q across. */
+
+.screen { width: 100vw; height: 100vh; }
+.words { position: absolute; x: 0q; y: 0q; color: #fffaf0; text-align: center; width: 100%; height: 100%; font-size: 20q; line-height: 26q; }
+
+@keyframes breathe { 50% { width: min(262q, 82vw); height: 62q; } }
+@keyframes pop { 0% { width: 6q; height: 6q; } 60% { width: 92q; height: 92q; } }
+@keyframes bob { 50% { y: -114q; } }
+@keyframes alarm { 50% { background: #ff8a5c; } }
+
+.button { width: min(250q, 78vw); height: 58q; background: #ffcf4a; border-radius: 20q; transition: background 90ms ease-out; }
+.button:hover { background: #ffe07e; }
+.button:active { background: #ff9d3c; }
+.button-word { color: #2a1a5e; font-size: 29q; line-height: 34q; height: 36q; y: 1q; }
+.plain { background: #3b3f86; height: 48q; }
+.plain:hover { background: #5257ad; }
+.plain > .button-word { color: #dfe6ff; font-size: 22q; line-height: 28q; height: 30q; }
+.small { width: 104q; height: 36q; border-radius: 12q; background: #2b2f6ecc; }
+.small:hover { background: #454a9c; }
+.small > .button-word { color: #c9d4ff; font-size: 15q; line-height: 20q; height: 22q; }
+
+/* --- Title ----------------------------------------------------------------- */
+
+.title-top { anchor: top; y: -130q; width: 100vw; height: 260q; }
+.title-low { anchor: bottom; y: 150q; width: 100vw; height: 300q; }
+.logo { anchor: top; y: -118q; width: min(330q, 92vw); height: min(LOGOq, LOGOVvw); animation: bob 3600ms ease-in-out infinite; }
+.kids { anchor: bottom; y: 186q; width: min(400q, 96vw); height: 50q; direction: row; gap: 6q; align-items: center; justify-content: center; }
+.kid { width: 98q; height: 44q; border-radius: 16q; background: #2b2f6ee0; }
+.kid:hover { background: #454a9c; }
+.kid.on { background: #ff7fab; }
+.kid-word { font-size: 21q; line-height: 26q; height: 28q; y: 1q; color: #aebcf5; }
+.kid.on > .kid-word { color: #ffffff; }
+.kid-line-box { anchor: bottom; y: 138q; width: min(460q, 92vw); height: 40q; }
+.kid-line { font-size: 16q; line-height: 20q; }
+.go { anchor: bottom; y: 78q; animation: breathe 1500ms ease-in-out infinite; }
+.sound { anchor: bottom; y: 26q; }
+
+/* --- The night ---------------------------------------------------------------- */
+
+.pips { anchor: top_left; x: 118q; y: -26q; width: 212q; height: 32q; direction: row; gap: 2q; align-items: center; justify-content: start; }
+.pip { width: 27q; height: 27q; }
+.pip-off, .pip-on { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; }
+.pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
+.pip.on > .pip-on { tint: #ffffff; }
+.wake { anchor: top_left; x: 112q; y: -60q; width: 200q; height: 26q; background: #1a1c4ad0; border-radius: 9q; }
+.wake-well { position: absolute; x: 0q; y: 0q; width: 192q; height: 18q; background: #34387c; border-radius: 6q; }
+.wake-fill { position: absolute; x: 0q; y: 0q; width: 100%; height: 100%; tint: #6f8cff; }
+.wake.hot > .wake-well > .wake-fill { tint: #ff5d6c; }
+.wake-word { font-size: 14q; line-height: 18q; height: 20q; }
+.pause { anchor: top_right; x: -32q; y: -30q; width: 44q; height: 40q; }
+.pause > .button-word { font-size: 18q; line-height: 22q; height: 24q; }
+.tip-box { anchor: top; y: -112q; width: min(430q, 90vw); height: 52q; background: #14163fd8; border-radius: 16q; }
+.tip { font-size: 17q; line-height: 21q; width: 94%; height: 46q; }
+.tip-box.hot { background: #d8344ef0; }
+.hidden { anchor: bottom; y: 44q; width: 118q; height: 34q; background: #2f8f9ae0; border-radius: 12q; }
+.hidden-word { font-size: 18q; line-height: 22q; height: 24q; }
+
+/* --- Paused, and the end ---------------------------------------------------- */
+
+.pause-dim { anchor: center; width: 100vw; height: 100vh; background: #0b0c2ac8; }
+.pause-title-box { anchor: center; y: 96q; width: 90vw; height: 70q; }
+.pause-title { font-size: 54q; line-height: 62q; }
+.pause-on { anchor: center; y: 8q; }
+.pause-out { anchor: center; y: -58q; }
+.result-top { anchor: top; y: -160q; width: 100vw; height: 320q; }
+.result-low { anchor: bottom; y: 150q; width: 100vw; height: 300q; }
+.result-title-box { anchor: top; y: -66q; width: 98vw; height: 64q; }
+.result-title { font-size: min(52q, 11vw); line-height: 60q; color: #ffd84a; }
+.stars { anchor: top; y: -142q; width: 260q; height: 84q; direction: row; gap: 4q; align-items: center; justify-content: center; }
+.star { width: 78q; height: 78q; }
+.star-art { position: absolute; x: 0q; y: 0q; width: 78q; height: 78q; }
+.star-lit { tint: #ffffff00; }
+.star.on > .star-lit { tint: #ffffff; animation: pop 420ms ease-out; }
+.result-line-box { anchor: bottom; y: 172q; width: min(460q, 90vw); height: 52q; }
+.result-line { font-size: 19q; line-height: 24q; }
+.again { anchor: bottom; y: 108q; }
+.change { anchor: bottom; y: 46q; }

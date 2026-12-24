@@ -1,0 +1,262 @@
+// The evening around the sneaking: title, the night itself, how it ended.
+
+// Nights won since the game opened, and what the last one came to.
+state Won {
+    var nights: number = 0.0;
+    var last: number = 0.0;
+    // Where and when it was decided, for the tests.
+    var x: number = 0.0;
+    var z: number = 0.0;
+    var time: number = 0.0;
+}
+
+enum Screen { Title, Night, Caught, Home }
+
+script Director {
+    var screen = Screen.Title;
+    var clock: number = 0.0;
+    var opened: bool = false;
+    var sound: bool = true;
+    var ending: number = -1.0;
+    var dad_did_it: bool = false;
+    var tip: String = "";
+    var tip_hold: number = 0.0;
+    var taught: number = 0.0;
+    var flicker: number = 0.0;
+    var fire: Entity;
+
+    fn e(name: String) -> Entity { return World.find(name); }
+    fn pressed(name: String) -> bool { return Ui.is_pressed(e(name)); }
+    fn key(name: String) -> bool { return Input.Keyboard.just_pressed(name); }
+
+    fn start() {
+        sound = Save.flag("sound", true);
+        Night.kid = Save.number("kid", 1.0);
+        fire = e("fire-light");
+    }
+
+    fn update(dt: number) {
+        clock += dt;
+        if !opened { opened = true; volume(); title(); }
+        flicker += dt;
+        fire.light.intensity = 5.0 + sin(flicker * 9.0) * 0.5 + sin(flicker * 23.0) * 0.4;
+        match screen {
+            Screen.Title => {
+                for i in 0..3 { if pressed("kid-" + i) { choose(i); } }
+                if key("ArrowLeft") || key("A") { choose((Night.kid + 2.0) % 3.0); }
+                if key("ArrowRight") || key("D") { choose((Night.kid + 1.0) % 3.0); }
+                if pressed("sound") || key("M") { sound = !sound; Save.set_flag("sound", sound); volume(); }
+                if pressed("go") || key("Enter") || key("Space") { Audio.play("audio/confirm.wav", 0.6); night(); }
+            }
+            Screen.Night => {
+                if ending < 0.0 {
+                    if pressed("pause") || key("Escape") || key("P") { pause(!Night.paused); }
+                    if Night.paused {
+                        if pressed("pause-on") { pause(false); }
+                        else if pressed("pause-out") { pause(false); title(); return; }
+                    }
+                }
+                hud(dt);
+                if ending >= 0.0 { ending -= dt; if ending < 0.0 { result(); } }
+            }
+            _ => {
+                if clock > 0.4 && (pressed("again") || key("Enter") || key("Space")) { Audio.play("audio/confirm.wav", 0.6); night(); }
+                else if pressed("change") || key("Escape") { title(); }
+            }
+        }
+    }
+
+    fn volume() {
+        if sound { Audio.set_volume("master", 1.0); Ui.set_text(e("sound-word"), "SOUND ON"); }
+        else { Audio.set_volume("master", 0.0); Ui.set_text(e("sound-word"), "SOUND OFF"); }
+    }
+
+    fn pause(on: bool) { Night.paused = on; World.set_active(e("screen-pause"), on); }
+
+    fn show(to: Screen) {
+        screen = to;
+        clock = 0.0;
+        World.set_active(e("screen-title"), to == Screen.Title);
+        World.set_active(e("screen-hud"), to == Screen.Night);
+        World.set_active(e("screen-result"), to == Screen.Caught || to == Screen.Home);
+        World.set_active(e("screen-pause"), false);
+    }
+
+    fn music(name: String, volume: number) { Audio.stop_all(); Audio.loop_on("music", name, volume); }
+
+    // --- Title ----------------------------------------------------------------
+
+    fn title() {
+        Night.live = false;
+        NightFalls.emit();
+        show(Screen.Title);
+        Shot.view = View.Title;
+        Shot.cut = true;
+        music("audio/night.ogg", 0.5);
+        for i in 0..3 {
+            let k = Person.on(e(kid_name(i)));
+            k.lying(false); k.x = 1.35 + i * 1.15; k.y = 0.0; k.z = 2.75; k.yaw = -90.0; k.speed = 0.0; k.snap = true;
+        }
+        mark();
+    }
+
+    fn choose(i: number) {
+        if i == Night.kid { return; }
+        Night.kid = i;
+        Save.set_number("kid", i);
+        Audio.play("audio/move.wav", 0.5);
+        mark();
+    }
+
+    fn mark() {
+        for i in 0..3 {
+            let k = Person.on(e(kid_name(i)));
+            Ui.set_class(e("kid-" + i), "on", i == Night.kid);
+            if i == Night.kid { k.pose = Pose.Wave; k.face = Face.Awake; k.z = 3.0; } else { k.pose = Pose.Yawn; k.face = Face.Asleep; k.z = 2.6; }
+        }
+        let lines = ["Small and light. Nobody hears her, but she is slow.", "A bit of everything, and a sneak.", "Fast! And everybody hears about it."];
+        Ui.set_text(e("kid-line"), lines[Night.kid]);
+    }
+
+    // --- The night --------------------------------------------------------------
+
+    fn night() {
+        show(Screen.Night);
+        ending = -1.0;
+        taught = 0.0;
+        tip_hold = 0.0;
+        NightFalls.emit();
+        for i in 0..3 {
+            let k = Person.on(e(kid_name(i)));
+            k.speed = 0.0;
+            k.snap = true;
+            k.yaw = -90.0;
+            if i == Night.kid { k.x = 0.9 + i * 1.6; k.y = 0.0; k.z = 2.7; k.lying(false); k.pose = Pose.Sneak; k.face = Face.Awake; } else { tuck(i); }
+        }
+        Night.live = true;
+        Shot.view = View.Night;
+        Shot.cut = false;
+        music("audio/sneak.ogg", 0.42);
+        count();
+        say("Drag gently to tiptoe. Drag far to run. Find the tree!", 5.0);
+    }
+
+    fn tuck(i: number) {
+        let k = Person.on(e(kid_name(i)));
+        k.x = 0.9 + i * 1.6; k.y = 0.38; k.z = 1.22; k.yaw = -90.0; k.speed = 0.0;
+        k.lying(true); k.pose = Pose.Bed; k.face = Face.Asleep; k.snap = true;
+    }
+
+    fn count() {
+        for i in 0..TREATS { Ui.set_class(e("pip-" + i), "on", i < Night.got); }
+    }
+
+    on Peeked(which) {
+        count();
+        Audio.play("audio/peek.wav", 0.6);
+        let finds = ["Ooh! A train!", "Socks. Socks?!", "It meows. Close it!", "A drum. Poor Dad.", "For Dad: more socks.", "Mom hid the big one HERE!", "Santa won't miss one cookie."];
+        say(finds[which], 2.2);
+        if Night.got == NEEDED { taught = 9.0; }
+    }
+
+    fn say(words: String, hold: number) {
+        tip_hold = hold;
+        if tip == words { return; }
+        tip = words;
+        Ui.set_text(e("tip"), words);
+        World.set_active(e("tip-box"), words != "");
+    }
+
+    fn hud(dt: number) {
+        Ui.set_fill(e("wake-fill"), Night.wake);
+        Ui.set_class(e("wake"), "hot", Night.wake > 0.6 || Night.dad_up);
+        if Night.dad_up { Ui.set_text(e("wake-word"), "DAD IS UP!"); Ui.set_fill(e("wake-fill"), 1.0); }
+        else if Night.snoring { Ui.set_text(e("wake-word"), "DAD: ZZZZZ"); }
+        else { Ui.set_text(e("wake-word"), "DAD: ..."); }
+        World.set_active(e("hidden"), Night.hidden && Night.live);
+        let sure = max(Night.mom_sure, Night.dad_sure);
+        let seen = Night.live && sure > 0.12;
+        Ui.set_class(e("tip-box"), "hot", seen);
+        if seen {
+            if Night.mom_sure >= Night.dad_sure { say("MOM SEES SOMETHING. HIDE!", 0.5); } else { say("DAD SEES SOMETHING. HIDE!", 0.5); }
+            return;
+        }
+        tip_hold -= dt;
+        if tip_hold > 0.0 || !Night.live { return; }
+        // One thing at a time, when it matters.
+        if taught == 9.0 { taught = 10.0; say("Three! Back to bed, or be greedy?", 3.5); return; }
+        if Night.got >= NEEDED { say("Bed when you like.", 1.0); return; }
+        if taught < 1.0 && Night.x > 9.0 { taught = 1.0; say("Dad hears nothing while he snores. Move when he does.", 4.5); return; }
+        if taught < 2.0 && Night.x > 10.2 && Night.got == 0.0 { taught = 2.0; say("Stand still by a present to shake it.", 4.0); return; }
+        say("", 0.0);
+    }
+
+    // --- How it ended -------------------------------------------------------------
+
+    on Caught(dad) {
+        if !Night.live { return; }
+        Night.live = false;
+        dad_did_it = dad;
+        Won.x = Night.x; Won.z = Night.z; Won.time = clock;
+        screen = Screen.Night;
+        Ui.set_class(e("tip-box"), "hot", false);
+        ending = 2.6;
+        let k = Person.on(e(kid_name(Night.kid)));
+        k.pose = Pose.Oops; k.face = Face.Oh; k.speed = 0.0;
+        Shot.view = View.Caught;
+        Shot.x = Night.x; Shot.z = Night.z;
+        Audio.stop_all();
+        Audio.play("audio/caught.wav", 0.8);
+        if dad { say("\"And WHAT are you doing up?\"", 9.0); } else { say("\"Bed. Now.\"", 9.0); }
+        won = false;
+    }
+
+    on Home() {
+        if !Night.live { return; }
+        Night.live = false;
+        ending = 1.7;
+        Won.x = Night.x; Won.z = Night.z; Won.time = clock;
+        won = true;
+        let k = Person.on(e(kid_name(Night.kid)));
+        k.pose = Pose.Cheer; k.speed = 0.0; k.yaw = -90.0;
+        Shot.view = View.Bed;
+        Shot.x = Night.x;
+        Audio.stop_all();
+        Audio.play("audio/win.wav", 0.7);
+        say("", 0.0);
+    }
+
+    var won: bool = false;
+
+    fn result() {
+        tuck(Night.kid);
+        Shot.view = View.Bed;
+        Shot.x = 0.9 + Night.kid * 1.6;
+        Shot.cut = !won;
+        // Everybody else goes back to where they were.
+        NightFalls.emit();
+        let got = Night.got;
+        Won.last = got;
+        if won { Won.nights += 1.0; }
+        var stars = 0.0;
+        if won { stars = 1.0; if got >= 5.0 { stars = 2.0; } if got >= TREATS { stars = 3.0; } }
+        let best = Save.number("best", 0.0);
+        if won && got > best { Save.set_number("best", got); }
+        for i in 0..3 { Ui.set_class(e("star-" + i), "on", i < stars); }
+        if won {
+            show(Screen.Home);
+            Ui.set_text(e("result-title"), "NOBODY KNOWS!");
+            if got >= TREATS { Ui.set_text(e("result-line"), "All seven. Even the cookie. A legend."); }
+            else { Ui.set_text(e("result-line"), "You peeked at " + got + " of 7. Act surprised tomorrow."); }
+            if got >= TREATS { Ui.set_text(e("again-word"), "ONE MORE NIGHT"); } else { Ui.set_text(e("again-word"), "BE GREEDIER"); }
+        } else {
+            show(Screen.Caught);
+            Ui.set_text(e("result-title"), "BACK TO BED!");
+            var by = "Mom";
+            if dad_did_it { by = "Dad"; }
+            Ui.set_text(e("result-line"), by + " carried you back. You had peeked at " + got + ".");
+            Ui.set_text(e("again-word"), "SNEAK OUT AGAIN");
+        }
+        music("audio/night.ogg", 0.5);
+    }
+}

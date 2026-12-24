@@ -1,0 +1,31 @@
+format_version = 1
+
+[project]
+name = "Don't Wake Dad"
+main_scene = "assets/house.scene"
+
+[assets]
+include = [
+    "ui/game.weave",
+    "audio/caught.wav",
+    "audio/confirm.wav",
+    "audio/creak.wav",
+    "audio/dad-hm.wav",
+    "audio/dad-wakes.wav",
+    "audio/dog-happy.wav",
+    "audio/dog.wav",
+    "audio/hide.wav",
+    "audio/jingle.wav",
+    "audio/mom-hm.wav",
+    "audio/move.wav",
+    "audio/night.ogg",
+    "audio/peek.wav",
+    "audio/rattle.wav",
+    "audio/sneak.ogg",
+    "audio/snore.wav",
+    "audio/squeak.wav",
+    "audio/step.wav",
+    "audio/stir.wav",
+    "audio/tiptoe.wav",
+    "audio/win.wav",
+]

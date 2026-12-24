@@ -1,0 +1,118 @@
+"""Synthesises every sound and the two songs: python3 tools/audio.py (needs numpy, and ffmpeg for the songs)."""
+import numpy as np
+
+import synth
+from synth import (OUT, Song, bass, bell, chime, fall, glide, hat, hiss, high, hz, low, place, pluck, rise, rng, save, secs, triad, tune, voice, RATE)
+
+
+def effects():
+    t = secs(0.09)
+    save("tiptoe", low(hiss(t), 500) * fall(t, 55), 0.4)
+    t = secs(0.16)
+    save("step", low(hiss(t), 800) * fall(t, 34) + 1.1 * glide(t, 140, 62, 30) * fall(t, 26), 0.7)
+    # A board: a stick-slip squeal that bends as the weight goes on.
+    t = secs(0.62)
+    pitch = 260 + 170 * np.sin(np.pi * t / 0.62) + 30 * np.sin(2 * np.pi * 13 * t)
+    grain = (np.cumsum(38 + 60 * t) / RATE % 1) < 0.45
+    save("creak", low(np.sign(np.sin(2 * np.pi * np.cumsum(pitch) / RATE)) * (0.35 + 0.65 * grain), 1500) * np.sin(np.pi * t / 0.62) ** 0.7, 0.75)
+    t = secs(0.3)
+    save("squeak", np.sin(2 * np.pi * np.cumsum(1000 + 620 * np.sin(np.pi * t / 0.3)) / RATE) * np.sin(np.pi * t / 0.3) + 0.1 * hiss(t) * np.sin(np.pi * t / 0.3), 0.7)
+    out = np.zeros(int(0.34 * RATE))
+    for i in range(5):
+        k = secs(0.07)
+        place(out, i * 0.062 + rng.uniform(0, 0.012), (low(hiss(k), 2600) - low(hiss(k), 500)) * fall(k, 60) + 0.5 * glide(k, 420, 240, 40) * fall(k, 60))
+    save("rattle", out, 0.6)
+    out = np.zeros(int(0.4 * RATE))
+    for i in range(4):
+        k = secs(0.2)
+        place(out, i * 0.055, sum(np.sin(2 * np.pi * f * k) for f in (4100, 5230, 6890)) * fall(k, 26) * rng.uniform(0.5, 1))
+    save("jingle", out, 0.4)
+    # In, with a rattle at the back of the throat; out, with a whistle.
+    t = secs(1.35)
+    save("snore-in", hiss(t), 0.1)
+    flap = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(27 + 6 * t) / RATE))
+    inhale = np.tanh(2 * (voice(t, 74 + 16 * t, 700, (300, 760)) / 2 + low(hiss(t), 900)) * (0.3 + 0.7 * low(flap, 300))) * np.sin(np.pi * t / 1.35) ** 0.8
+    u = secs(1.15)
+    exhale = (0.5 * low(hiss(u), 700) + 0.12 * np.sin(2 * np.pi * np.cumsum(880 - 260 * u) / RATE)) * np.sin(np.pi * u / 1.15) ** 1.2
+    out = np.zeros(int(2.65 * RATE))
+    place(out, 0, inhale), place(out, 1.45, exhale * 0.7)
+    save("snore", out, 0.8)
+    (OUT / "snore-in.wav").unlink()
+    t = secs(0.5)
+    save("stir", voice(t, 112 - 26 * t, 700, (380, 820)) * np.sin(np.pi * t / 0.5) ** 0.7, 0.6)
+    # A few words from the parents, by tune alone.
+    t = secs(0.42)
+    save("mom-hm", voice(t, 225 + 95 * (t / 0.42) ** 2, 1500, (420, 1000)) * np.sin(np.pi * t / 0.42) ** 0.5, 0.7)
+    save("dad-hm", voice(t, 112 + 48 * (t / 0.42) ** 2, 900, (380, 840)) * np.sin(np.pi * t / 0.42) ** 0.5, 0.75)
+    out = np.zeros(int(1.0 * RATE))
+    for at, n, f, v in ((0, 0.2, 150, (560, 980)), (0.2, 0.16, 128, (380, 840)), (0.42, 0.5, 172, (620, 1100))):
+        k = secs(n)
+        place(out, at, voice(k, f * (1 - 0.25 * k / n), 1100, v) * np.sin(np.pi * k / n) ** 0.5)
+    save("dad-wakes", np.tanh(out / np.abs(out).max() * 2), 0.85)
+    t = secs(0.16)
+    bark = np.tanh(3 * voice(t, 420 - 900 * t, 1800, (700, 1400)) / 4) * fall(t, 12) * rise(t, 0.006)
+    out = np.zeros(int(0.5 * RATE))
+    place(out, 0, bark), place(out, 0.22, bark * 0.8)
+    save("dog", low(out, 1700), 0.5)
+    t = secs(0.8)
+    save("dog-happy", voice(t, 240 + 90 * np.sin(np.pi * t / 0.8), 1300, (500, 1200)) * np.sin(np.pi * t / 0.8), 0.5)
+    t = secs(0.24)
+    save("hide", high(low(hiss(t), 2200), 400) * np.sin(np.pi * t / 0.24) ** 1.5, 0.45)
+    save("peek", chime((76, 81, 88), 0.07, 0.5, 6), 0.6)
+    t = secs(0.06)
+    save("move", bell(t, hz(84), 50) * rise(t, 0.001), 0.4)
+    save("confirm", chime((79, 86), 0.06, 0.22, 12), 0.6)
+    # Caught: a gasp, and a fall down the stairs of a scale.
+    out = np.zeros(int(1.9 * RATE))
+    k = secs(0.28)
+    place(out, 0, 0.6 * high(low(hiss(k), 3800), 800) * (k / 0.28) ** 2)
+    for i, n in enumerate((67, 66, 65, 64)):
+        long = 0.85 if i == 3 else 0.2
+        k = secs(long)
+        wah = hz(n - 12) * (1 + 0.012 * np.sin(2 * np.pi * 6 * k) * (i == 3))
+        place(out, 0.34 + i * 0.23, 0.55 * low(np.sign(np.sin(2 * np.pi * np.cumsum(wah * np.ones(len(k))) / RATE)), 1500) * np.sin(np.pi * np.minimum(1, k / long)) ** 0.4)
+    save("caught", out, 0.7)
+    save("win", chime((72, 76, 79, 84, 79, 84, 88, 91), 0.1, 1.0, 4), 0.7)
+
+
+def night():
+    """A music box, winding down over the title."""
+    s = Song(76, 8)
+    for bar, (root, minor) in enumerate(((48, 0), (45, 1), (41, 0), (43, 0), (48, 0), (40, 1), (41, 0), (43, 0))):
+        notes = triad(root + 24, minor)
+        for i in range(8):
+            s.put(bar * 4 + i * 0.5, pluck(notes[(0, 2, 1, 2)[i % 4]], 1.1), 0.12, 0.35 if i % 2 else -0.35)
+        s.put(bar * 4, bass(root, 3.4 * s.beat), 0.16)
+    line = [(79, 1.5), (81, .5), (79, 1), (76, 1), (84, 2), (83, 1), (81, 1), (81, 1.5), (84, .5), (81, 1), (77, 1), (79, 3), (0, 1),
+            (79, 1.5), (81, .5), (79, 1), (76, 1), (88, 2), (86, 1), (83, 1), (81, 1), (84, 1), (86, 1), (81, 1), (83, 1), (81, .5), (79, .5), (74, 2)]
+    tune(s, line, 0, lambda n, l: pluck(n, max(1.2, l)), 0.34)
+    s.save("night")
+
+
+def sneak():
+    """Plucked strings on tiptoe, with a great deal of air in it."""
+    s = Song(104, 16)
+    roots = [(45, 1), (45, 1), (41, 0), (40, 0), (45, 1), (50, 1), (40, 0), (45, 1)] * 2
+    for bar, (root, minor) in enumerate(roots):
+        b = bar * 4
+        for at, step in ((0, 0), (1, 7), (2, 12), (3, 7)):
+            s.put(b + at, bass(root - 12 + step, 0.17), 0.5)
+        third = root + 12 + (3 if minor else 4)
+        for at in (0.5, 1.5, 2.5, 3.5):
+            for n in (third, root + 19):
+                s.put(b + at, pluck(n, 0.16) * fall(secs(0.16), 12), 0.1, -0.3)
+        for q in range(4):
+            s.put(b + q + 0.5, hat(), 0.05, 0.4)
+    a = [(69, .5), (0, .5), (72, .5), (0, .5), (76, .5), (75, .5), (76, 1), (0, 1), (74, .5), (72, .5), (71, .5), (72, .5), (0, 1),
+         (69, .5), (0, .5), (72, .5), (0, .5), (77, .5), (76, .5), (77, 1), (76, .5), (74, .5), (71, .5), (68, .5), (69, 1), (0, 1),
+         (81, .5), (0, .5), (76, .5), (0, .5), (72, .5), (71, .5), (72, 1), (77, .5), (0, .5), (74, .5), (0, .5), (69, 1), (0, 1),
+         (68, .5), (71, .5), (74, .5), (76, .5), (77, .5), (76, .5), (74, .5), (71, .5), (69, 1), (0, .5), (69, .5), (69, 1), (0, 1)]
+    tune(s, a, 0, lambda n, l: pluck(n, 0.28) * fall(secs(0.28), 5), 0.3, 0.15)
+    tune(s, a, 32, lambda n, l: pluck(n + 12, 0.4), 0.17, 0.3)
+    tune(s, a, 32, lambda n, l: pluck(n, 0.28) * fall(secs(0.28), 5), 0.22, -0.1)
+    s.save("sneak")
+
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    effects(), night(), sneak()

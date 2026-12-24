@@ -1,0 +1,86 @@
+// The dog. Delighted to see anybody at all, with a bell on its collar. Keep
+// still beside it for a moment and it is content.
+
+script Dog {
+    var x: number = 8.85;
+    var z: number = 5.05;
+    var y: number = 0.17;
+    var yaw: number = 160.0;
+    var up: bool = false;
+    var drowsy: number = 0.0;
+    var fuss: number = 0.0;
+    var lost: number = 0.0;
+    var bell: number = 0.0;
+    var clock: number = 0.0;
+    var gait: number = 0.0;
+    var head: Entity;
+    var tail: Entity;
+    var legs: List<Entity> = [];
+
+    fn start() {
+        head = World.find("dog-head");
+        tail = World.find("dog-tail");
+        for i in 0..4 { legs.push(World.find("dog-leg-" + i)); }
+        lie();
+    }
+
+    on NightFalls() { x = 8.85; z = 5.05; yaw = 160.0; up = false; drowsy = 0.0; lie(); }
+
+    on Noise(nx, nz, loud, kind) {
+        if up || kind == 4.0 || drowsy > 0.0 || !Night.live { return; }
+        if away(x, z, nx, nz) < loud * 1.1 { wake(); }
+    }
+
+    fn wake() {
+        up = true;
+        fuss = 0.0;
+        lost = 0.0;
+        bell = 0.4;
+        Audio.play("audio/dog.wav", 0.5);
+    }
+
+    fn lie() { for i in 0..4 { World.set_active(legs[i], up); } }
+
+    fn update(dt: number) {
+        if Night.paused { return; }
+        clock += dt;
+        drowsy = max(0.0, drowsy - dt);
+        var moving = 0.0;
+        if up && Night.live {
+            let d = away(x, z, Night.x, Night.z);
+            yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 7.0));
+            if d > 0.75 {
+                let step = min(2.1, d * 1.6) * dt;
+                let nx = x + (Night.x - x) / d * step;
+                let nz = z + (Night.z - z) / d * step;
+                let was = x + z * 100.0;
+                if !bumps(nx, z, 0.16) { x = nx; }
+                if !bumps(x, nz, 0.16) { z = nz; }
+                if x + z * 100.0 != was { moving = 1.0; lost = 0.0; } else { lost += dt; }
+                bell -= dt * moving;
+                if bell <= 0.0 { bell = 0.75; Noise.emit(x, z, 2.6, 4.0); }
+            }
+            if d < 1.1 && Night.speed < 0.1 && Night.peek == 0.0 { fuss += dt; } else { fuss = max(0.0, fuss - dt * 0.5); }
+            if fuss > 1.3 || lost > 5.0 {
+                up = false;
+                drowsy = 9.0;
+                if fuss > 1.3 { Audio.play("audio/dog-happy.wav", 0.5); }
+            }
+        }
+        for i in 0..4 { if World.is_active(legs[i]) != up { World.set_active(legs[i], up); } }
+        var h = 0.17;
+        if up { h = 0.34; }
+        y += (h - y) * (1.0 - exp(-dt * 10.0));
+        gait += dt * moving * 16.0;
+        this.transform.position = Vec3(x, y + abs(sin(gait)) * 0.03 * moving, z);
+        this.transform.rotation = turned(0.0, yaw, 0.0);
+        if up {
+            tail.transform.rotation = turned(sin(clock * 22.0) * 40.0, 0.0, 10.0);
+            head.transform.rotation = turned(sin(clock * 6.0) * 10.0, 0.0, 14.0);
+            for i in 0..4 { legs[i].transform.rotation = turned(0.0, 0.0, sin(gait + (i % 3.0) * 1.57) * 34.0 * moving); }
+        } else {
+            tail.transform.rotation = turned(0.0, 0.0, 70.0);
+            head.transform.rotation = turned(0.0, 0.0, -34.0 + sin(clock * 2.0) * 3.0);
+        }
+    }
+}
