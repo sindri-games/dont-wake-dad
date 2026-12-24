@@ -93,7 +93,7 @@ script Effects {
         if !Night.live { return; }
         Night.phews += 1.0;
         Audio.play("audio/phew.wav", 0.6);
-        Say.emit(0.0, "Phew!", 1.1);
+        Say.emit(0.0, child_phew(), 1.3);
     }
 
     fn update(dt: number) {

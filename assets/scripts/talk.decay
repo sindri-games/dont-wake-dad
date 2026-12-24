@@ -24,8 +24,13 @@ script Talk {
 
     on Say(who, what, hold) {
         Ui.set_text(words[who], what);
-        // About as wide as its letters.
-        sheets[who].transform.scale = Vec3(0.42 + what.length * 0.142, 0.52, 1.0);
+        // About as wide as the longer of its lines.
+        var long = what.length;
+        var high = 0.52;
+        for i in 0..what.length {
+            if what.slice(i, i + 1.0) == "\n" { long = max(i, what.length - i - 1.0); high = 0.86; }
+        }
+        sheets[who].transform.scale = Vec3(0.42 + long * 0.142, high, 1.0);
         left[who] = hold;
         age[who] = 0.0;
         World.set_active(bubbles[who], true);
@@ -37,7 +42,7 @@ script Talk {
         var z = Night.z;
         var y = 1.75;
         if i == 1.0 { x = Mom.x; z = Mom.z; y = 2.55; }
-        if i == 2.0 { x = Dad.x; z = Dad.z; y = 2.6; if !Dad.up { y = 1.95; } }
+        if i == 2.0 { x = Dad.x; z = Dad.z; y = 2.75; if !Dad.up { y = 2.5; } }
         // Popping out, and gone as quickly.
         let grow = min(1.0, age[i] / 0.14);
         let s = (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0);

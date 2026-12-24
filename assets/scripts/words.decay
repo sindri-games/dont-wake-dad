@@ -1,0 +1,72 @@
+// What everybody says. One line of each list is picked at random, and never
+// the one that was picked last.
+
+state Words { var last: number = -1.0; }
+
+shared fn one_of(lines: List<String>) -> String {
+    var i = Random.int(0.0, lines.length - 1.0);
+    if i == Words.last { i = (i + 1.0) % lines.length; }
+    Words.last = i;
+    return lines[i];
+}
+
+// Asleep in his chair.
+shared fn dad_dreams() -> String {
+    return one_of(["...five more minutes...", "...not the red tie...", "...batteries not\nincluded...", "...who ate the gravy...", "...your OTHER left...",
+        "...I AM helping...", "...it was THIS big...", "...some assembly\nrequired...", "...just resting\nmy eyes...", "...don't touch the\nthermostat...",
+        "...one more slice...", "...the lights worked\nLAST year...", "...I like socks..."]);
+}
+
+// Something was heard, or seen.
+shared fn mom_wonders(saw: bool) -> String {
+    if saw { return one_of(["Hm?", "Did that move?", "Who's there?", "Hello?"]); }
+    return one_of(["What was that?", "Hm?", "Hello?", "Who's up?"]);
+}
+shared fn dad_wonders() -> String { return one_of(["Mmh?", "Burglars?", "Santa?", "Hey!"]); }
+
+// And it was nothing.
+shared fn mom_shrugs() -> String {
+    return one_of(["Must be the dog.", "Old house.", "The wind. Sure.", "Just the pipes.", "I need sleep.", "Too much cocoa."]);
+}
+shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
+
+shared fn child_oops(duck: bool) -> String {
+    if duck { return one_of(["Sorry, duck!", "Not NOW, duck!", "Shhh, duck!"]); }
+    return one_of(["Oops.", "Shhh, floor!", "Eek!"]);
+}
+shared fn child_phew() -> String { return one_of(["Phew!", "Too close!", "I'm a ninja.", "She looked\nRIGHT at me."]); }
+
+// Where they were when it was over: in one of the hiding places, by something,
+// with the dog, or with a present in their hands.
+enum Where { Nowhere, Table, Coats, Curtain, Beds, Tree, Fridge, Dog, Hands, Parents }
+
+shared fn mom_caught(place: Where) -> String {
+    return match place {
+        Where.Table => one_of(["\"I can see your slippers.\"", "\"Out. From. Under. There.\""]),
+        Where.Coats => one_of(["\"That coat has feet.\"", "\"Since when do coats giggle?\""]),
+        Where.Curtain => one_of(["\"Curtains don't wear slippers.\"", "\"What a short curtain.\""]),
+        Where.Beds => one_of(["\"So close. SO close.\"", "\"Nice try. In you go.\""]),
+        Where.Tree => one_of(["\"Step away from the tree.\"", "\"Santa can see you, you know.\""]),
+        Where.Fridge => one_of(["\"The fridge is closed.\"", "\"Cheese? At this hour?\""]),
+        Where.Dog => one_of(["\"And YOU were in on it?\"", "\"Good boy. Not you.\""]),
+        Where.Hands => one_of(["\"Put. It. Down.\"", "\"And whose name is on that one?\""]),
+        Where.Parents => one_of(["\"Looking for something?\"", "\"This is MY room.\""]),
+        _ => one_of(["\"Bed. Now.\"", "\"Do you know what time it is?\"", "\"I KNEW it.\"", "\"And where are WE going?\"", "\"One. Two...\""])
+    };
+}
+shared fn dad_caught(place: Where) -> String {
+    return match place {
+        Where.Tree => one_of(["\"Hands off the tree!\"", "\"Even I'm not allowed to look!\""]),
+        Where.Hands => one_of(["\"Is that one mine?\"", "\"Did it rattle? ...No! Bed!\""]),
+        _ => one_of(["\"And WHAT are you doing up?\"", "\"Is it morning?\"", "\"You get this from your mother.\"", "\"Did you eat my cookie?\""])
+    };
+}
+
+// The morning after, more or less.
+shared fn carried_back(dad: bool, got: number) -> String {
+    var by = "Mom";
+    if dad { by = "Dad"; }
+    if got == 0.0 { return one_of([by + " carried you back. You never even saw a present.", "Zero presents. One very tired " + by + "."]); }
+    if dad { return one_of(["Dad carried you back, and fell asleep on the way.", "Dad says you owe him one hour of sleep."]); }
+    return one_of(["Mom carried you back. She is not even mad. Just tired.", "Mom carried you back. She kept the torch on you all the way.", "Mom says goodnight. For the third time."]);
+}

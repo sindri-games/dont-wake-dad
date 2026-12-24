@@ -27,6 +27,8 @@ script Director {
     var tip_hold: number = 0.0;
     var taught: number = 0.0;
     var flicker: number = 0.0;
+    // Whether there was a thumb on the screen a moment ago.
+    var held: bool = false;
     var fire: Entity;
 
     fn e(name: String) -> Entity { return World.find(name); }
@@ -35,6 +37,10 @@ script Director {
 
     fn start() {
         sound = Save.flag("sound", true);
+        // Not the same words in the same order every evening.
+        let evenings = Save.number("evenings", 0.0) + 1.0;
+        Save.set_number("evenings", evenings);
+        Random.seed(evenings * 7919.0);
         Night.kid = Save.number("kid", 1.0);
         fire = e("fire-light");
     }
@@ -61,13 +67,21 @@ script Director {
                     }
                 }
                 hud(dt);
-                if ending >= 0.0 { ending -= dt; if ending < 0.0 { result(); } }
+                if ending >= 0.0 {
+                    ending -= dt;
+                    if Night.carried { Shot.x = Night.x; Shot.z = Night.z; }
+                    // Being carried back is worth seeing once, not every time.
+                    if !won && ending < 3.4 && (key("Enter") || key("Space") || Stick.held && !held) { ending = -1.0; }
+                    if ending < 0.0 { result(); }
+                }
             }
             _ => {
+                abed();
                 if clock > 0.4 && (pressed("again") || key("Enter") || key("Space")) { Audio.play("audio/confirm.wav", 0.6); night(); }
                 else if pressed("change") || key("Escape") { title(); }
             }
         }
+        held = Stick.held;
     }
 
     fn volume() {
@@ -221,15 +235,33 @@ script Director {
         if dad { Won.how = 3.0; }
         screen = Screen.Night;
         Ui.set_class(e("tip-box"), "hot", false);
-        ending = 2.6;
+        ending = 5.2;
         let k = Person.on(e(kid_name(Night.kid)));
         k.pose = Pose.Oops; k.face = Face.Oh; k.speed = 0.0;
         Shot.view = View.Caught;
         Shot.x = Night.x; Shot.z = Night.z;
         Audio.stop_all();
         Audio.play("audio/caught.wav", 0.8);
-        if dad { say("\"And WHAT are you doing up?\"", 9.0); } else { say("\"Bed. Now.\"", 9.0); }
+        if dad { say(dad_caught(whereabouts()), 9.0); } else { say(mom_caught(whereabouts()), 9.0); }
         won = false;
+    }
+
+    // Where the child is, for whoever has something to say about it.
+    fn whereabouts() -> Where {
+        if Night.peek > 0.0 { return Where.Hands; }
+        if Night.spot >= 0.0 {
+            let how = hide_how()[Night.spot];
+            if how == 1.0 { return Where.Coats; }
+            if how == 2.0 { return Where.Curtain; }
+            return Where.Table;
+        }
+        let dog = Dog.on(e("dog"));
+        if dog.up && away(dog.x, dog.z, Night.x, Night.z) < 1.4 { return Where.Dog; }
+        if Night.x < 5.0 && Night.z < 4.5 { return Where.Beds; }
+        if Night.x < 5.0 && Night.z > 6.5 { return Where.Parents; }
+        if away(Night.x, Night.z, 13.2, 1.7) < 2.4 { return Where.Tree; }
+        if away(Night.x, Night.z, 5.7, 1.2) < 1.5 { return Where.Fridge; }
+        return Where.Nowhere;
     }
 
     on Home() {
@@ -249,13 +281,23 @@ script Director {
 
     var won: bool = false;
 
+    // In bed again: not sorry in the least, or very sorry indeed.
+    fn abed() {
+        let k = Person.on(e(kid_name(Night.kid)));
+        if won { if clock % 3.2 > 2.1 { k.face = Face.Happy; } else { k.face = Face.Asleep; } }
+        else if clock % 4.6 > 3.9 { k.face = Face.Asleep; } else { k.face = Face.Wary; }
+        k.look = 0.0;
+        if !won { k.look = 14.0; }
+    }
+
     fn result() {
         tuck(Night.kid);
         Shot.view = View.Bed;
         Shot.x = 0.9 + Night.kid * 1.6;
         Shot.cut = !won;
-        // Everybody else goes back to where they were.
+        // Everybody else goes back to where they were, or stands and waits.
         NightFalls.emit();
+        if !won { Scold.emit(dad_did_it, 1.72 + Night.kid * 1.6, 1.95); }
         let got = Night.got;
         Won.last = got;
         if won { Won.nights += 1.0; }
@@ -273,9 +315,7 @@ script Director {
         } else {
             show(Screen.Caught);
             Ui.set_text(e("result-title"), "BACK TO BED!");
-            var by = "Mom";
-            if dad_did_it { by = "Dad"; }
-            Ui.set_text(e("result-line"), by + " carried you back. You had peeked at " + got + ".");
+            Ui.set_text(e("result-line"), carried_back(dad_did_it, got));
             Ui.set_text(e("again-word"), "SNEAK OUT AGAIN");
         }
         music("audio/night.ogg", 0.5);

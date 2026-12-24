@@ -64,7 +64,11 @@ script Dog {
             if fuss > 1.3 || lost > 5.0 {
                 up = false;
                 drowsy = 9.0;
-                if fuss > 1.3 { Audio.play("audio/dog-happy.wav", 0.5); }
+                if fuss > 1.3 {
+                    Audio.play("audio/dog-happy.wav", 0.5);
+                    // A lick, and not everybody can keep quiet for that.
+                    if Night.live { Say.emit(0.0, one_of(["Hihi! Stop it!", "Good dog. Shhh.", "Eww! Hihi!"]), 1.4); Audio.play("audio/giggle.wav", 0.4); }
+                }
             }
         }
         for i in 0..4 { if World.is_active(legs[i]) != up { World.set_active(legs[i], up); } }

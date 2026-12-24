@@ -24,6 +24,10 @@ state Night {
     var wake: number = 0.0;
     var snoring: bool = false;
     var dad_up: bool = false;
+    // Over somebody's hip, on the way back.
+    var carried: bool = false;
+    // Which hiding place they are in, or -1.
+    var spot: number = -1.0;
     // How often somebody went by without noticing.
     var phews: number = 0.0;
     // Which child: 0 Agnes, 1 Amund, 2 Alma.
@@ -47,6 +51,8 @@ event Peeked(which: number);
 event Phew();
 event Caught(dad: bool);
 event Home();
+// Mom or Dad stands by a bed with their arms crossed.
+event Scold(dad: bool, x: number, z: number);
 event NightFalls();
 
 shared const NEEDED: number = 3.0;
@@ -148,6 +154,7 @@ script Sneak {
         Night.got = 0.0; Night.at = -1.0; Night.part = 0.0; Night.peek = 0.0;
         Night.still = 1.0; Night.hidden = false; Night.lit = false;
         Night.phews = 0.0;
+        Night.carried = false; Night.spot = -1.0;
         board = -1.0; toy = -1.0; spot = -1.0;
         walked = 0.0;
         left = false;
@@ -165,6 +172,7 @@ script Sneak {
             let s = squash[i];
             toys[i].transform.scale = Vec3(1.0 + s * 0.4, 1.0 - s * 0.6, 1.0 + s * 0.4);
         }
+        if Night.carried { dangle(); }
         if !Night.live || Night.paused { Thumb.held = false; return; }
         listen();
         walk(dt);
@@ -197,6 +205,25 @@ script Sneak {
         // Home again, with something to tell.
         if Night.z > 4.6 || Night.x > 5.1 { left = true; }
         if left && Night.got >= NEEDED && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
+    }
+
+    // Under an arm, kicking.
+    fn dangle() {
+        let me = Person.on(body);
+        var at = Vec3(Mom.x, 0.78, Mom.z);
+        var yaw = Mom.yaw;
+        if Dad.mode == Mode.Carry { at = Vec3(Dad.x, 0.86, Dad.z); yaw = Dad.yaw; }
+        let a = yaw * PI / 180.0;
+        // On the right-hand side, sulking.
+        me.x = at.x + sin(a) * 0.38 - cos(a) * 0.14;
+        me.z = at.z + cos(a) * 0.38 + sin(a) * 0.14;
+        me.y = at.y - 0.19;
+        me.yaw = yaw;
+        me.pose = Pose.Carried;
+        me.face = Face.Wary;
+        me.veiled = false;
+        me.speed = 0.0;
+        Night.x = at.x; Night.z = at.z;
     }
 
     // How somebody hides: on their tummy, as a coat, or as thin as they go.
@@ -330,6 +357,7 @@ script Sneak {
             var loud = 3.4;
             if running { loud = 4.8; }
             Noise.emit(cx[on], cz[on], loud * weight, 1.0);
+            Say.emit(0.0, child_oops(false), 0.9);
         }
         board = on;
         on = -1.0;
@@ -337,6 +365,7 @@ script Sneak {
         if on != toy && on >= 0.0 {
             squash[on] = 1.0;
             Noise.emit(ox[on], oz[on], 5.2, 2.0);
+            Say.emit(0.0, child_oops(true), 1.1);
         }
         toy = on;
     }
@@ -348,6 +377,7 @@ script Sneak {
         let in_place = spot >= 0.0 || Night.x < 5.0 && Night.z < 3.1;
         let was = Night.hidden;
         Night.hidden = in_place && Night.still > 0.2;
+        Night.spot = spot;
         if Night.hidden && !was && spot >= 0.0 { Audio.play("audio/hide.wav", 0.5); }
         Night.lit = false;
         for i in 0..POOLS { if away(Night.x, Night.z, lx[i], lz[i]) < lr[i] { Night.lit = true; } }

@@ -49,6 +49,22 @@ def effects():
         k = secs(n)
         place(out, at, voice(k, f * (1 - 0.25 * k / n), 1100, v) * np.sin(np.pi * k / n) ** 0.5)
     save("dad-wakes", np.tanh(out / np.abs(out).max() * 2), 0.85)
+    # Talking in his sleep: five syllables with his mouth shut.
+    out = np.zeros(int(1.5 * RATE))
+    for at, n, f, v in ((0, 0.22, 104, (330, 700)), (0.24, 0.17, 118, (420, 900)), (0.46, 0.26, 96, (300, 640)), (0.78, 0.16, 110, (400, 820)), (0.97, 0.42, 88, (320, 680))):
+        k = secs(n)
+        place(out, at, voice(k, f * (1 + 0.05 * np.sin(np.pi * k / n)), 420, v) * np.sin(np.pi * k / n) ** 0.6)
+    save("dad-mumble", low(out, 900), 0.6)
+    out = np.zeros(int(0.85 * RATE))
+    for i in range(4):
+        k = secs(0.1)
+        place(out, 0.02 + i * 0.19, (high(low(hiss(k), 5200), 900) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 70 * k)))) * fall(k, 30 if i else 18))
+    save("munch", out, 0.5)
+    out = np.zeros(int(0.7 * RATE))
+    for i in range(4):
+        k = secs(0.12)
+        place(out, i * 0.14, voice(k, (520 - 34 * i) * (1 + 0.25 * np.sin(np.pi * k / 0.12)), 2600, (900, 2300)) * np.sin(np.pi * k / 0.12))
+    save("giggle", out, 0.45)
     t = secs(0.16)
     bark = np.tanh(3 * voice(t, 420 - 900 * t, 1800, (700, 1400)) / 4) * fall(t, 12) * rise(t, 0.006)
     out = np.zeros(int(0.5 * RATE))

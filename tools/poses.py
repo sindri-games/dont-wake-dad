@@ -25,6 +25,11 @@ POSES = {
     "Wave": dict(body=-2, twist=6, head=-2, ar=150, aro=34, are=36, al=8, alo=14, ale=22, tro=5, tlo=5),
     "Yawn": dict(hips=-4, body=-12, head=-18, ar=128, aro=30, are=126, al=150, alo=34, ale=24, tro=6, tlo=6),
     "Torch": dict(body=4, head=2, ar=52, aro=4, are=30, al=8, alo=10, ale=20, tro=4, tlo=4, kr=3, kl=3),
+    # Somebody under one arm.
+    "Carry": dict(hips=2, body=-4, twist=-6, roll=0, head=0, ar=22, aro=40, are=88, al=14, alo=12, ale=30, tro=6, tlo=5, kr=6, kl=6),
+    "Carried": dict(lift=-100, hips=82, body=8, head=-80, ar=70, aro=30, are=20, al=70, alo=30, ale=20, tr=30, tl=30, tro=8, tlo=8, kr=30, kl=30),
+    # Arms crossed, one hip out.
+    "Cross": dict(hips=-2, body=-3, head=10, ar=46, aro=-20, are=104, al=40, alo=-22, ale=112, tro=7, tlo=3, tr=4, kr=4, kl=2),
     "Point": dict(hips=6, body=10, twist=12, head=4, ar=80, aro=2, are=2, al=-28, alo=44, ale=88, tr=-10, tl=22, tro=5, tlo=5, kr=6, kl=18),
     "Doze": dict(lift=-42, hips=-8, body=-10, head=34, turn=10, ar=28, aro=18, are=58, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
     "Stir": dict(lift=-42, hips=-4, body=2, head=-4, turn=24, ar=50, aro=20, are=70, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),

@@ -1,7 +1,7 @@
 // Mom, who walks the house with a torch, and Dad, who sleeps by the fire
 // until somebody is loud enough.
 
-enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got }
+enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold }
 
 // Where each of them is and is going, for whoever needs to know: how sure they
 // are that somebody is up, whether they have a child in sight, and how near
@@ -71,6 +71,10 @@ script Grownup {
     var reach: number = 4.8;
     var wide: number = 31.0;
     var front: number = 0.0;
+    // Until he next says something in his sleep, and whether she has had her
+    // cookie.
+    var dream: number = 5.0;
+    var cookie: bool = false;
 
     // The way there: straight to the goal, or by way of a point.
     var goal_x: number = 0.0;
@@ -111,6 +115,7 @@ script Grownup {
         sure = 0.0; watched = 0.0; front = 0.0;
         clock = 0.0; snore = 0.0; brush = false;
         reach = SIGHT; wide = SIGHT_WIDE;
+        dream = 4.0; cookie = false;
         let me = Person.on(body);
         me.face = Face.Awake;
         if dad {
@@ -127,6 +132,7 @@ script Grownup {
         }
         me.snap = true;
         me.facing = yaw;
+        me.look = 0.0;
         show(0.0);
         tell();
     }
@@ -152,11 +158,18 @@ script Grownup {
             if Night.wake >= 1.0 { rise(at_x, at_z); } else { Audio.play("audio/stir.wav", 0.5); }
             return;
         }
-        if mode != Mode.Check && mode != Mode.Wonder { Audio.play(voice(), 0.6); }
+        if mode != Mode.Check && mode != Mode.Wonder { ask_aloud(false); }
         wonder(at_x, at_z, 0.7);
     }
 
     fn voice() -> String { if dad { return "audio/dad-hm.wav"; } return "audio/mom-hm.wav"; }
+
+    fn who() -> number { if dad { return 2.0; } return 1.0; }
+
+    fn ask_aloud(saw: bool) {
+        Audio.play(voice(), 0.6);
+        if dad { Say.emit(2.0, dad_wonders(), 1.1); } else { Say.emit(1.0, mom_wonders(saw), 1.1); }
+    }
 
     // "Hm?" They stop, and turn, and then they come and see.
     fn wonder(at_x: number, at_z: number, hold: number) {
@@ -261,7 +274,7 @@ script Grownup {
     fn show(mark: number) {
         let up = mode != Mode.Doze;
         World.set_active(torch, up);
-        World.set_active(lamp, up);
+        World.set_active(lamp, up && mode != Mode.Carry);
         World.set_active(cone, up && Night.live);
         World.set_active(ask, mark > 0.0 && mark < 1.0);
         World.set_active(alarm, mark >= 1.0);
@@ -300,15 +313,7 @@ script Grownup {
         if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search || sure > 0.0 { me.face = Face.Wary; }
         if mode == Mode.Got || mode == Mode.Rise { me.face = Face.Oh; }
         let d = away(x, z, Night.x, Night.z);
-        if mode == Mode.Got {
-            // Right up to them, to carry them back.
-            me.pose = Pose.Point;
-            if d > 0.95 { pace = 3.0; me.pose = Pose.Run; walk(dt); }
-            else { yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0)); }
-            show(1.0);
-            place();
-            return;
-        }
+        if mode == Mode.Got || mode == Mode.Carry || mode == Mode.Scold { capture(dt, d); place(); tell(); return; }
         watched -= dt;
         if Night.live && mode != Mode.Rise && notice(dt, d) { return; }
         me.pose = Pose.Torch;
@@ -321,6 +326,51 @@ script Grownup {
         tell();
     }
 
+    // Right up to them, a word with them, and back to bed under an arm.
+    fn capture(dt: number, d: number) {
+        let me = Person.on(body);
+        wait -= dt;
+        if mode == Mode.Got {
+            me.pose = Pose.Point;
+            if d > 0.95 { pace = 3.0; me.pose = Pose.Run; walk(dt); wait = max(wait, 1.1); }
+            else { yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0)); }
+            show(1.0);
+            if wait <= 0.0 {
+                mode = Mode.Carry;
+                pace = 1.7;
+                Night.carried = true;
+                go(nx[8], nz[8]);
+                Audio.play("audio/hide.wav", 0.5);
+            }
+        } else if mode == Mode.Carry {
+            me.pose = Pose.Carry;
+            me.face = Face.Awake;
+            walk(dt);
+            show(0.0);
+        } else {
+            // Beside the bed, to be sure that they stay there.
+            me.pose = Pose.Cross;
+            me.face = Face.Wary;
+            me.look = sin(clock * 0.9) * 7.0;
+            World.set_active(ask, false);
+            World.set_active(alarm, false);
+        }
+    }
+
+    on Scold(by_dad, at_x, at_z) {
+        if by_dad != dad { return; }
+        mode = Mode.Scold;
+        x = at_x; z = at_z; yaw = 128.0;
+        let me = Person.on(body);
+        me.snap = true;
+        me.facing = yaw;
+        World.set_active(torch, false);
+        World.set_active(lamp, false);
+        World.set_active(cone, false);
+        place();
+        tell();
+    }
+
     // Looking, and being more and more sure. True once there is no doubt.
     fn notice(dt: number, d: number) -> bool {
         let rate = sees(d);
@@ -330,7 +380,7 @@ script Grownup {
             if sure > 0.4 || d < 1.6 { brush = true; }
             if mode == Mode.Wonder { wonder(Night.x, Night.z, wait); }
             else if sure > 0.25 && mode != Mode.Check && mode != Mode.Search {
-                Audio.play(voice(), 0.6);
+                ask_aloud(true);
                 wonder(Night.x, Night.z, 0.55);
             } else if mode == Mode.Search { mode = Mode.Check; pace = 1.5; again = 0.0; }
             if mode == Mode.Check {
@@ -368,6 +418,7 @@ script Grownup {
             Mode.Look => {
                 wait -= dt;
                 yaw = look_yaw + sin(clock * 2.2) * 48.0;
+                snack();
                 if wait <= 0.0 { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
             }
             Mode.Wonder => {
@@ -381,6 +432,7 @@ script Grownup {
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
                     pace = 1.1;
+                    if dad { Say.emit(2.0, dad_shrugs(), 1.8); } else { Say.emit(1.0, mom_shrugs(), 1.8); }
                     if dad { mode = Mode.Return; go(12.75, SEAT_Z); }
                     else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
                 }
@@ -401,6 +453,12 @@ script Grownup {
         }
     }
 
+    // By the plate in the kitchen, when she thinks that nobody is looking.
+    fn snack() {
+        if dad || cookie || !Night.live || nz[stops[(stop + stops.length - 1.0) % stops.length]] > 1.5 { return; }
+        if clock > 1.0 { cookie = true; Say.emit(1.0, one_of(["Just one.", "One cookie.", "Nobody saw that."]), 1.7); if away(x, z, Night.x, Night.z) < 7.0 { Audio.play("audio/munch.wav", 0.5); } }
+    }
+
     // In, and out. While he snores, a great deal goes unheard.
     fn doze(dt: number) {
         let me = Person.on(body);
@@ -417,11 +475,19 @@ script Grownup {
             if Night.live { near = clamp(1.05 - away(x, z, Night.x, Night.z) * 0.08, 0.16, 0.85); }
             Audio.play("audio/snore.wav", near);
         }
+        // Between two snores he has a word with himself.
+        dream -= dt;
+        if dream <= 0.0 && Night.live && was && !Night.snoring && Night.wake < 0.4 {
+            dream = Random.range(9.0, 17.0);
+            Say.emit(2.0, dad_dreams(), 2.5);
+            Audio.play("audio/dad-mumble.wav", clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6));
+        }
         show(0.0);
     }
 
     fn got() {
         mode = Mode.Got;
+        wait = 1.1;
         go(Night.x, Night.z);
         show(1.0);
         World.set_active(cone, false);

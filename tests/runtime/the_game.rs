@@ -212,13 +212,29 @@ fn after_being_caught_the_next_night_starts_afresh() {
     night.set("Night.got", 2.0);
     night.put_child(night.get("Mom.goal_x"), night.get("Mom.goal_z") + 0.1);
     assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")));
-    night.play(4.0);
+    night.play(6.0);
     press(&mut night, Key::Enter);
     night.play(0.2);
     assert!(night.is("Night.live"), "no new night");
     assert_eq!(night.get("Night.got"), 0.0);
     let [x, z] = night.child();
     assert!(x < 5.0 && z < 4.5, "{x} {z}");
+}
+
+#[test]
+fn whoever_is_caught_is_carried_back_and_stood_over() {
+    let mut night = night();
+    night.put_child(night.get("Mom.goal_x"), night.get("Mom.goal_z") + 0.1);
+    assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")));
+    assert!(until(&mut night, 4.0, |n| n.is("Night.carried")), "she left them there");
+    let from = night.child();
+    night.play(1.5);
+    let to = night.child();
+    assert!((from[0] - to[0]).hypot(from[1] - to[1]) > 1.0, "{from:?} to {to:?}");
+    night.play(3.0);
+    // Beside Amund's bed.
+    let mom = [night.get("Mom.x"), night.get("Mom.z")];
+    assert!(!night.is("Night.carried") && (mom[0] - 2.5).abs() < 1.2 && mom[1] < 2.6, "{mom:?}");
 }
 
 #[test]
