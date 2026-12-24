@@ -1,0 +1,169 @@
+// Grandma, who is visiting. She hears nothing at all and sees everything, except
+// while she nods over her knitting. She only wants a kiss, and says so.
+
+enum Nap { Knit, Nod, Sleep, Stir, Call, Glow }
+
+// Where her eyes are, which way they look and where she is in looking about;
+// whether they are open, and for how much longer it stays that way.
+state Nan {
+    var on: bool = false;
+    var x: number = 12.2;
+    var z: number = 7.5;
+    var yaw: number = 90.0;
+    var clock: number = 0.0;
+    var awake: bool = false;
+    var left: number = 0.0;
+    var sure: number = 0.0;
+    var sees: bool = false;
+}
+
+shared const NAN: number = 3.0;
+const FAR: number = 5.6;
+const WIDE: number = 29.0;
+// How long she knits, and how long she sleeps.
+const KNITS: number = 5.2;
+const NAPS: number = 4.4;
+
+// Which way she looks after so long.
+shared fn nan_looks(clock: number) -> number { return 90.0 + sin(clock * 1.05) * 40.0; }
+
+script Grandma {
+    var mode = Nap.Knit;
+    var watched: number = 0.0;
+    var needle: number = 0.0;
+    var mutter: number = 3.0;
+    var called: bool = false;
+    var reach: number = 0.0;
+    var body: Entity;
+    var cone: Entity;
+
+    fn start() { body = World.find("nan"); cone = World.find("nan-sight"); }
+
+    on NightFalls() {
+        Nan.on = night_nan(Night.n);
+        World.set_active(body, Nan.on);
+        World.set_active(cone, false);
+        Nan.awake = Nan.on;
+        Nan.sure = 0.0; Nan.sees = false; Nan.clock = 0.0; Nan.yaw = 90.0;
+        if !Nan.on { return; }
+        mode = Nap.Knit;
+        Nan.left = KNITS;
+        watched = 0.0; needle = 0.0; mutter = 3.0; reach = 0.0;
+        let me = Person.on(body);
+        me.x = 12.2; me.y = 0.0; me.z = 7.85; me.yaw = 90.0; me.look = 0.0;
+        me.pose = Pose.Knit; me.face = Face.Awake; me.speed = 0.0; me.snap = true;
+    }
+
+    fn far() -> number { return away(Nan.x, Nan.z, Night.x, Night.z); }
+    fn near() -> number { return clamp(1.1 - far() * 0.12, 0.0, 1.0); }
+
+    fn update(dt: number) {
+        if !Nan.on || Night.paused { return; }
+        let me = Person.on(body);
+        let was = Nan.clock;
+        if Night.opening {
+            Nan.clock += dt;
+            me.look = sin(Nan.clock * 1.4) * 34.0;
+            if was < 0.8 && Nan.clock >= 0.8 { Say.emit(NAN, "WHAT did you say,\ndear?", 2.4); }
+            return;
+        }
+        Nan.left -= dt;
+        match mode {
+            Nap.Knit => { knit(dt); }
+            Nap.Nod => { if Nan.left <= 0.0 { mode = Nap.Sleep; Nan.left = NAPS; Nan.awake = false; me.pose = Pose.Nod; me.face = Face.Asleep; me.look = 0.0; snore(); } }
+            Nap.Sleep => { if Nan.left <= 0.0 { mode = Nap.Stir; Nan.left = 0.7; me.pose = Pose.Knit; me.face = Face.Blink; if Night.live { Audio.play("audio/nan-wakes.wav", near() * 0.6); } } }
+            Nap.Stir => { if Nan.left <= 0.0 { mode = Nap.Knit; Nan.left = KNITS; Nan.awake = true; Nan.sure = 0.0; me.face = Face.Awake; } }
+            Nap.Call => { call(); }
+            Nap.Glow => { if Nan.left <= 0.0 { mode = Nap.Knit; Nan.left = KNITS; Nan.awake = true; Nan.sure = 0.0; me.pose = Pose.Knit; me.face = Face.Awake; } }
+        }
+        paint(dt);
+    }
+
+    fn snore() { if Night.live { Say.emit(NAN, "zzz...", NAPS - 0.3); Audio.play("audio/nan-snore.wav", near() * 0.7); } }
+
+    // Knitting, and looking up from it.
+    fn knit(dt: number) {
+        let me = Person.on(body);
+        if Nan.sure <= 0.0 { Nan.clock += dt; me.face = Face.Awake; }
+        me.look = nan_looks(Nan.clock) - 90.0;
+        needle -= dt;
+        if needle <= 0.0 { needle = 0.42; if Night.live { Audio.play("audio/needles.wav", near() * 0.35); } }
+        mutter -= dt;
+        if mutter <= 0.0 && Night.live && Nan.sure <= 0.0 {
+            mutter = Random.range(9.0, 14.0);
+            Say.emit(NAN, nan_mutters(), 1.9);
+        }
+        notice(dt);
+        if mode == Nap.Knit && Nan.left <= 0.0 && Nan.sure <= 0.0 { mode = Nap.Nod; Nan.left = 0.6; me.face = Face.Blink; }
+    }
+
+    // As for everybody else: near and moving is quick, far and still is slow.
+    fn notice(dt: number) {
+        Nan.yaw = Person.on(body).facing + Person.on(body).looking;
+        watched -= dt;
+        Nan.sees = watched > 0.0;
+        if !Night.live { Nan.sure = 0.0; return; }
+        let d = far();
+        var rate = 0.0;
+        if d < FAR && abs(swing(Nan.yaw, heading(Night.x - Nan.x, Night.z - Nan.z))) < WIDE && in_view(Nan.x, Nan.z, Night.x, Night.z) && (!Night.hidden || watched > 0.0) {
+            // Anybody on Dustin's back is Dustin, as far as she can tell.
+            if Night.riding { if mutter < 8.0 { mutter = 12.0; Say.emit(NAN, one_of(["What a busy\nlittle thing.", "Good doggy.", "Is that the\ntoaster?"]), 1.9); } }
+            else {
+                rate = 0.6 + 1.6 * (1.0 - d / FAR);
+                if Night.still > 0.25 { rate *= 0.6; }
+                if Night.speed > RUNS { rate *= 1.3; }
+            }
+        }
+        if rate <= 0.0 { Nan.sure = max(0.0, Nan.sure - dt * 0.5); return; }
+        if Nan.sure < 0.25 && Nan.sure + rate * dt >= 0.25 { Night.noticed = true; Say.emit(NAN, one_of(["Oh?", "Who is that?", "Yoo-hoo?"]), 0.9); }
+        watched = 0.4;
+        Nan.sure += rate * dt;
+        Person.on(body).face = Face.Wary;
+        if Nan.sure >= 1.0 {
+            mode = Nap.Call;
+            Nan.left = 2.4;
+            Nan.awake = false;
+            Nan.sees = false;
+            called = false;
+            let me = Person.on(body);
+            me.pose = Pose.Kiss; me.face = Face.Happy;
+            Audio.play("audio/nan-oh.wav", 0.8);
+            // It takes her a moment to find the right one.
+            Say.emit(NAN, nan_names(Night.kid), 1.1);
+        }
+    }
+
+    // Everybody hears this, wherever they are.
+    fn call() {
+        let me = Person.on(body);
+        me.look = clamp(swing(90.0, heading(Night.x - Nan.x, Night.z - Nan.z)), -75.0, 75.0);
+        if !called && Nan.left < 1.35 {
+            called = true;
+            Say.emit(NAN, one_of(["Come give Grandma\na KISS!", "KISSES!\nCome here!", "Look how you've\nGROWN!"]), 1.9);
+            Audio.play("audio/nan-kiss.wav", 0.8);
+            Noise.emit(Nan.x, Nan.z, 8.5, 5.0);
+        }
+        if Nan.left <= 0.0 {
+            mode = Nap.Glow;
+            Nan.left = 5.5;
+            me.pose = Pose.Knit;
+            if Night.live { Say.emit(0.0, one_of(["Not NOW, Grandma!", "Shhh, Grandma!", "Later, Grandma!"]), 1.3); }
+        }
+    }
+
+    // What she sees, on the floor, opening and closing with her eyes.
+    fn paint(dt: number) {
+        var want = 0.0;
+        if mode == Nap.Knit && Night.live { want = FAR; }
+        reach += (want - reach) * (1.0 - exp(-dt * 10.0));
+        let on = reach > 0.3;
+        if World.is_active(cone) != on { World.set_active(cone, on); }
+        if !on { return; }
+        cone.transform.position = Vec3(Nan.x, 0.055, Nan.z);
+        cone.transform.scale = decal_size(reach);
+        cone.sprite.shader_params.x = (Person.on(body).facing + Person.on(body).looking) * PI / 180.0;
+        cone.sprite.shader_params.y = reach;
+        cone.sprite.shader_params.z = WIDE * PI / 180.0;
+        cone.sprite.shader_params.w = Nan.sure * clamp(far(), 0.8, reach);
+    }
+}

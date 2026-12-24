@@ -167,6 +167,34 @@ def visitors():
     save("hop", np.sin(2 * np.pi * np.cumsum(320 + 900 * t / 0.2) / RATE) * np.sin(np.pi * t / 0.2) ** 1.5, 0.45)
 
 
+def grandma():
+    # Two needles, clicking; what she says when she sees a child, and what she
+    # gives it; and how she sleeps, and wakes.
+    out = np.zeros(int(0.2 * RATE))
+    for at, f in ((0, 2900), (0.1, 3350)):
+        k = secs(0.05)
+        place(out, at, (np.sin(2 * np.pi * f * k) + 0.6 * np.sin(2 * np.pi * f * 1.73 * k)) * fall(k, 120) * rise(k, 0.0008))
+    save("needles", out, 0.4)
+    t = secs(0.75)
+    save("nan-oh", voice(t, 330 + 260 * np.sin(np.pi * np.minimum(1, t / 0.5)) ** 2 + 9 * np.sin(2 * np.pi * 6.5 * t), 1700, (420, 900)) * np.sin(np.pi * np.minimum(1, t / 0.75)) ** 0.5, 0.6)
+    out = np.zeros(int(0.8 * RATE))
+    k = secs(0.34)
+    place(out, 0, voice(k, 290 + 120 * k / 0.34, 1200, (330, 1000)) * (k / 0.34) ** 1.5)
+    k = secs(0.05)
+    place(out, 0.35, 1.6 * high(hiss(k), 1800) * fall(k, 70) * rise(k, 0.001))
+    k = secs(0.36)
+    place(out, 0.39, voice(k, 420 - 170 * k / 0.36, 1900, (760, 1300)) * np.sin(np.pi * np.minimum(1, k / 0.36)) ** 0.6)
+    save("nan-kiss", out, 0.75)
+    out = np.zeros(int(2.4 * RATE))
+    k = secs(1.0)
+    place(out, 0, 0.5 * low(hiss(k), 900) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 27 * k))) * np.sin(np.pi * k) ** 1.2)
+    k = secs(1.1)
+    place(out, 1.15, 0.3 * np.sin(2 * np.pi * np.cumsum(1250 + 420 * np.sin(np.pi * k / 1.1) ** 2 + 12 * np.sin(2 * np.pi * 9 * k)) / RATE) * np.sin(np.pi * k / 1.1) ** 1.3)
+    save("nan-snore", out, 0.5)
+    t = secs(0.42)
+    save("nan-wakes", low(hiss(t), 1100) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (38 + 60 * t) * t))) * np.sin(np.pi * t / 0.42) ** 0.7, 0.5)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors()
+    effects(), night(), sneak(), visitors(), grandma()

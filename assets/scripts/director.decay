@@ -296,13 +296,15 @@ script Director {
             World.set_active(e("dad-up"), dad == 3.0);
         }
         World.set_active(e("hidden"), Night.hidden && Night.live);
-        let sure = max(Mom.sure, Dad.sure);
+        let sure = max(max(Mom.sure, Dad.sure), Nan.sure);
         let seen = Night.live && sure > 0.12;
         Ui.set_class(e("tip-box"), "hot", seen);
         if seen {
             var name = "MOM";
             if Dad.sure > Mom.sure { name = "DAD"; }
-            if Night.hidden && (Mom.sees || Dad.sees) { say(name + " SAW YOU GO IN THERE!", 0.5); }
+            if Nan.sure == sure { name = "GRANDMA"; }
+            if Nan.sure >= 1.0 { say("GRANDMA FOUND YOU. RUN!", 0.5); }
+            else if Night.hidden && (Mom.sees || Dad.sees) { say(name + " SAW YOU GO IN THERE!", 0.5); }
             else { say(name + " SEES SOMETHING. HIDE!", 0.5); }
             return;
         }

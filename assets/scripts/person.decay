@@ -129,16 +129,17 @@ script Person {
         let breath = sin(clock * 2.4);
         var lift = now[0];
         var body = now[2] + breath * 1.4;
-        if pose == Pose.Doze || pose == Pose.Bed { body += breath * 2.0; }
+        if pose == Pose.Doze || pose == Pose.Bed || pose == Pose.Nod { body += breath * 2.0; }
         var twist = now[3];
         var knee_r = now[14];
         var knee_l = now[17];
-        let moving = settling > 0.0 || gait > 0.01 || pose == Pose.Wave || pose == Pose.Cheer || pose == Pose.Peek || pose == Pose.Point || pose == Pose.Carried || pose == Pose.Cross;
+        let moving = settling > 0.0 || gait > 0.01 || pose == Pose.Wave || pose == Pose.Cheer || pose == Pose.Peek || pose == Pose.Point || pose == Pose.Carried || pose == Pose.Cross || pose == Pose.Knit || pose == Pose.Kiss;
         if moving || !limber {
             limber = !moving;
             var arm_r = now[6];
             var arm_l = now[9];
             var hand_r = now[8];
+            var hand_l = now[11];
             var thigh_r = now[12];
             var thigh_l = now[15];
             if gait > 0.01 {
@@ -166,6 +167,9 @@ script Person {
             if pose == Pose.Wave { hand_r += sin(clock * 9.0) * 24.0; }
             else if pose == Pose.Cheer { let hop = max(0.0, sin(clock * 9.0)); lift += hop * 22.0; knee_r += hop * 26.0; knee_l += hop * 26.0; }
             else if pose == Pose.Peek { arm_r += sin(clock * 26.0) * 12.0; arm_l += sin(clock * 26.0) * 12.0; }
+            // Needles, and feet that do not reach the floor.
+            else if pose == Pose.Knit { let s = sin(clock * 15.0); hand_r += s * 8.0; hand_l -= s * 8.0; let f = sin(clock * 2.1) * 13.0; knee_r += f; knee_l -= f; }
+            else if pose == Pose.Kiss { let s = sin(clock * 11.0) * 12.0; arm_r += s; arm_l += s; knee_r -= s * 2.0; knee_l += s * 2.0; }
             // Kicking, and a foot that taps.
             else if pose == Pose.Carried { let s = sin(clock * 15.0); thigh_r += s * 34.0; thigh_l -= s * 34.0; knee_r += 30.0 - s * 26.0; knee_l += 30.0 + s * 26.0; arm_r += s * 18.0; arm_l -= s * 18.0; }
             else if pose == Pose.Cross { let tap = max(0.0, sin(clock * 11.0)); thigh_r += tap * 7.0; }
@@ -173,7 +177,7 @@ script Person {
             limbs[0].transform.rotation = swung(-now[7], arm_r);
             limbs[1].transform.rotation = tipped(hand_r);
             limbs[2].transform.rotation = swung(now[10], arm_l);
-            limbs[3].transform.rotation = tipped(now[11]);
+            limbs[3].transform.rotation = tipped(hand_l);
             limbs[4].transform.rotation = swung(-now[13], thigh_r);
             limbs[5].transform.rotation = tipped(-knee_r);
             limbs[6].transform.rotation = swung(now[16], thigh_l);

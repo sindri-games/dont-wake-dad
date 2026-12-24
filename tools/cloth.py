@@ -96,6 +96,19 @@ def bears():
     return c
 
 
+def roses():
+    """What every grandmother's nightgown is made of."""
+    c = Cloth("#a58ce0", 0.19, fine=320)
+    for x, y, turn in ((0.047, 0.05, 0), (0.142, 0.145, 40)):
+        for s in (-1, 1):
+            c.shape("#5fae7c", ellipse(0.03, 0.013, 10), x + s * 0.027, y + 0.014, 1.0, s * 28)
+        for k in range(5):
+            a = math.radians(turn + 72 * k)
+            c.dot("#ffd9e6" if k % 2 else "#ffc1d6", x + math.cos(a) * 0.014, y + math.sin(a) * 0.014, 0.022)
+        c.dot("#ffe48a", x, y, 0.014)
+    return c.dot("#c9b8f2", 0.142, 0.05, 0.012).dot("#c9b8f2", 0.047, 0.145, 0.012)
+
+
 def snow(ground, flake="#ffffff", tile=0.42, size=0.17, fine=128):
     """Six-armed flakes, for quilts and for a kitchen cloth."""
     c = Cloth(ground, tile, fine=fine)

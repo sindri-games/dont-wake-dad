@@ -4093,6 +4093,613 @@
    "disabled": true
   },
   {
+   "id": "nan",
+   "name": "nan",
+   "transform_3d": {
+    "position": [
+     12.2,
+     0,
+     7.85
+    ],
+    "rotation": [
+     0.0,
+     -0.707107,
+     0.0,
+     0.707107
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.script": {
+     "script": "Person",
+     "source": "scripts/person.decay",
+     "properties": {
+      "who": "nan",
+      "hip": 0.72
+     }
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-hips",
+   "name": "nan-hips",
+   "parent": "nan",
+   "transform_3d": {
+    "position": [
+     0,
+     0.72,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {}
+  },
+  {
+   "id": "nan-body",
+   "name": "nan-body",
+   "parent": "nan-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0.14,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {}
+  },
+  {
+   "id": "nan-hips-shape",
+   "name": "nan-hips-shape",
+   "parent": "nan-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-hips.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-body-shape",
+   "name": "nan-body-shape",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-body.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-head",
+   "name": "nan-head",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-head-oh",
+   "name": "nan-head-oh",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head-oh.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-head-sleep",
+   "name": "nan-head-sleep",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head-sleep.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-head-wary",
+   "name": "nan-head-wary",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head-wary.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-head-happy",
+   "name": "nan-head-happy",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head-happy.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-head-blink",
+   "name": "nan-head-blink",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0,
+     0.66,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-head-blink.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-arm-l",
+   "name": "nan-arm-l",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.45,
+     -0.33
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-hand-l",
+   "name": "nan-hand-l",
+   "parent": "nan-arm-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.25,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-thigh-l",
+   "name": "nan-thigh-l",
+   "parent": "nan-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.08,
+     -0.165
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-foot-l",
+   "name": "nan-foot-l",
+   "parent": "nan-thigh-l",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-arm-r",
+   "name": "nan-arm-r",
+   "parent": "nan-body",
+   "transform_3d": {
+    "position": [
+     0.0,
+     0.45,
+     0.33
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-arm.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-hand-r",
+   "name": "nan-hand-r",
+   "parent": "nan-arm-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.25,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-hand.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-thigh-r",
+   "name": "nan-thigh-r",
+   "parent": "nan-hips",
+   "transform_3d": {
+    "position": [
+     0.0,
+     -0.08,
+     0.165
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-thigh.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-foot-r",
+   "name": "nan-foot-r",
+   "parent": "nan-thigh-r",
+   "transform_3d": {
+    "position": [
+     0,
+     -0.3,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-foot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-knitting",
+   "name": "nan-knitting",
+   "parent": "nan-hips",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/nan-knitting.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "nan-mind",
+   "name": "nan-mind",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.script": {
+     "script": "Grandma",
+     "source": "scripts/nan.decay"
+    }
+   }
+  },
+  {
    "id": "dog",
    "name": "dog",
    "transform_3d": {
@@ -4458,6 +5065,47 @@
   {
    "id": "dad-sight",
    "name": "dad-sight",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     -0.707107,
+     0.0,
+     0.0,
+     0.707107
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.sprite": {
+     "texture": "textures/white.png",
+     "shader": "shaders/sight.wgsl",
+     "shader_params": [
+      0,
+      4.8,
+      0.54,
+      0
+     ],
+     "size": [
+      1.0,
+      1.0
+     ],
+     "layer": 1,
+     "unlit": true
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "nan-sight",
+   "name": "nan-sight",
    "transform_3d": {
     "position": [
      0,
@@ -6764,6 +7412,187 @@
     "weave.style": {
      "classes": [
       "door-star-3-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-4",
+   "name": "door-4",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-4",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "21 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-4",
+   "name": "door-face-4",
+   "parent": "door-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-4",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-21.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-4",
+   "name": "door-word-4",
+   "parent": "door-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-4",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "21",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-4",
+   "name": "door-stars-4",
+   "parent": "door-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-4",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-4-0",
+   "name": "door-star-4-0",
+   "parent": "door-stars-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-4-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-4-1",
+   "name": "door-star-4-1",
+   "parent": "door-stars-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-4-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-4-2",
+   "name": "door-star-4-2",
+   "parent": "door-stars-4",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-4-2",
       "door-star"
      ]
     },

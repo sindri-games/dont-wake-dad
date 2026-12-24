@@ -1,6 +1,6 @@
 // Written by tools/scene.py from tools/poses.py; change them there.
 
-enum Pose { Stand, Sneak, Run, Hide, Under, Hang, Thin, Peek, Oops, Cheer, Wave, Ride, Yawn, Torch, Carry, Carried, Cross, Point, Doze, Stir, Bed }
+enum Pose { Stand, Sneak, Run, Hide, Under, Hang, Thin, Peek, Oops, Cheer, Wave, Ride, Yawn, Torch, Carry, Carried, Cross, Point, Doze, Stir, Knit, Nod, Kiss, Bed }
 
 // Joint by joint: lift, hips, body, twist, head, turn, ar, aro, are, al, alo, ale, tr, tro, kr, tl, tlo, kl, roll.
 shared fn pose_of(pose: Pose) -> List<number> {
@@ -25,6 +25,9 @@ shared fn pose_of(pose: Pose) -> List<number> {
         Pose.Point => [0.0, 6.0, 10.0, 12.0, 4.0, 0.0, 80.0, 2.0, 2.0, -28.0, 44.0, 88.0, -10.0, 5.0, 6.0, 22.0, 5.0, 18.0, 0.0],
         Pose.Doze => [-42.0, -8.0, -10.0, 0.0, 34.0, 10.0, 28.0, 18.0, 58.0, 30.0, 16.0, 62.0, 84.0, 9.0, 74.0, 80.0, 13.0, 70.0, 0.0],
         Pose.Stir => [-42.0, -4.0, 2.0, 0.0, -4.0, 24.0, 50.0, 20.0, 70.0, 30.0, 16.0, 62.0, 84.0, 9.0, 74.0, 80.0, 13.0, 70.0, 0.0],
+        Pose.Knit => [-10.0, -4.0, 4.0, 0.0, 14.0, 0.0, 44.0, -4.0, 66.0, 44.0, -4.0, 66.0, 86.0, 6.0, 80.0, 86.0, 6.0, 80.0, 0.0],
+        Pose.Nod => [-10.0, -10.0, -14.0, 0.0, -52.0, 0.0, 22.0, 8.0, 64.0, 22.0, 8.0, 64.0, 92.0, 10.0, 70.0, 92.0, 10.0, 70.0, 0.0],
+        Pose.Kiss => [-7.0, 2.0, 8.0, 0.0, -8.0, 0.0, 104.0, 46.0, 22.0, 104.0, 46.0, 22.0, 84.0, 9.0, 70.0, 84.0, 9.0, 70.0, 0.0],
         Pose.Bed => [-100.0, 0.0, 0.0, 0.0, 4.0, 14.0, 20.0, 24.0, 20.0, 20.0, 24.0, 20.0, 0.0, 7.0, 4.0, 0.0, 7.0, 4.0, 88.0],
     };
 }

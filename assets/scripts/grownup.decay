@@ -167,9 +167,11 @@ script Grownup {
         if mode == Mode.Doze {
             if at_x < 10.0 { d *= 1.4; }
             if Night.snoring { d *= 2.2; }
-        } else if !in_view(x, z, at_x, at_z) { d *= 1.4; }
-        // Nobody hears much over a vacuum cleaner either, except what it says.
-        if Dustin.on && kind != 6.0 && away(Dustin.x, Dustin.z, at_x, at_z) < HUM { d *= 2.2; }
+        } else if kind == 5.0 { d *= 0.5; }
+        else if !in_view(x, z, at_x, at_z) { d *= 1.4; }
+        // Nobody hears much over a vacuum cleaner either, except what it says,
+        // and Grandma.
+        if Dustin.on && kind < 5.0 && away(Dustin.x, Dustin.z, at_x, at_z) < HUM { d *= 2.2; }
         return d;
     }
 
@@ -179,10 +181,10 @@ script Grownup {
         if d > loud { return; }
         Heard.emit(at_x, at_z);
         // Dustin on his own is nobody's fault.
-        if kind == 4.0 || away(at_x, at_z, Night.x, Night.z) < 1.3 { Night.noticed = true; }
+        if kind == 4.0 || kind == 5.0 || away(at_x, at_z, Night.x, Night.z) < 1.3 { Night.noticed = true; }
         if mode == Mode.Doze {
             Night.wake = min(1.0, Night.wake + 0.08 + 0.3 * (1.0 - d / loud));
-            if Night.wake >= 1.0 { rise(at_x, at_z); } else { Audio.play("audio/stir.wav", 0.5); }
+            if Night.wake >= 1.0 { rise(at_x, at_z); Say.emit(DAD, dad_rises(kind == 5.0), 1.3); } else { Audio.play("audio/stir.wav", 0.5); }
             return;
         }
         if mode != Mode.Check && mode != Mode.Wonder { ask_aloud(false); }

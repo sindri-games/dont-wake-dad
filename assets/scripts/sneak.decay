@@ -60,7 +60,7 @@ state Thumb {
 }
 
 // Something was heard: where, how far it carries, and what it was (0 a step,
-// 1 a board, 2 a duck, 3 a present, 4 the dog, 6 Dustin).
+// 1 a board, 2 a duck, 3 a present, 4 the dog, 5 Grandma, 6 Dustin).
 event Noise(x: number, z: number, loud: number, kind: number);
 event Heard(x: number, z: number);
 event Peeked(which: number);

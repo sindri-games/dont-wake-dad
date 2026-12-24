@@ -60,6 +60,7 @@ script Talk {
         var heard = true;
         if i == MOM { x = Mom.x; z = Mom.z; y = 2.4; }
         else if i == DAD { x = Dad.x; z = Dad.z; y = 2.55; if !Dad.up { y = 2.2; heard = false; } }
+        else if i == NAN { x = 12.2; z = 7.85; y = 2.15; heard = Nan.awake || Nan.sure >= 1.0; }
         else if i == DUSTIN { x = Dustin.x; z = Dustin.z; y = 0.4; heard = false; if Night.riding { y = 1.5 + Night.kid * 0.13; } }
         let at = on_screen(x, y, z);
         let side = Viewport.aspect;

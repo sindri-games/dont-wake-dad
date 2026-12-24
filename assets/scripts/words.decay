@@ -24,11 +24,27 @@ shared fn mom_wonders(saw: bool) -> String {
 }
 shared fn dad_wonders() -> String { return one_of(["Mmh?", "Burglars?", "Santa?", "Hey!"]); }
 
+// That was one noise too many.
+shared fn dad_rises(nan: bool) -> String {
+    if nan { return one_of(["What, MOTHER?!", "Mother! It is\nTWO in the morning!"]); }
+    return one_of(["HUH?!", "I'm UP! I'm up.", "WHO'S THERE?"]);
+}
+
 // And it was nothing.
 shared fn mom_shrugs() -> String {
     return one_of(["Must be the dog.", "Old house.", "The wind. Sure.", "Just the pipes.", "I need sleep.", "Too much cocoa."]);
 }
 shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
+
+// Grandma, over her knitting, and going through the names until one of them fits.
+shared fn nan_mutters() -> String {
+    return one_of(["Knit one,\npurl two...", "What a quiet\nlittle house.", "Is this a sock?", "I am NOT asleep.", "Such a lovely lamp.", "Where are\nmy glasses?"]);
+}
+shared fn nan_names(kid: number) -> String {
+    if kid == 0.0 { return one_of(["Alma! No... AGNES!", "Aga... Ama... YOU!"]); }
+    if kid == 1.0 { return one_of(["Agnes! No... AMUND!", "Alm... Adam... YOU!"]); }
+    return one_of(["Amund! No... ALMA!", "Agn... Anna... YOU!"]);
+}
 
 shared fn child_oops(duck: bool) -> String {
     if duck { return one_of(["Sorry, duck!", "Not NOW, duck!", "Shhh, duck!"]); }

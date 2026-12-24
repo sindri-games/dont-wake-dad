@@ -149,7 +149,7 @@ script Effects {
 
     // A heart in the ears, and the edges of things going dark.
     fn nerves(dt: number) {
-        var want = max(Mom.near, Dad.near);
+        var want = max(max(Mom.near, Dad.near), Nan.sure * 0.8);
         if !Night.live { want = 0.0; }
         var rate = 1.6;
         if want > Nerves.danger { rate = 5.0; }
@@ -160,8 +160,8 @@ script Effects {
         beat -= dt;
         if beat <= 0.0 && d > 0.3 { beat = 1.05 - 0.6 * d; Audio.play("audio/heart.wav", clamp((d - 0.2) * 1.1, 0.0, 0.9)); }
         // While somebody is making them out, faster and faster.
-        let sure = max(Mom.sure, Dad.sure);
+        let sure = max(max(Mom.sure, Dad.sure), Nan.sure);
         tick -= dt;
-        if (Mom.sees || Dad.sees) && tick <= 0.0 { tick = 0.2 - 0.14 * min(1.0, sure); Audio.play("audio/tick.wav", 0.25 + 0.4 * min(1.0, sure)); }
+        if (Mom.sees || Dad.sees || Nan.sees) && tick <= 0.0 { tick = 0.2 - 0.14 * min(1.0, sure); Audio.play("audio/tick.wav", 0.25 + 0.4 * min(1.0, sure)); }
     }
 }

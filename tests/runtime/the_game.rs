@@ -235,11 +235,11 @@ fn whoever_is_caught_is_carried_back_and_stood_over() {
 #[test]
 fn whoever_walks_never_stops_for_long_and_comes_round_again() {
     for (n, tonight) in house().nights.iter().enumerate() {
-        for (who, round) in [("Mom", &tonight.mom), ("Dad", &tonight.dad)] {
+        for (who, round) in house::WALKERS.iter().zip(&tonight.rounds) {
             if round.stops.is_empty() {
                 continue;
             }
-            let mut night = Night::begin(n, 1);
+            let mut night = Night::begin(n, 1).slowly();
             let (mut last, mut still, mut longest) = ([0.0; 2], 0.0_f32, 0.0_f32);
             let mut stops = [false; 64];
             while night.time < 75.0 {
@@ -247,7 +247,7 @@ fn whoever_walks_never_stops_for_long_and_comes_round_again() {
                 night.put_child(2.5, 2.7);
                 night.step();
                 let at = [night.get(&format!("{who}.x")), night.get(&format!("{who}.z"))];
-                still = if at == last { still + house::STEP } else { 0.0 };
+                still = if at == last { still + night.dt } else { 0.0 };
                 longest = longest.max(still);
                 last = at;
                 stops[night.get(&format!("{who}.stop")) as usize] = true;
@@ -311,12 +311,64 @@ fn dustin_complains_about_whoever_is_in_his_way() {
     assert!(night.get("Night.wake") > 0.0, "he said nothing");
 }
 
+/// The 21st, with a child in front of the sofa, or wherever.
+fn before_grandma(x: f32, z: f32, awake: bool) -> Night {
+    let mut night = Night::begin(4, 1);
+    night.put_child(x, z);
+    // Nobody is in the living room until she looks straight ahead, or not at all.
+    let there = |n: &Night| n.is("Nan.awake") == awake && n.get("Nan.left") > 2.5 && (!awake || (n.get("Nan.yaw") - 80.0).abs() < 12.0);
+    while !there(&night) {
+        night.put_child(2.5, 2.7);
+        night.step();
+    }
+    night.put_child(x, z);
+    night
+}
+
+#[test]
+fn grandma_calls_out_to_whoever_she_sees_and_everybody_hears_it() {
+    let mut night = before_grandma(13.1, 5.7, true);
+    assert!(until(&mut night, 3.0, |n| n.get("Nan.sure") >= 1.0), "she sees nobody");
+    assert_eq!(night.get("Night.wake"), 0.0);
+    night.put_child(14.4, 8.9);
+    assert!(until(&mut night, 3.0, |n| n.get("Night.wake") > 0.0), "Dad heard nothing");
+    assert!(until(&mut night, 1.0, |n| n.get("Mom.mode") >= 4.0), "Mom heard nothing");
+    assert!(night.is("Night.live") && night.is("Night.noticed"));
+}
+
+#[test]
+fn grandma_hears_nothing_and_sleeps_in_between() {
+    // Up and down behind her back, as loud as can be.
+    let mut night = before_grandma(11.0, 9.6, true);
+    for turn in 0..6 {
+        night.push(if turn % 2 == 0 { 1.0 } else { -1.0 }, 0.0);
+        night.play(0.6);
+        assert_eq!(night.get("Nan.sure"), 0.0);
+    }
+    // Right in front of her, while she sleeps.
+    let mut night = before_grandma(12.6, 6.0, false);
+    night.play(2.0);
+    assert_eq!(night.get("Nan.sure"), 0.0);
+}
+
+#[test]
+fn whoever_rides_dustin_is_dustin_as_far_as_grandma_can_tell() {
+    let mut night = before_grandma(12.9, 6.0, true);
+    night.set("Night.riding", 1.0);
+    night.set("Dustin.x", 12.9);
+    night.set("Dustin.z", 6.0);
+    night.push(0.0, -0.6);
+    night.play(1.0);
+    assert!(night.is("Night.riding"));
+    assert_eq!(night.get("Nan.sure"), 0.0);
+}
+
 /// Somebody who knows the house gets home as any of the three.
 fn can_be_won(n: usize) {
     std::thread::scope(|scope| {
         for kid in 0..3 {
             scope.spawn(move || {
-                let home = |skill| (1..=3).any(|seed| Bot::new(n, skill, seed).play(&mut Night::begin(n, kid), 180.0) == Ending::Home);
+                let home = |skill| (1..=3).any(|seed| Bot::new(n, skill, seed).play(&mut Night::begin(n, kid).slowly(), 180.0) == Ending::Home);
                 assert!(home(GOOD) || home(EXPERT), "child {kid} never gets home");
             });
         }
@@ -327,4 +379,4 @@ macro_rules! nights_can_be_won {
     ($($name:ident: $n:expr),*) => { $(#[test] fn $name() { can_be_won($n) })* };
 }
 
-nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3);
+nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4);

@@ -73,6 +73,7 @@ JOINTS = {
     "amund": {"hip": 0.47, "body": 0.06, "neck": 0.435, "shoulder": (0.0, 0.375, 0.2), "elbow": -0.17, "leg": (0.0, -0.05, 0.105), "knee": -0.16},
     "alma": {"hip": 0.57, "body": 0.06, "neck": 0.47, "shoulder": (0.0, 0.41, 0.19), "elbow": -0.19, "leg": (0.0, -0.05, 0.1), "knee": -0.2},
     "mom": {"hip": 0.84, "body": 0.16, "neck": 0.76, "shoulder": (0.0, 0.53, 0.37), "elbow": -0.29, "leg": (0.0, -0.08, 0.17), "knee": -0.34},
+    "nan": {"hip": 0.72, "body": 0.14, "neck": 0.66, "shoulder": (0.0, 0.45, 0.33), "elbow": -0.25, "leg": (0.0, -0.08, 0.165), "knee": -0.3},
     "dad": {"hip": 0.93, "body": 0.1, "neck": 0.8, "shoulder": (0.0, 0.6, 0.4), "elbow": -0.3, "leg": (0.0, -0.08, 0.15), "knee": -0.36},
 }
 
@@ -82,10 +83,10 @@ JOINTS = {
 LENSES = (2.4, 4.8, 8.0, 13.0)
 
 
-def person(who, at):
+def person(who, at, off=False):
     j, p, e = JOINTS[who], pose("Stand"), []
     add = lambda *a, **k: e.append(entity(*a, **k))
-    add(who, script("Person", "person", who=who, hip=j["hip"]), at, (0, -90, 0))
+    add(who, script("Person", "person", who=who, hip=j["hip"]), at, (0, -90, 0), off=off)
     # Joints first and what they carry beside it, so that a body under a quilt
     # need not be drawn while its head is.
     add(f"{who}-hips", {}, (0, j["hip"], 0), parent=who)
@@ -146,6 +147,9 @@ def scene():
         e.append(entity(f"{who}-flashlight", model("flashlight"), (0.42, 1.12, 0.32), (0, 0, -14), parent=who, off=who == "dad"))
         for sign in ("ask", "alarm"):
             e.append(entity(f"{who}-{sign}", model(sign), (x, 2.1, z), (-48, 0, 0), 0.26, off=True))
+    e += person("nan", (12.2, 0, 7.85), off=True)
+    e.append(entity("nan-knitting", model("nan-knitting"), parent="nan-hips"))
+    e.append(entity("nan-mind", script("Grandma", "nan")))
     e.append(entity("dog", script("Dog", "dog"), (8.85, 0.17, 5.05)))
     e.append(entity("dog-body", model("dog-body"), parent="dog"))
     e.append(entity("dog-head", model("dog-head"), (0.3, 0.12, 0), parent="dog"))
@@ -154,7 +158,7 @@ def scene():
         e.append(entity(f"dog-leg-{i}", model("dog-leg"), (x, -0.1, z), parent="dog", off=True))
     e.append(entity("robot", script("Robot", "robot")))
     e += [entity("dustin", model("dustin"), off=True), entity("dustin-hat", model("dustin-hat"), parent="dustin", off=True)]
-    for who in ("mom", "dad"):
+    for who in ("mom", "dad", "nan"):
         e.append(decal(f"{who}-sight", "sight", 1.0, [0, 4.8, 0.54, 0], layer=1))
     for i in range(8):
         e.append(decal(f"ring-{i}", "ring", 1.0, [0, 1, 0, 0], layer=2))

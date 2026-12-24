@@ -21,7 +21,7 @@ struct Played {
 
 /// One night told second by second, up to its end.
 fn tell(name: &str, skill: house::Skill, n: usize, kid: u8, seed: u64) {
-    let mut night = Night::begin(n, kid);
+    let mut night = Night::begin(n, kid).slowly();
     let mut bot = Bot::new(n, skill, seed);
     let mut lines = vec![];
     let mut next = 0.0;
@@ -35,9 +35,9 @@ fn tell(name: &str, skill: house::Skill, n: usize, kid: u8, seed: u64) {
             next += 0.5;
             let (g, [x, z]) = (|n: &str| night.get(n), night.child());
             lines.push(format!(
-                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  dustin {:4.1},{:4.1}  has {} at {} part {:.1} opened {}",
+                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  nan {} {:.2}  noticed {}  dustin {:4.1},{:4.1}  has {} at {} part {:.1} opened {}",
                 night.time, bot.steer[0], bot.steer[1], bot.goal as i64, g("Night.hidden"), g("Mom.x"), g("Mom.z"), g("Mom.yaw"), g("Mom.mode"), g("Mom.to_x"), g("Mom.to_z"),
-                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Dustin.x"), g("Dustin.z"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
+                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Nan.awake"), g("Nan.sure"), g("Night.noticed"), g("Dustin.x"), g("Dustin.z"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
             ));
         }
         night.step();
@@ -85,7 +85,7 @@ fn main() {
         for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
             scope.spawn(|| {
                 while let Some((name, skill, n, kid, seed)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).copied() {
-                    let mut night = Night::begin(n, kid);
+                    let mut night = Night::begin(n, kid).slowly();
                     let ending = Bot::new(n, skill, seed).play(&mut night, 180.0);
                     done.lock().expect("no panic").push(Played {
                         name, n, kid, seed, ending, got: night.get("Night.got"), phews: night.get("Night.phews"), noticed: night.is("Night.noticed"), time: night.time, at: night.child(),

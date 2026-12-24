@@ -62,13 +62,19 @@ NIGHTS = [
           3, {0: (12.15, 1.0, 0, "MORE ducks?!"), 1: (14.3, 1.1, 0, "A dinosaur! Rawr. Quietly."), 3: (12.95, 2.95, 0, "For the dog. It already knows."),
               4: (5.8, 10.4, 0, "A puzzle with 999 pieces."), 5: (4.35, 10.3, 0, "Mom hid the big one HERE!"), 2: (14.0, 8.0, 0, "Another sweater from Grandma.")},
           ducks=[(4.45, 5.75), (7.4, 4.75), (9.4, 5.0), (13.5, 4.1), (11.0, 2.0), (9.3, 9.9)],
-          rounds={"mom": ([3, 2, 16, 17, 18, 19, 20, 23, 22, 13, 12, 11, 4, 5, 8, 5, 9, 10, 9, 5, 4, 1, 26], 0)}, dog="eager"),
+          rounds={"mom": ([3, 2, 16, 17, 18, 19, 20, 23, 22, 13, 12, 11, 4, 5, 9, 10, 9, 5, 4, 1, 26], 0)}, dog="eager"),
     Night(20, "DAD BOUGHT HIMSELF A ROBOT", "It is for the house, he says.", (8.9, 7.1),
           "Dustin hums. Beside him nobody hears your feet.", (8.9, 7.2, 2.4, "Walk onto Dustin to ride him. Let go to step off."),
           4, {0: (12.15, 1.0, 0, "A spare robot. In case of robots."), 1: (14.3, 1.1, 0, "The receipt. It cost HOW much?!"), 2: (14.35, 2.75, 0, "A tiny hat. For Dustin?"),
               4: (2.0, 8.5, 0, "Mom's perfume. Achoo! Oops."), 5: (9.3, 10.4, 0, "Glitter. This will be everywhere."), 3: (13.9, 9.9, 0, "Walkie-talkies! Over and out.")},
           ducks=[(8.6, 4.9), (11.0, 6.2), (7.5, 7.1), (9.4, 2.1)],
           rounds={"mom": ([22, 23, 20, 19, 18, 17, 16, 2, 3, 26, 1, 4, 5, 9, 10, 9, 5, 4, 11, 12, 13], 2)}, robot=True),
+    Night(21, "GRANDMA IS VISITING", "She hears nothing. She sees everything.", (12.2, 6.6),
+          "Grandma has the sofa. Do not let her see you, she'll want a KISS.", (12.2, 7.0, 4.6, "She nods off now and then. That is your moment."),
+          4, {0: (12.25, 6.15, 0, "For Grandma: a hearing aid. Oh dear."), 1: (12.95, 2.95, 0, "A sweater. With THREE sleeves."), 2: (14.0, 6.6, 0, "Another sweater. For the DOG."),
+              3: (14.3, 1.1, 0, "Candy from 1987. Crunchy!"), 4: (5.8, 10.4, 0, "A photo of Dad. With HAIR!"), 5: (2.0, 8.5, 0, "An envelope: 'For the bank.' Boo.")},
+          ducks=[(10.9, 5.6), (7.4, 4.75), (4.4, 8.6), (13.4, 4.6)],
+          rounds={"mom": ([3, 2, 26, 1, 4, 5, 9, 10, 9, 5, 4, 11, 12, 13, 25, 14, 25, 13, 12, 11, 4, 1, 26], 12)}, robot=True, nan=True),
 ]
 
 

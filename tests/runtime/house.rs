@@ -23,9 +23,12 @@ pub struct Tonight {
     /// One for every slot; those off the map are not there.
     pub treats: Vec<[f32; 2]>,
     pub ducks: Vec<[f32; 2]>,
-    pub mom: Round,
-    pub dad: Round,
+    /// Everybody who may walk about, by the names of their states.
+    pub rounds: [Round; WALKERS.len()],
 }
+
+/// Whoever can catch a child, as the scripts call them.
+pub const WALKERS: [&str; 2] = ["Mom", "Dad"];
 
 impl Tonight {
     pub fn many(&self) -> usize {
@@ -84,8 +87,7 @@ impl House {
                     need: n["need"].as_f64().expect("a number") as usize,
                     treats: rows(&n["treats"]),
                     ducks: rows(&n["ducks"]),
-                    mom: round("mom"),
-                    dad: round("dad"),
+                    rounds: WALKERS.map(|who| round(&who.to_lowercase())),
                 }
             }).collect(),
             routes: v["routes"].as_array().expect("rows").iter().map(|r| list(r).iter().map(|n| *n as usize).collect()).collect(),
@@ -153,6 +155,8 @@ pub enum Ending {
 
 pub struct Night {
     pub run: ProjectRun,
+    /// How long a step is.
+    pub dt: f32,
     pub time: f32,
     /// Which of the nights, from 0.
     pub n: usize,
@@ -163,7 +167,7 @@ impl Night {
     pub fn open(size: [f32; 2]) -> Self {
         let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let run = ProjectRun::open(&project, size).expect("the game opens");
-        let mut night = Self { run, time: 0.0, n: 0 };
+        let mut night = Self { run, dt: STEP, time: 0.0, n: 0 };
         night.run.connect(0);
         night.play(0.2);
         night
@@ -187,6 +191,13 @@ impl Night {
         night.play(0.5);
         night.press(Key::Enter);
         night.begun()
+    }
+
+    /// The same on a phone that only manages half as many frames, which is also
+    /// how a whole night is played in half the time.
+    pub fn slowly(mut self) -> Self {
+        self.dt = STEP * 2.0;
+        self
     }
 
     pub fn tonight(&self) -> &'static Tonight {
@@ -220,18 +231,18 @@ impl Night {
         let size = (run.size[0], run.size[1]);
         let report = run
             .session
-            .step(&mut run.world, &run.input, size, STEP)
+            .step(&mut run.world, &run.input, size, self.dt)
             .expect("the step runs");
         run.input
-            .begin_frame(std::time::Duration::from_secs_f32(STEP));
+            .begin_frame(std::time::Duration::from_secs_f32(self.dt));
         let notes = report.notes();
         assert!(notes.is_empty(), "a step went wrong: {notes:?}");
-        self.time += STEP;
+        self.time += self.dt;
         report
     }
 
     pub fn play(&mut self, seconds: f32) {
-        for _ in 0..(seconds / STEP).round() as u32 {
+        for _ in 0..(seconds / self.dt).round() as u32 {
             self.step();
         }
     }
@@ -328,10 +339,34 @@ struct Grownup {
     stop: usize,
 }
 
+/// Grandma, on her sofa: whether she is up to it, for how much longer, and
+/// where she is in looking about.
+#[derive(Clone, Copy, Default)]
+struct Nan {
+    on: bool,
+    awake: bool,
+    left: f32,
+    clock: f32,
+}
+
 #[derive(Clone, Copy, Default)]
 struct Seen {
-    mom: Grownup,
-    dad: Grownup,
+    who: [Grownup; WALKERS.len()],
+    nan: Nan,
+}
+
+/// What somebody can see for one slice of the time ahead.
+#[derive(Clone, Copy)]
+struct Look {
+    from: usize,
+    at: [f32; 2],
+    yaw: f32,
+    /// How much further round they may be looking, for all one knows.
+    spread: f32,
+    far: f32,
+    wide: f32,
+    /// How bad it is to be seen by them.
+    worth: f32,
 }
 
 /// The floor in squares, and which squares see which.
@@ -492,12 +527,12 @@ impl Bot {
             mode: night.get(&format!("{who}.mode")) as u8,
             stop: night.get(&format!("{who}.stop")) as usize,
         };
-        self.past.push(Seen { mom: read("Mom"), dad: read("Dad") });
+        let nan = Nan { on: night.is("Nan.on"), awake: night.is("Nan.awake"), left: night.get("Nan.left"), clock: night.get("Nan.clock") };
+        self.past.push(Seen { who: WALKERS.map(read), nan });
     }
 
-    /// Where somebody will be and look, slice by slice, as far as can be told:
-    /// square, place, yaw, and how much further round they may be looking.
-    fn guess(&self, who: Grownup, round_of: &Round, slice: f32) -> Vec<(usize, [f32; 2], f32, f32)> {
+    /// Where somebody will be and look, slice by slice, as far as can be told.
+    fn guess(&self, who: Grownup, round_of: &Round, slice: f32) -> Vec<Look> {
         let h = house();
         let (mut at, mut yaw, mut to, mut goal) = (who.at, who.yaw, who.to, who.goal);
         let mut stop = who.stop;
@@ -514,7 +549,7 @@ impl Bot {
         let node = |p: [f32; 2]| (0..h.nodes.len()).min_by(|a, b| apart(h.nodes[*a], p).total_cmp(&apart(h.nodes[*b], p))).expect("a node");
         let mut out = vec![];
         for _ in 0..SLICES {
-            out.push((floor().square(at), at, yaw, spread));
+            out.push(Look { from: floor().square(at), at, yaw, spread, far: 4.8, wide: 31.0, worth: 1.0 });
             let mut left = slice;
             // Never more than a few turns in one slice.
             for _ in 0..6 {
@@ -569,7 +604,7 @@ impl Bot {
     }
 
     fn act(&mut self, night: &mut Night) {
-        self.think -= STEP;
+        self.think -= night.dt;
         if self.think <= 0.0 {
             self.think = 0.15;
             self.steer = self.decide(night);
@@ -611,7 +646,7 @@ impl Bot {
     fn decide(&mut self, night: &Night) -> [f32; 2] {
         let (tonight, f) = (&house().nights[self.n], floor());
         let me = night.child();
-        let back = ((self.skill.delay / STEP) as usize).min(self.past.len() - 1);
+        let back = ((self.skill.delay / night.dt) as usize).min(self.past.len() - 1);
         let seen = self.past[self.past.len() - 1 - back];
         let got = night.get("Night.got") as usize;
         let here = f.nearest(me);
@@ -646,15 +681,16 @@ impl Bot {
         let there = self.far[here] <= 0.01;
 
         // A noise now is a noise he hears, or not.
-        if treat && there && shaking as usize == self.goal && self.skill.minds_snore && !seen.dad.up {
+        if treat && there && shaking as usize == self.goal && self.skill.minds_snore && !seen.who[1].up {
             let d = apart(tonight.treats[self.goal], [11.85, 4.9]) * if tonight.treats[self.goal][0] < 10.0 { 1.4 } else { 1.0 };
             let quiet = night.is("Night.snoring");
             let wake = night.get("Night.wake");
-            if d < 2.5 && !quiet && wake > 0.15 && night.get("Night.part") < 0.99 {
+            // Whoever is after every star leaves nothing to be heard.
+            if d < 2.5 && !quiet && (wake > 0.15 || self.skill.greed > 2) && night.get("Night.part") < 0.99 {
                 // Shuffle on the spot, so that nothing rattles.
                 if !self.danger_soon(seen, here) {
                     let a = night.time * 9.0;
-                    return [a.cos() * 0.2, a.sin() * 0.2];
+                    return [a.cos() * 0.4, a.sin() * 0.4];
                 }
             }
         }
@@ -666,31 +702,61 @@ impl Bot {
     }
 
     /// Where everybody who is up will be, slice by slice.
-    fn ways(&self, seen: Seen, slice: f32) -> Vec<Vec<(usize, [f32; 2], f32, f32)>> {
+    fn ways(&self, seen: Seen, slice: f32) -> Vec<Vec<Look>> {
         let tonight = &house().nights[self.n];
-        let up = [(seen.mom, &tonight.mom), (seen.dad, &tonight.dad)];
-        up.into_iter().filter(|(g, _)| g.up).map(|(g, round)| self.guess(g, round, slice)).collect()
+        let up = seen.who.iter().zip(&tonight.rounds).filter(|(g, _)| g.up);
+        let mut out: Vec<_> = up.map(|(g, round)| self.guess(*g, round, slice)).collect();
+        if seen.nan.on {
+            out.push(self.guess_nan(seen.nan, slice));
+        }
+        out
     }
 
-    /// How bad it is to be on a square for a slice, somebody being where they are.
-    fn seen_from(&self, (from, at, yaw, spread): (usize, [f32; 2], f32, f32), i: usize) -> f32 {
+    /// Grandma knits for 5.2 s, looking about, and nods for 5.7. Whoever has
+    /// not learned that goes by what she does now.
+    fn guess_nan(&self, nan: Nan, slice: f32) -> Vec<Look> {
+        let at = [12.2, 7.5];
+        let from = floor().square([12.2, 7.4]);
+        let (mut awake, mut left, mut clock) = (nan.awake, nan.left, nan.clock);
+        (0..SLICES)
+            .map(|_| {
+                let yaw = 90.0 + (clock * 1.05).sin() * 40.0;
+                let look = Look { from, at, yaw, spread: 0.0, far: if awake { 5.6 } else { 0.0 }, wide: 29.0, worth: 1.0 };
+                left -= slice;
+                if awake {
+                    clock += slice;
+                }
+                if left <= 0.0 && self.skill.knows_round {
+                    awake = !awake;
+                    left += if awake { 5.2 } else { 5.7 };
+                }
+                look
+            })
+            .collect()
+    }
+
+    /// How bad it is to be on a square for a slice, somebody looking like that.
+    fn seen_from(&self, look: Look, i: usize) -> f32 {
         let f = floor();
         let p = f.at(i);
-        let d = apart(at, p);
-        let lit = house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
-        let (reach, wide) = if lit { (8.0, 55.0) } else { (4.8, 31.0) };
-        if d > reach + self.skill.wary || !f.in_view(from, i) {
-            return if d < 0.9 { 30.0 } else { 0.0 };
+        let d = apart(look.at, p);
+        if look.far <= 0.0 {
+            return 0.0;
+        }
+        let lit = look.far < 5.0 && house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
+        let (reach, wide) = if lit { (8.0, 55.0) } else { (look.far, look.wide) };
+        if d > reach + self.skill.wary || !f.in_view(look.from, i) {
+            return if d < 0.9 { 30.0 * look.worth } else { 0.0 };
         }
         if d < 1.0 {
-            return 40.0;
+            return 40.0 * look.worth;
         }
-        let off = swing(yaw, heading(at, p)).abs();
-        let slack = wide + spread + (self.skill.wary / d).atan().to_degrees();
+        let off = swing(look.yaw, heading(look.at, p)).abs();
+        let slack = wide + look.spread + (self.skill.wary / d).atan().to_degrees();
         if off > slack {
-            return if d < 1.6 { 3.0 } else { 0.0 };
+            return if d < 1.6 { 3.0 * look.worth } else { 0.0 };
         }
-        8.0 + 22.0 * (1.0 - d / (reach + 1.0)).max(0.0)
+        (8.0 + 22.0 * (1.0 - d / (reach + 1.0)).max(0.0)) * look.worth
     }
 
     /// The best few seconds from here: closer to the goal, out of sight.
@@ -699,7 +765,7 @@ impl Bot {
         let n = f.free.len();
         let nerve = (1.0 - (self.waited - 6.0).max(0.0) * 0.04).clamp(0.25, 1.0);
         // Somebody after them, and near: this is what running is for.
-        let hunted = [seen.mom, seen.dad].iter().any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0) || night.get("Mom.sure").max(night.get("Dad.sure")) > 0.3;
+        let hunted = seen.who.iter().any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0) || ["Mom.sure", "Dad.sure", "Nan.sure"].iter().any(|n| night.get(n) > 0.3);
         let slice = if hunted { DASH } else { SLICE };
         let ways = self.ways(seen, slice);
         let noisy = &f.noisy[self.n];
@@ -709,8 +775,8 @@ impl Bot {
         let hears = |i: usize, loud: f32| {
             let p = f.at(i);
             let far = |g: &Grownup| apart(g.at, p) * if f.in_view(f.square(g.at), i) { 1.0 } else { 1.4 };
-            let snore = if seen.dad.up { 1.0 } else { 1.5 };
-            seen.mom.up && far(&seen.mom) < loud || far(&seen.dad) * snore < loud
+            // He hears asleep as well, if less.
+            seen.who.iter().enumerate().any(|(who, g)| if who == 1 && !g.up { far(g) * 1.5 < loud } else { g.up && far(g) < loud })
         };
         let mut reach = vec![here];
         for t in 0..SLICES {

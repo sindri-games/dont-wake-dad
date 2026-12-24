@@ -35,6 +35,10 @@ POSES = {
     "Point": dict(hips=6, body=10, twist=12, head=4, ar=80, aro=2, are=2, al=-28, alo=44, ale=88, tr=-10, tl=22, tro=5, tlo=5, kr=6, kl=18),
     "Doze": dict(lift=-42, hips=-8, body=-10, head=34, turn=10, ar=28, aro=18, are=58, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
     "Stir": dict(lift=-42, hips=-4, body=2, head=-4, turn=24, ar=50, aro=20, are=70, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
+    # Grandma, with her knitting, over it, and at the sight of a grandchild.
+    "Knit": dict(lift=-10, hips=-4, body=4, head=14, ar=44, aro=-4, are=66, al=44, alo=-4, ale=66, tr=86, tl=86, tro=6, tlo=6, kr=80, kl=80),
+    "Nod": dict(lift=-10, hips=-10, body=-14, head=-52, ar=22, aro=8, are=64, al=22, alo=8, ale=64, tr=92, tl=92, tro=10, tlo=10, kr=70, kl=70),
+    "Kiss": dict(lift=-7, hips=2, body=8, head=-8, ar=104, aro=46, are=22, al=104, alo=46, ale=22, tr=84, tl=84, tro=9, tlo=9, kr=70, kl=70),
     "Bed": dict(lift=-100, ar=20, aro=24, are=20, al=20, alo=24, ale=20, tro=7, tlo=7, kr=4, kl=4, head=4, turn=14, roll=88),
 }
 

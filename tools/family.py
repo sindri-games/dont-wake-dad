@@ -1,5 +1,6 @@
 """The family, limb by limb, in their Christmas pyjamas: the five of Family
-Fighter, cut coarser, because here a whole house is drawn around them.
+Fighter, cut coarser, because here a whole house is drawn around them, and
+Grandma.
 
 Every limb hangs from the joint at its origin. A head comes in every mood:
 at ease, caught, asleep, wary, happy and mid-blink.
@@ -22,6 +23,9 @@ PAINT = {
     "ember": Paint("#c25f22", 0.9), "navy": Paint("#1c2749", 0.9), "wool": Paint("#fff6ea", 0.95), "coral": Paint("#ff7259", 0.9), "gold": Paint("#ffc63d", 0.35),
     "line": Paint("#fff3e6", 0.9), "tartan-d": Paint("#8d1a22", 0.9), "slipper": Paint("#3b3440", 0.9), "slipper-m": Paint("#fff0e0", 0.95), "slipper-d": Paint("#e8c9b0", 0.95),
     "santa": Paint("#d3232c", 0.85), "fluff": Paint("#fffaf4", 1.0),
+    "skin-n": Paint("#f6c6ab", 0.6), "silver": Paint("#c9cddd", 0.7), "silver-l": Paint("#eceef6", 0.65), "pearl": Paint("#fff4ec", 0.25),
+    "shawl": Paint("#2f9f8c", 0.95), "shawl-l": Paint("#8fe3cd", 0.95), "needle": Paint("#e8dcc8", 0.35),
+    "roses": Paint("#a58ce0", 0.9, cloth=cloth.roses(), fine=320),
     "hearts": Paint("#f0508a", 0.85, cloth=cloth.hearts(), fine=384), "spooks": Paint("#e8803a", 0.85, cloth=cloth.spooks(), fine=384),
     "bears": Paint("#2b3a6b", 0.85, cloth=cloth.bears(), fine=384), "tartan": Paint("#cf2a2b", 0.9, cloth=cloth.tartan()),
 }
@@ -244,6 +248,55 @@ def mom(mood):
     return h
 
 
+def nan(mood):
+    """Round glasses, which make her eyes very large, and a bun that the spare
+    needles live in."""
+    h = Toy()
+    h.ball("skin-n", (0.01, 0.265, 0), (0.55, 0.53, 0.57), n=7, warp=lambda p: (p[0] * (1 + max(0, -p[1]) * 0.2), p[1], p[2] * (1 + max(0, -p[1] + 0.02) * 0.5)),
+           hide=lambda p: p[0] < -0.08 and p[1] > 0.02)
+    for s in (-1, 1):
+        h.ball("skin-n", (-0.02, 0.25, s * 0.288), (0.09, 0.14, 0.07), n=2)
+        h.ball("pearl", (-0.012, 0.166, s * 0.312), 0.052, n=2)
+        h.ball("rosy", (0.238, 0.165, s * 0.16), (0.055, 0.08, 0.115), n=3)
+        loop(h, "hoop", (0.306, 0.282, s * 0.104), 0.086, 0.0085, "x", 14)
+        h.tube("hoop", [(0.3, 0.3, s * 0.188), (0.17, 0.305, s * 0.272), (0.0, 0.29, s * 0.298)], 0.0085, n=4)
+    h.tube("hoop", [(0.31, 0.3, -0.022), (0.32, 0.308, 0), (0.31, 0.3, 0.022)], 0.0085, n=4)
+    brows(h, "silver", mood, [(0.262, 0.41, 0.055), (0.252, 0.42, 0.1), (0.23, 0.402, 0.152)], [0.012, 0.015, 0.007])
+    eyes(h, mood, 0.266, 0.28, 0.102, 0.096)
+    h.ball("skin-n", (0.3, 0.212, 0), (0.09, 0.07, 0.085), n=3)
+    if mood == "-happy":
+        laugh(h, 0.262, 0.137, 0.185, True)
+    elif mood == "-sleep":
+        # Fast asleep, and letting everybody know.
+        h.ball("mouth", (0.256, 0.112, 0), (0.05, 0.085, 0.1), n=4), h.soft("white", (0.268, 0.146, 0), (0.03, 0.018, 0.06), 0.008)
+    elif mood == "-oh":
+        mouth(h, mood, 0.262, 0.13, 0.15, 0.08)
+    else:
+        h.tube("lip", [(0.256, 0.153, -0.07), (0.28, 0.13, -0.028), (0.28, 0.13, 0.028), (0.256, 0.153, 0.07)], [0.008, 0.012, 0.012, 0.008], n=5)
+    cap(h, "silver", (-0.045, 0.332, 0), (0.585, 0.545, 0.62), lambda y: -0.02 + max(0, y - 0.03) * 0.8, 0.75)
+    for k in range(15):
+        a = (k / 14 - 0.5) * 3.0
+        start = (-0.03 + math.cos(a) * 0.245, 0.485 - abs(a) ** 2 * 0.075, math.sin(a) * 0.27)
+        end, path = (-0.12 + math.cos(a) * 0.06, 0.61, math.sin(a) * 0.08), []
+        for j in range(5):
+            q = [start[i] + (end[i] - start[i]) * j / 4 for i in range(3)]
+            v = (q[0] + 0.03, q[1] - 0.3, q[2])
+            r = math.sqrt((v[0] / 0.292) ** 2 + (v[1] / 0.31) ** 2 + (v[2] / 0.312) ** 2)
+            path.append((v[0] / r - 0.03, v[1] / r + 0.3, v[2] / r))
+        h.lock(("silver", "silver-l")[k % 2], path, [0.014, 0.036, 0.042, 0.036, 0.026], (-0.03, 0.3, 0), 0.8)
+    c = (-0.13, 0.65, 0)
+    h.ball("silver", c, (0.29, 0.22, 0.3), n=4)
+    for k in range(6):
+        a, path = math.tau * k / 6, []
+        for j in range(5):
+            b, r = a + j / 4 * 1.9, 0.15 - 0.075 * j / 4
+            path.append((c[0] + math.cos(b) * r, c[1] - 0.06 + j / 4 * 0.155, c[2] + math.sin(b) * r))
+        h.tube(("silver-l", "silver")[k % 2], path, 0.034, n=5)
+    for s, end in ((-1, "coral"), (1, "gold")):
+        h.limb("needle", (-0.17, 0.6, s * 0.21), (-0.08, 0.72, -s * 0.21), 0.012, n=5), h.ball(end, (-0.075, 0.727, -s * 0.225), 0.05, n=2)
+    return h
+
+
 def dad(mood):
     h = Toy()
     h.soft("skin-d", (0.015, 0.27, 0), (0.54, 0.56, 0.54), (0.25, 0.26, 0.25), n=6, hide=lambda p: p[1] > 0.2)
@@ -353,6 +406,7 @@ class Figure:
 
 
 MOM = Figure(((-0.26, 0.392), (-0.1, 0.376), (0.02, 0.362), (0.14, 0.35), (0.27, 0.345), (0.4, 0.343), (0.52, 0.318), (0.61, 0.262), (0.68, 0.18), (0.73, 0.12)), 0.88, 1.04, "skin-m")
+NAN = Figure(((-0.22, 0.405), (-0.1, 0.4), (0.02, 0.39), (0.14, 0.375), (0.27, 0.36), (0.38, 0.335), (0.47, 0.29), (0.55, 0.21), (0.6, 0.14), (0.63, 0.11)), 0.9, 1.0, "skin-n")
 DAD = Figure(((-0.24, 0.352), (-0.1, 0.335), (0.1, 0.325), (0.3, 0.336), (0.45, 0.348), (0.57, 0.332), (0.67, 0.262), (0.74, 0.18), (0.79, 0.12)), 0.84, 1.08, "skin-d")
 
 
@@ -401,9 +455,59 @@ def pyjamas(who):
     return {"hips": hips, "body": body, "arm": arm, "hand": hand, "thigh": thigh, "foot": foot}
 
 
+def nightgown():
+    """Grandma's: roses, a shawl, and in each hand a needle."""
+    on, top, low = NAN.on, NAN.top, NAN.low
+    hips, body, arm, hand, thigh, foot, knitting = (Toy() for _ in range(7))
+    hips.soft("roses", (0, -0.04, 0), (0.54, 0.3, 0.66), 0.14)
+    body.surface("roses", [[on(math.tau * k / 20, top + (low - top) * j / 9) for k in range(21)] for j in range(10)])
+    body.tube("line", [on(math.tau * (k % 20) / 20, low + 0.005) for k in range(21)], 0.013, n=4)
+    body.limb("skin-n", (0.0, top - 0.07, 0), (0.01, top + 0.09, 0), 0.11, n=12)
+    body.tube("line", [on(math.tau * (k % 16) / 16, top - 0.03, 0.02) for k in range(17)], 0.026, n=5)
+    # The shawl lies round her shoulders and hangs in a point behind.
+    rows = []
+    for j, (y, out) in enumerate(((0.6, 0.015), (0.55, 0.05), (0.47, 0.105), (0.38, 0.135), (0.28, 0.14), (0.19, 0.135))):
+        row = []
+        for k in range(19):
+            t = 0.42 + (math.tau - 0.84) * k / 18
+            drop = (j / 5) ** 1.5 * (0.17 * max(0, -math.cos(t)) ** 3 - 0.06 * max(0, math.cos(t)))
+            row.append(on(t, y - drop, out))
+        rows.append(row)
+    body.surface("shawl", rows)
+    for j, thick in ((2, 0.011), (4, 0.011), (5, 0.02)):
+        body.tube("shawl-l", rows[j], thick, n=4)
+    for k in range(1, 18, 1):
+        body.ball("shawl-l", (rows[5][k][0], rows[5][k][1] - 0.025, rows[5][k][2]), 0.036, n=1)
+    body.ball("gold", on(0, 0.42, 0.03), (0.04, 0.075, 0.075), n=2), body.ball("coral", on(0, 0.42, 0.05), 0.04, n=2)
+    arm.limb("roses", (0, 0, 0), (0, -0.25, 0), 0.118, 0.105)
+    hand.limb("roses", (0, 0, 0), (0, -0.17, 0), 0.105, 0.096), hand.limb("line", (0, -0.185, 0), (0, -0.195, 0), 0.103)
+    hand.ball("skin-n", (0, -0.3, 0), (0.155, 0.175, 0.145)), hand.limb("skin-n", (0.045, -0.28, 0.0), (0.09, -0.31, 0.0), 0.036, 0.03)
+    hand.limb("needle", (-0.1, -0.27, 0), (0.27, -0.375, 0), 0.0125, n=5), hand.ball("coral", (-0.11, -0.268, 0), 0.05, n=2)
+    thigh.limb("roses", (0, 0, 0), (0, -0.3, 0), 0.17, 0.142)
+    foot.limb("wool", (0, 0, 0), (0, -0.2, 0), 0.115, 0.095)
+    for y in (-0.06, -0.12):
+        foot.limb("coral", (0, y, 0), (0, y - 0.012, 0), 0.114 + y * 0.06)
+    foot.soft("shawl", (0.06, -0.322, 0), (0.36, 0.045, 0.21), (0.12, 0.022, 0.1), n=2), foot.ball("shawl-l", (0.055, -0.275, 0), (0.34, 0.17, 0.205)), foot.ball("fluff", (0.13, -0.205, 0), (0.12, 0.09, 0.14), n=3)
+    # Whatever it is going to be, it is long.
+    path = [(0.25, 0.23), (0.32, 0.17), (0.4, 0.125), (0.475, 0.06), (0.515, -0.05), (0.525, -0.17), (0.53, -0.29), (0.535, -0.41), (0.55, -0.52), (0.6, -0.61), (0.7, -0.635), (0.8, -0.635)]
+    for i, (a, b) in enumerate(zip(path, path[1:])):
+        w = 0.15 + 0.012 * math.sin(i * 2.1)
+        knitting.surface(("coral", "line", "shawl", "line")[i % 4], [[(x, y, w), (x + 0.012, y + 0.012, 0), (x, y, -w)] for x, y in (a, b)])
+        knitting.surface(("coral", "line", "shawl", "line")[i % 4], [[(x, y, -w), (x, y, w)] for x, y in (a, b)])
+    knitting.ball("coral", (0.72, -0.56, 0.42), 0.19, n=3)
+    for k in range(3):
+        a = k * 1.05
+        knitting.tube("rosy", [(0.72 + math.cos(t) * 0.098 * math.cos(a), -0.56 + math.sin(t) * 0.098, 0.42 + math.cos(t) * 0.098 * math.sin(a)) for t in (math.tau * (j % 10) / 10 for j in range(11))], 0.007, n=3)
+    knitting.tube("coral", [(0.8, -0.63, 0.1), (0.86, -0.64, 0.25), (0.8, -0.63, 0.38)], 0.008, n=3)
+    return {"hips": hips, "body": body, "arm": arm, "hand": hand, "thigh": thigh, "foot": foot, "knitting": knitting}
+
+
+HEADS = {"agnes": agnes, "amund": amund, "alma": alma, "mom": mom, "dad": dad, "nan": nan}
+
+
 def models():
     out = {}
-    for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD)}).items():
+    for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD), "nan": nightgown()}).items():
         out |= {f"{who}-{name}": part for name, part in parts.items()}
-        out |= {f"{who}-head{mood}": {"agnes": agnes, "amund": amund, "alma": alma, "mom": mom, "dad": dad}[who](mood) for mood in MOODS}
+        out |= {f"{who}-head{mood}": HEADS[who](mood) for mood in MOODS}
     return out
