@@ -195,6 +195,20 @@ def grandma():
     save("nan-wakes", low(hiss(t), 1100) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (38 + 60 * t) * t))) * np.sin(np.pi * t / 0.42) ** 0.7, 0.5)
 
 
+def rabbits():
+    # A baby monitor: Mom, through a great deal of static; and off, and on.
+    t = secs(0.95)
+    crackle = np.where(np.abs(hiss(t)) > 0.93, hiss(t), 0) * 1.6 + 0.35 * hiss(t)
+    out = np.zeros(int(0.95 * RATE))
+    for at, n, f, v in ((0.2, 0.18, 250, (620, 1500)), (0.4, 0.14, 215, (420, 1100)), (0.57, 0.3, 290, (700, 1700))):
+        k = secs(n)
+        place(out, at, voice(k, f * (1 + 0.12 * np.sin(np.pi * k / n)), 2600, v) * np.sin(np.pi * k / n) ** 0.5)
+    gate = np.clip(np.minimum(t * 60, (0.95 - t) * 30), 0, 1)
+    save("krrk", np.tanh(1.8 * (high(low(out, 2300), 500) + 0.5 * high(low(crackle, 4200), 900))) * gate, 0.6)
+    save("radio-off", chime((79, 67), 0.1, 0.3, 12), 0.5)
+    save("radio-on", chime((67, 79), 0.1, 0.3, 12), 0.5)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors(), grandma()
+    effects(), night(), sneak(), visitors(), grandma(), rabbits()

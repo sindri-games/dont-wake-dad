@@ -46,6 +46,15 @@ shared fn nan_names(kid: number) -> String {
     return one_of(["Amund! No... ALMA!", "Agn... Anna... YOU!"]);
 }
 
+// Mom, by way of a rabbit; what she makes of finding nobody there, and of a
+// rabbit that has been switched off.
+shared fn rabbit_says() -> String {
+    return one_of(["KRRK! I can\nHEAR you.", "KRRK! Was that\na giggle?", "KRRK! Who is up?", "KRRK! Back\nto BED.", "KRRK! Don't make me\ncome over there."]);
+}
+shared fn mom_blames() -> String { return one_of(["Stupid rabbit.", "It hears GHOSTS.", "It WAS half price.", "Hello? ...Bunny?"]); }
+shared fn mom_batteries() -> String { return one_of(["Batteries? ALREADY?", "Who turned YOU off?", "Wake up, bunny."]); }
+shared fn child_hushes() -> String { return one_of(["Nighty night, bunny.", "Shhh, bunny.", "You heard NOTHING."]); }
+
 shared fn child_oops(duck: bool) -> String {
     if duck { return one_of(["Sorry, duck!", "Not NOW, duck!", "Shhh, duck!"]); }
     return one_of(["Oops.", "Shhh, floor!", "Eek!"]);
@@ -54,19 +63,21 @@ shared fn child_phew() -> String { return one_of(["Phew!", "Too close!", "I'm a 
 
 // Where they were when it was over: in one of the hiding places, by something,
 // with the dog, or with a present in their hands.
-enum Where { Nowhere, Table, Coats, Curtain, Beds, Tree, Fridge, Dog, Hands, Parents, Robot }
+enum Where { Nowhere, Table, Coats, Curtain, Bed, Beds, Tree, Fridge, Dog, Hands, Parents, Robot, Rabbit }
 
 shared fn mom_caught(place: Where) -> String {
     return match place {
         Where.Table => one_of(["\"I can see your slippers.\"", "\"Out. From. Under. There.\""]),
         Where.Coats => one_of(["\"That coat has feet.\"", "\"Since when do coats giggle?\""]),
         Where.Curtain => one_of(["\"Curtains don't wear slippers.\"", "\"What a short curtain.\""]),
+        Where.Bed => one_of(["\"Under MY bed? Really?\"", "\"There ARE monsters under the bed.\""]),
         Where.Beds => one_of(["\"So close. SO close.\"", "\"Nice try. In you go.\""]),
         Where.Tree => one_of(["\"Step away from the tree.\"", "\"Santa can see you, you know.\""]),
         Where.Fridge => one_of(["\"The fridge is closed.\"", "\"Cheese? At this hour?\""]),
         Where.Dog => one_of(["\"And YOU were in on it?\"", "\"Good boy. Not you.\""]),
         Where.Hands => one_of(["\"Put. It. Down.\"", "\"And whose name is on that one?\""]),
         Where.Parents => one_of(["\"Looking for something?\"", "\"This is MY room.\""]),
+        Where.Rabbit => one_of(["\"The rabbit told me EVERYTHING.\"", "\"And you said it was a waste of money.\""]),
         Where.Robot => one_of(["\"Get. Off. Dustin.\"", "\"He has a job to do!\"", "\"That is not a taxi.\""]),
         _ => one_of(["\"Bed. Now.\"", "\"Do you know what time it is?\"", "\"I KNEW it.\"", "\"And where are WE going?\"", "\"One. Two...\""])
     };

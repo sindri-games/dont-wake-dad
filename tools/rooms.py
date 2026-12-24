@@ -48,6 +48,7 @@ PAINT = {
     "dog-l": Paint("#f4e2c6", 0.95), "zed": Paint("#d9e4ff", 1, "#b9ccff", 1.3), "ask": Paint("#ffe26a", 1, "#ffd23c", 1.8),
     "alarm": Paint("#ff4d5e", 1, "#ff3448", 2.2), "torch": Paint("#fff6d8", 1, "#fff0c0", 4.0),
     "dustin": Paint("#9fe8ff", 0.5, "#55d0ff", 2.2),
+    "rabbit": Paint("#fff1e6", 0.55), "rabbit-l": Paint("#ffc2d2", 0.7), "ear-on": Paint("#7dffb4", 0.5, "#38f58c", 2.0), "ear-hot": Paint("#ff6a6a", 0.5, "#ff2c3c", 3.0), "ear-off": Paint("#8d86a8", 0.7),
     "cookie": Paint("#d59a55"), "chip": Paint("#5a3220"), "duck": Paint("#ffd23c", 0.4), "beak": Paint("#ff8a3c", 0.5),
 }
 
@@ -383,10 +384,39 @@ def flashlight():
     return m
 
 
+def rabbit(how):
+    """A baby monitor shaped like one, looking at whoever plays: what it is up
+    to can be told from its ears."""
+    m = Toy()
+    m.soft("rabbit", (0, 0.19, 0), (0.36, 0.36, 0.28), (0.15, 0.14, 0.13), n=5), m.ball("rabbit", (0, 0.45, 0.01), (0.35, 0.3, 0.3), n=5)
+    # A speaker for a tummy.
+    m.ball("rabbit-l", (0, 0.2, 0.1), (0.23, 0.22, 0.12), n=4)
+    for y in (0.15, 0.2, 0.25):
+        m.box("black", (0, y, 0.162), (0.12 if y == 0.2 else 0.09, 0.018, 0.01))
+    for s in (-1, 1):
+        m.ball("rabbit", (s * 0.1, 0.035, 0.12), (0.13, 0.07, 0.18), n=2)
+        m.ball("rabbit-l", (s * 0.115, 0.415, 0.125), (0.06, 0.04, 0.04), n=2)
+        if how == "off":
+            m.box("black", (s * 0.07, 0.465, 0.152), (0.065, 0.014, 0.01), (0, s * 14, s * -10))
+        else:
+            m.ball("black", (s * 0.07, 0.465, 0.135), (0.05, 0.065, 0.04) if how == "on" else (0.075, 0.09, 0.05), n=3)
+            m.ball("white", (s * 0.07 + 0.012, 0.485, 0.158), 0.018, n=1)
+        # Up and leaning back, so that what is in them shows from above.
+        lean = {"on": s * -13, "heard": s * -30, "off": s * -118}[how]
+        ear = Toy()
+        ear.soft("rabbit", (0, 0.21, 0), (0.115, 0.42, 0.06), (0.055, 0.12, 0.03), n=4)
+        ear.soft({"on": "ear-on", "heard": "ear-hot", "off": "ear-off"}[how], (0, 0.215, 0.022), (0.065, 0.31, 0.03), (0.032, 0.08, 0.015), n=3)
+        m.put(ear, (s * (0.085 if how != "off" else 0.12), 0.55, -0.02), (-24, 0, lean))
+    m.ball("nose", (0, 0.425, 0.162), (0.045, 0.032, 0.03), n=2)
+    if how == "heard":
+        m.ball("black", (0, 0.375, 0.148), (0.05, 0.05, 0.02), n=2)
+    return m
+
+
 def models():
     """Each with how it is shaded."""
     out = {f"room-{name}": (m, shade) for name, m in build().items()}
-    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), **dustin(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
+    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), **{f"rabbit-{how}": rabbit(how) for how in ("on", "heard", "off")}, **dustin(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
     for i, (a, b, size) in enumerate((("red", "gold", (0.42, 0.34, 0.36)), ("blue", "white", (0.36, 0.44, 0.36)), ("green", "red", (0.5, 0.26, 0.38)),
                                       ("plum", "sun", (0.38, 0.38, 0.38)), ("sun", "red", (0.36, 0.3, 0.44)), ("coral", "mint", (0.4, 0.5, 0.36)))):
         things[f"present-{i}"] = parcel(a, b, size)

@@ -23,6 +23,7 @@ pub struct Tonight {
     /// One for every slot; those off the map are not there.
     pub treats: Vec<[f32; 2]>,
     pub ducks: Vec<[f32; 2]>,
+    pub monitors: Vec<[f32; 2]>,
     /// Everybody who may walk about, by the names of their states.
     pub rounds: [Round; WALKERS.len()],
 }
@@ -87,6 +88,7 @@ impl House {
                     need: n["need"].as_f64().expect("a number") as usize,
                     treats: rows(&n["treats"]),
                     ducks: rows(&n["ducks"]),
+                    monitors: rows(&n["monitors"]),
                     rounds: WALKERS.map(|who| round(&who.to_lowercase())),
                 }
             }).collect(),
@@ -325,6 +327,13 @@ const CELL: f32 = 0.3;
 const SLICE: f32 = 0.25;
 const DASH: f32 = 0.125;
 const SLICES: usize = 30;
+/// Of two ways that take as long, the one that gets somewhere first.
+const SOONER: f32 = 0.002;
+/// How far a baby monitor hears; and what a bot is after, besides the presents
+/// by their numbers: bed, or to switch one of those off.
+const LISTENS: f32 = 1.9;
+const BED: usize = 1000;
+const RABBITS: usize = 2000;
 
 #[derive(Clone, Copy, Default)]
 struct Grownup {
@@ -353,6 +362,8 @@ struct Nan {
 struct Seen {
     who: [Grownup; WALKERS.len()],
     nan: Nan,
+    /// The baby monitors that are listening, one bit each.
+    rabbits: u8,
 }
 
 /// What somebody can see for one slice of the time ahead.
@@ -377,6 +388,8 @@ struct Floor {
     cover: Vec<bool>,
     /// Where it squeaks or creaks, for every night.
     noisy: Vec<Vec<f32>>,
+    /// Which baby monitors would hear it, one bit each.
+    heard: Vec<Vec<u8>>,
     sees: Vec<u64>,
     ways: Vec<Vec<u32>>,
 }
@@ -413,7 +426,7 @@ impl Floor {
         let h = house();
         let (across, down) = ((h.wide / CELL) as usize, (h.deep / CELL) as usize + 1);
         let n = across * down;
-        let mut floor = Self { across, down, free: vec![false; n], cover: vec![false; n], noisy: vec![vec![0.0; n]; h.nights.len()], sees: vec![0; n * n / 64 + 1], ways: vec![vec![]; n] };
+        let mut floor = Self { across, down, free: vec![false; n], cover: vec![false; n], noisy: vec![vec![0.0; n]; h.nights.len()], heard: vec![vec![0; n]; h.nights.len()], sees: vec![0; n * n / 64 + 1], ways: vec![vec![]; n] };
         for i in 0..n {
             let p = floor.at(i);
             floor.free[i] = !h.is_solid(p, 0.2);
@@ -424,6 +437,13 @@ impl Floor {
                 }
                 if night.ducks.iter().any(|t| apart(p, *t) < 0.4) {
                     noisy[i] = 2.0;
+                }
+            }
+            for (heard, night) in floor.heard.iter_mut().zip(&h.nights) {
+                for (k, m) in night.monitors.iter().enumerate() {
+                    if apart(p, *m) < LISTENS + 0.2 && h.in_view(*m, p) {
+                        heard[i] |= 1 << k;
+                    }
                 }
             }
         }
@@ -468,7 +488,7 @@ pub struct Bot {
     /// Where the stick is held.
     pub steer: [f32; 2],
     think: f32,
-    /// Which present it is after, or 1000 for bed.
+    /// Which present it is after, or `BED`, or one of the `RABBITS`.
     pub goal: usize,
     /// How far every square is from the goal, in slices of tiptoe.
     far: Vec<f32>,
@@ -528,7 +548,8 @@ impl Bot {
             stop: night.get(&format!("{who}.stop")) as usize,
         };
         let nan = Nan { on: night.is("Nan.on"), awake: night.is("Nan.awake"), left: night.get("Nan.left"), clock: night.get("Nan.clock") };
-        self.past.push(Seen { who: WALKERS.map(read), nan });
+        let rabbits = (0..4).map(|k| u8::from(night.is(&format!("Rabbits.on_{k}"))) << k).sum();
+        self.past.push(Seen { who: WALKERS.map(read), nan, rabbits });
     }
 
     /// Where somebody will be and look, slice by slice, as far as can be told.
@@ -537,7 +558,7 @@ impl Bot {
         let (mut at, mut yaw, mut to, mut goal) = (who.at, who.yaw, who.to, who.goal);
         let mut stop = who.stop;
         let mut pause = 0.0;
-        let mut spread = 0.0;
+        let mut spread = 0.0_f32;
         // 2 on the round, 3 looking about, 4 wondering, 5 coming, 6 searching.
         let mut round = who.mode == 2 || who.mode == 3;
         match who.mode {
@@ -546,10 +567,19 @@ impl Bot {
             6 => pause = 1.5,
             _ => {}
         }
+        if who.mode == 3 && self.skill.knows_round && !round_of.stops.is_empty() {
+            // The next stop is already on her mind.
+            goal = h.nodes[round_of.stops[stop]];
+            to = goal;
+        }
         let node = |p: [f32; 2]| (0..h.nodes.len()).min_by(|a, b| apart(h.nodes[*a], p).total_cmp(&apart(h.nodes[*b], p))).expect("a node");
         let mut out = vec![];
+        let mut before = yaw;
         for _ in 0..SLICES {
-            out.push(Look { from: floor().square(at), at, yaw, spread, far: 4.8, wide: 31.0, worth: 1.0 });
+            // Whoever turns sweeps a torch across everything in between.
+            let turn = swing(before, yaw);
+            out.push(Look { from: floor().square(at), at, yaw: before + turn / 2.0, spread: spread.max(turn.abs() / 2.0), far: 4.8, wide: 31.0, worth: 1.0 });
+            before = yaw;
             let mut left = slice;
             // Never more than a few turns in one slice.
             for _ in 0..6 {
@@ -656,8 +686,10 @@ impl Bot {
         let shaking = night.get("Night.at");
         if got >= (tonight.need + self.skill.greed).min(tonight.many()) {
             let bed: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && f.at(*s)[0] < 4.6 && f.at(*s)[1] < 2.8).collect();
-            self.aim(1000, &bed);
-        } else if self.goal >= 1000 || self.opened[self.goal] || self.goal == usize::MAX {
+            self.aim(BED, &bed);
+        } else if self.goal >= RABBITS && self.goal < usize::MAX && seen.rabbits >> (self.goal - RABBITS) & 1 == 1 {
+            // Still listening.
+        } else if self.goal >= BED || self.opened[self.goal] {
             let mut best = (f32::MAX, 0);
             for i in 0..tonight.treats.len() {
                 if self.opened[i] {
@@ -671,13 +703,22 @@ impl Bot {
             }
             self.aim(best.1, &near(best.1));
         }
+        // Nothing is shaken beside a rabbit that listens.
+        if self.goal < BED {
+            let treat = tonight.treats[self.goal];
+            let by = |m: &[f32; 2]| apart(*m, treat) < LISTENS + 0.1 && house().in_view(*m, treat);
+            if let Some(k) = (0..tonight.monitors.len()).find(|k| seen.rabbits >> k & 1 == 1 && by(&tonight.monitors[*k])) {
+                let beside: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), tonight.monitors[k]) < 0.6).collect();
+                self.aim(RABBITS + k, &beside);
+            }
+        }
         // Nobody waits for ever: the longer it takes, the more they dare.
         if self.far[here] < self.nearest - 0.5 {
             self.nearest = self.far[here];
             self.waited = 0.0;
         }
         self.waited += 0.15;
-        let treat = self.goal < 1000;
+        let treat = self.goal < BED;
         let there = self.far[here] <= 0.01;
 
         // A noise now is a noise he hears, or not.
@@ -778,6 +819,7 @@ impl Bot {
             // He hears asleep as well, if less.
             seen.who.iter().enumerate().any(|(who, g)| if who == 1 && !g.up { far(g) * 1.5 < loud } else { g.up && far(g) < loud })
         };
+        let tells = |i: usize| f.heard[self.n][i] & seen.rabbits != 0;
         let mut reach = vec![here];
         for t in 0..SLICES {
             let mut next = vec![f32::MAX; n];
@@ -800,7 +842,7 @@ impl Bot {
                     wait += danger(i) * 0.1;
                 }
                 let idle = if self.far[i] <= 0.01 { 0.0 } else { 1.0 };
-                let c = base + wait + idle;
+                let c = base + wait + idle + self.far[i] * SOONER;
                 if c < next[i] {
                     if next[i] == f32::MAX {
                         touched.push(i);
@@ -813,9 +855,12 @@ impl Bot {
                     let long = apart(f.at(i), f.at(j)) / (TIPTOE * SLICE);
                     let mut noise = 0.0;
                     if noisy[j] > 0.0 && noisy[i] < noisy[j] {
-                        noise = if hears(j, if noisy[j] > 1.5 { 5.4 } else { 3.6 }) { 14.0 } else { 1.5 };
+                        noise = if tells(j) || hears(j, if noisy[j] > 1.5 { 5.4 } else { 3.6 }) { 14.0 } else { 1.5 };
                     }
-                    let c = base + danger(j) * long + long + noise;
+                    if hunted && tells(j) && !tells(i) {
+                        noise += 4.0;
+                    }
+                    let c = base + danger(j) * long + long + noise + self.far[j] * SOONER;
                     if c < next[j] {
                         if next[j] == f32::MAX {
                             touched.push(j);

@@ -52,7 +52,7 @@ script Robot {
 
     on NightFalls() {
         Dustin.on = night_robot(Night.n);
-        World.set_active(body, Dustin.on);
+        World.set_active(body, Dustin.on || night_charging(Night.n));
         // It was in one of the parcels on his first night.
         World.set_active(hat, Night.n > 3.0);
         World.set_active(ring, false);
@@ -73,7 +73,7 @@ script Robot {
     fn says(words: String, hold: number) { Say.emit(DUSTIN, words, hold); Audio.play("audio/robot.wav", clamp(1.0 - far() * 0.1, 0.1, 0.6)); }
 
     fn update(dt: number) {
-        if !Dustin.on || Night.paused { return; }
+        if !Dustin.on || Night.paused { if night_charging(Night.n) { charge(dt); } return; }
         let before = clock;
         clock += dt;
         if Night.opening {
@@ -93,6 +93,15 @@ script Robot {
         if hum <= 0.0 { hum = 0.1; Audio.set_volume("dustin", clamp(1.0 - far() * 0.15, 0.06, 0.8)); }
         World.set_active(ring, true);
         ring.transform.position = Vec3(Dustin.x, 0.05, Dustin.z);
+    }
+
+    // His day off.
+    fn charge(dt: number) {
+        met = max(0.0, met - dt);
+        if !Night.live || Night.paused || met > 0.0 || far() > 0.9 { return; }
+        met = 9.0;
+        excuses += 1.0;
+        if excuses < 2.0 { says("CHARGING.\n2 PERCENT.", 1.8); } else { says(one_of(["3 PERCENT.", "STILL CHARGING.", "COME BACK\nTOMORROW."]), 1.8); }
     }
 
     on Peeked(which) { if Dustin.on && far() < 4.0 { says(one_of(["I SAW NOTHING.", "MY LIPS ARE SEALED.", "NICE."]), 1.8); } }

@@ -29,6 +29,8 @@ script Director {
     var tip: String = "";
     var tip_hold: number = 0.0;
     var taught: number = 0.0;
+    // For how much longer a rabbit has just told on them.
+    var told: number = 0.0;
     var flicker: number = 0.0;
     // Whether there was a thumb on the screen a moment ago.
     var held: bool = false;
@@ -219,6 +221,7 @@ script Director {
         ending = -1.0;
         Won.how = 0.0;
         taught = 0.0;
+        told = 0.0;
         tip_hold = 0.0;
         Night.live = false;
         Night.opening = true;
@@ -272,6 +275,8 @@ script Director {
         if Night.got == Night.need { taught = 9.0; }
     }
 
+    on Crackle(x, z) { if Night.live { told = 2.2; say("A RABBIT HEARD YOU! MOM IS COMING.", 2.2); } }
+
     fn say(words: String, hold: number) {
         tip_hold = hold;
         if tip == words { return; }
@@ -298,7 +303,8 @@ script Director {
         World.set_active(e("hidden"), Night.hidden && Night.live);
         let sure = max(max(Mom.sure, Dad.sure), Nan.sure);
         let seen = Night.live && sure > 0.12;
-        Ui.set_class(e("tip-box"), "hot", seen);
+        told = max(0.0, told - dt);
+        Ui.set_class(e("tip-box"), "hot", seen || told > 0.0);
         if seen {
             var name = "MOM";
             if Dad.sure > Mom.sure { name = "DAD"; }
@@ -344,11 +350,13 @@ script Director {
     // Where the child is, for whoever has something to say about it.
     fn whereabouts() -> Where {
         if Night.riding { return Where.Robot; }
+        if Rabbits.at >= 0.0 { return Where.Rabbit; }
         if Night.peek > 0.0 { return Where.Hands; }
         if Night.spot >= 0.0 {
             let how = hide_how()[Night.spot];
             if how == 1.0 { return Where.Coats; }
             if how == 2.0 { return Where.Curtain; }
+            if how == 3.0 { return Where.Bed; }
             return Where.Table;
         }
         let dog = Dog.on(e("dog"));

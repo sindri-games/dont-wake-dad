@@ -12,6 +12,7 @@ import house
 # Six parcels of different colours, and a cookie, which lies on the counter.
 SLOTS, COOKIE = 7, 6
 DUCKS = 6
+MONITORS = 4
 # Whose round is whose.
 WALKERS = ("mom", "dad", "santa")
 # Where Dustin lives when he is not at work.
@@ -39,8 +40,8 @@ class Night:
     rounds: dict = field(default_factory=dict)
     # Whether the dog wants to play from the start, or cannot be woken.
     dog: str = ""
-    # What else is about.
-    robot: bool = False
+    # What else is about; Dustin may also be charging, or be out of it.
+    robot: object = False
     nan: bool = False
     monitors: list = field(default_factory=list)
     dark: bool = False
@@ -75,6 +76,13 @@ NIGHTS = [
               3: (14.3, 1.1, 0, "Candy from 1987. Crunchy!"), 4: (5.8, 10.4, 0, "A photo of Dad. With HAIR!"), 5: (2.0, 8.5, 0, "An envelope: 'For the bank.' Boo.")},
           ducks=[(10.9, 5.6), (7.4, 4.75), (4.4, 8.6), (13.4, 4.6)],
           rounds={"mom": ([3, 2, 26, 1, 4, 5, 9, 10, 9, 5, 4, 11, 12, 13, 25, 14, 25, 13, 12, 11, 4, 1, 26], 12)}, robot=True, nan=True),
+    Night(22, "MOM BOUGHT A BABY MONITOR", "Four of them. You are seven.", (12.3, 2.2),
+          "The rabbits are listening. Tiptoe past them.", (2.4, 4.85, 1.7, "Stand still beside a rabbit to switch it off."),
+          4, {0: (12.95, 2.95, 0, "For Mom: earplugs. We are SAVED."), 1: (14.3, 1.1, 0, "A microphone. Oh no. For WHOM?"), 2: (9.4, 4.0, 0, "Tap shoes?! Who does that?"),
+              3: (4.35, 10.3, 0, "Rabbit number five. FIVE."), 4: (14.2, 10.3, 0, "A whistle. Do NOT blow it."), 5: (5.85, 10.4, 0, "Bubble wrap! No. No. No.")},
+          ducks=[(5.6, 5.9), (11.0, 5.4), (9.4, 8.0)],
+          rounds={"mom": ([4, 1, 26, 2, 3, 2, 16, 17, 18, 19, 20, 23, 22, 13, 12, 11], 13)}, robot="charging",
+          monitors=[(2.4, 4.85), (12.1, 1.35), (3.4, 10.55), (7.5, 10.6)]),
 ]
 
 
@@ -83,13 +91,17 @@ def slots(night):
     return [night.treats.get(i, (-1, -1, 0, ""))[:3] for i in range(SLOTS)]
 
 
+def monitors(night):
+    return (night.monitors + [(-1, -1)] * MONITORS)[:MONITORS]
+
+
 def ducks(night):
     return (night.ducks + [(-1, -1)] * DUCKS)[:DUCKS]
 
 
 def check():
     for n in NIGHTS:
-        assert len(n.treats) >= n.need and len(n.ducks) <= DUCKS, n.day
+        assert len(n.treats) >= n.need and len(n.ducks) <= DUCKS and len(n.monitors) <= MONITORS, n.day
         house.check_reach([t[:2] for t in n.treats.values()], 0.7, f"a present on the {n.day}th")
         house.check_reach(n.ducks, 0.15, f"a duck on the {n.day}th")
         house.check_reach([m[:2] for m in n.monitors], 0.6, f"a monitor on the {n.day}th")
@@ -104,6 +116,7 @@ def decay():
     words = lambda vs: "[" + ", ".join(text(v) for v in vs) + "]"
     all_slots = [s for n in NIGHTS for s in slots(n)]
     all_ducks = [d for n in NIGHTS for d in ducks(n)]
+    all_monitors = [m for n in NIGHTS for m in monitors(n)]
     first, many, begin, stops, looks = [], [], [], [], []
     for n in NIGHTS:
         for who in WALKERS:
@@ -114,12 +127,13 @@ def decay():
     numbers = {
         "treat_x": [s[0] for s in all_slots], "treat_z": [s[1] for s in all_slots], "treat_y": [s[2] for s in all_slots],
         "duck_x": [d[0] for d in all_ducks], "duck_z": [d[1] for d in all_ducks],
+        "monitor_x": [m[0] for m in all_monitors], "monitor_z": [m[1] for m in all_monitors],
         "round_first": first, "round_many": many, "round_begin": begin, "round_stops": stops or [0], "round_looks": looks or [0],
         "night_need": [n.need for n in NIGHTS], "night_look_x": [n.look[0] for n in NIGHTS], "night_look_z": [n.look[1] for n in NIGHTS],
         "then_x": [n.then[0] for n in NIGHTS], "then_z": [n.then[1] for n in NIGHTS], "then_near": [n.then[2] for n in NIGHTS],
     }
     out = ["// Written by tools/scene.py from tools/nights.py; change it there.", "",
-           f"shared const NIGHTS: number = {f(len(NIGHTS))};", f"shared const SLOTS: number = {f(SLOTS)};", f"shared const DUCKS: number = {f(DUCKS)};",
+           f"shared const NIGHTS: number = {f(len(NIGHTS))};", f"shared const SLOTS: number = {f(SLOTS)};", f"shared const DUCKS: number = {f(DUCKS)};", f"shared const MONITORS: number = {f(MONITORS)};",
            f"shared const FIRST_DAY: number = {f(NIGHTS[0].day)};", "",
            "// The part of a list that belongs to one night.",
            "shared fn part_of(all: List<number>, first: number, many: number) -> List<number> {",
@@ -132,13 +146,13 @@ def decay():
     out.append(f"shared fn find_words(n: number, i: number) -> String {{ return {words([n.treats[i][3] if i in n.treats else '' for n in NIGHTS for i in range(SLOTS)])}[n * SLOTS + i]; }}")
     out += [f"shared fn robot_x() -> number {{ return {f(DOCK[0])}; }}", f"shared fn robot_z() -> number {{ return {f(DOCK[1])}; }}"]
     # Whether there is any of it on a night.
-    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot), ("night_nan", lambda n: n.nan), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
+    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot is True), ("night_charging", lambda n: n.robot == "charging"), ("night_nan", lambda n: n.nan), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
         yes = [i for i, n in enumerate(NIGHTS) if test(n)]
         out.append(f"shared fn {name}(n: number) -> bool {{ return {' || '.join(f'n == {f(i)}' for i in yes) or 'false'}; }}")
     return "\n".join(out) + "\n"
 
 
 def for_tests():
-    return [{"day": n.day, "need": n.need, "treats": [list(t[:2]) for t in slots(n)], "ducks": n.ducks, "dark": n.dark, "robot": n.robot, "nan": n.nan,
+    return [{"day": n.day, "need": n.need, "treats": [list(t[:2]) for t in slots(n)], "ducks": n.ducks, "dark": n.dark, "robot": n.robot is True, "nan": n.nan,
              "monitors": n.monitors, "rounds": {who: {"stops": stops, "looks": [LOOKS.get(s, 0) for s in stops], "begin": at} for who, (stops, at) in n.rounds.items()}}
             for n in NIGHTS]

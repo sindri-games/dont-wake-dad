@@ -11,10 +11,11 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **Tiptoe** with a gentle drag, **run** with a long one. Running is loud.
 - **Stand still** beside a present to shake it. A few make a good night; there are always more.
 - **Dad** is asleep by the fire. Noise wakes him, but he hears little while he snores.
-- **Mom** walks round the house with a torch. What it lights on the floor is exactly what she sees. Hide under a table, among the coats or behind the curtain, and keep still.
+- **Mom** walks round the house with a torch. What it lights on the floor is exactly what she sees. Hide under a table or the big bed, among the coats or behind the curtain, and keep still.
 - **The dog** is pleased to see you, and wears a bell. Stand still with it for a moment.
 - **Dustin** is a robot vacuum cleaner. He hums louder than you tiptoe, and he takes passengers.
 - **Grandma** visits on the 21st. She hears nothing, sees everything, and wants a kiss. Loudly.
+- **Rabbits** are baby monitors, on the 22nd. Whatever makes a noise inside the circle round one brings Mom, fast. Stand still beside one to switch it off, until she finds it.
 - Pale boards creak, ducks squeak, and rugs are quiet.
 
 Agnes is quiet and slow, Alma fast and loud, Amund in between.
@@ -37,7 +38,7 @@ The tools need Python with Pillow and numpy.
 | `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
 | `tools/ui_art.py`, `tools/calendar_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; the calendar; portraits, taken in the engine; every sound and song |
-| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `robot`, `nan`, `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
+| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `robot`, `nan`, `monitor`, `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
 A frame is drawn on a phone up to three times over, once for each light that
 casts shadows, so every model is one mesh with one material and only what can be

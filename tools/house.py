@@ -42,11 +42,13 @@ LOW = {
 TABLES = {"kitchen-table": (6.7, 1.9, 8.1, 2.8), "dining-table": (6.4, 8.3, 8.6, 9.4)}
 
 # Where a child disappears when they keep still: x, z and how near. Then how (on
-# their tummy under a table, among the coats, behind the curtain), and where they
-# settle: x, how far to either side of it, and z. Under a table z is the neck's.
-UNDER, COAT, CURTAIN = 0, 1, 2
+# their tummy under a table, among the coats, behind the curtain, or under the
+# big bed), and where they settle: x, how far to either side of it, and z. Under
+# a table z is the neck's, and under the bed x is.
+UNDER, COAT, CURTAIN, BED = 0, 1, 2, 3
 HIDES = [(7.4, 2.35, 0.55, UNDER, 7.4, 0.3, 2.86), (7.5, 8.85, 0.75, UNDER, 7.5, 0.6, 9.46),
-         (0.55, 5.5, 0.5, COAT, 0.43, 0, 5.5), (14.55, 8.9, 0.5, CURTAIN, 14.38, 0, 8.9)]
+         (0.55, 5.5, 0.5, COAT, 0.43, 0, 5.5), (14.55, 8.9, 0.5, CURTAIN, 14.38, 0, 8.9),
+         (3.4, 9.3, 0.5, BED, 3.12, 0.4, 9.3)]
 CURTAIN_AT = (14.62, 0, HIDES[3][6])
 # Boards that creak.
 CREAKS = [(3.4, 5.1), (6.6, 5.85), (9.95, 5.2), (10.9, 3.2), (9.95, 2.1), (7.5, 7.0), (13.6, 6.9), (4.1, 9.1)]

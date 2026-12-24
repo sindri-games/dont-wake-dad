@@ -225,6 +225,7 @@ script Sneak {
         else { me.look = 0.0; }
         if Night.riding { }
         else if Night.peek > 0.0 { me.pose = Pose.Peek; }
+        else if Rabbits.part > 0.0 { me.pose = Pose.Peek; me.yaw = heading(Rabbits.at_x - Night.x, Rabbits.at_z - Night.z); }
         else if Night.hidden && spot < 0.0 { me.pose = Pose.Hide; }
         else if Night.hidden { nest = spot; settle(me); }
         else if Night.speed > RUNS { me.pose = Pose.Run; }
@@ -269,6 +270,7 @@ script Sneak {
     // How somebody hides: on their tummy, as a coat, or as thin as they go.
     fn settle(me: Person) {
         if how[spot] == 0.0 { me.pose = Pose.Under; me.yaw = -90.0; }
+        else if how[spot] == 3.0 { me.pose = Pose.Under; me.yaw = 0.0; }
         else if how[spot] == 1.0 { me.pose = Pose.Hang; me.yaw = -58.0; }
         else { me.pose = Pose.Thin; me.yaw = 180.0; }
     }
@@ -279,6 +281,7 @@ script Sneak {
         // The neck by the edge of the table, and the neck by the hook.
         if how[nest] == 0.0 { to = Vec3(to.x, -0.07, to.z - long); }
         if how[nest] == 1.0 { to = Vec3(to.x, 1.2 - tall, to.z); }
+        if how[nest] == 3.0 { to = Vec3(rx[nest] - long, -0.07, clamp(Night.z, rz[nest] - rw[nest], rz[nest] + rw[nest])); }
         me.x += (to.x - me.x) * tucked;
         me.y = to.y * tucked;
         me.z += (to.z - me.z) * tucked;
@@ -451,7 +454,8 @@ script Sneak {
         }
         Night.peek = 0.0;
         Night.part = 0.0;
-        if near < 0.0 { return; }
+        // Whatever is listening has to be switched off first.
+        if near < 0.0 || Rabbits.at >= 0.0 { return; }
         Night.at_x = tx[near]; Night.at_z = tz[near];
         Night.part = part[near];
         if Night.still < 0.12 { lay(near); return; }

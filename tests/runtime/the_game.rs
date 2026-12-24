@@ -363,6 +363,44 @@ fn whoever_rides_dustin_is_dustin_as_far_as_grandma_can_tell() {
     assert_eq!(night.get("Nan.sure"), 0.0);
 }
 
+#[test]
+fn a_rabbit_tells_mom_about_every_noise_near_it_but_a_tiptoe() {
+    let mut night = Night::begin(5, 1);
+    night.put_child(1.0, 5.7);
+    for push in [0.6, -0.6, 0.6, -0.6] {
+        night.push(push, 0.0);
+        night.play(0.4);
+    }
+    assert!(!night.is("Night.noticed"), "it heard a tiptoe");
+    night.push(1.0, 0.0);
+    assert!(until(&mut night, 1.0, |n| n.is("Night.noticed")), "it heard nothing");
+    assert!(until(&mut night, 0.3, |n| n.get("Mom.mode") >= 4.0), "nobody told Mom");
+    // And she comes all the way.
+    night.push(0.0, 0.0);
+    night.put_child(2.5, 2.7);
+    assert!(until(&mut night, 12.0, |n| (n.get("Mom.x") - 2.4).hypot(n.get("Mom.z") - 4.85) < 1.2), "she did not come");
+}
+
+#[test]
+fn a_rabbit_is_switched_off_until_mom_finds_it() {
+    let mut night = Night::begin(5, 1);
+    night.put_child(2.2, 5.4);
+    assert!(until(&mut night, 1.6, |n| !n.is("Rabbits.on_0")), "it is still on");
+    night.push(-1.0, 0.0);
+    night.play(0.5);
+    // Out of the run, before they are anywhere else.
+    night.push(0.0, 0.0);
+    night.play(0.3);
+    assert!(!night.is("Night.noticed"));
+    // The one by the tree, which she walks past.
+    night.put_child(12.0, 1.8);
+    assert!(until(&mut night, 1.6, |n| !n.is("Rabbits.on_1")), "it is still on");
+    night.put_child(2.5, 2.7);
+    assert!(until(&mut night, 60.0, |n| n.is("Rabbits.on_1")), "she never found it");
+    assert!(!night.is("Rabbits.on_0"));
+    assert!(!night.is("Night.noticed"));
+}
+
 /// Somebody who knows the house gets home as any of the three.
 fn can_be_won(n: usize) {
     std::thread::scope(|scope| {
@@ -379,4 +417,4 @@ macro_rules! nights_can_be_won {
     ($($name:ident: $n:expr),*) => { $(#[test] fn $name() { can_be_won($n) })* };
 }
 
-nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4);
+nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5);

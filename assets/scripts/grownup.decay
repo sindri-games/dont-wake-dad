@@ -81,6 +81,9 @@ script Grownup {
     // cookie.
     var dream: number = 5.0;
     var cookie: bool = false;
+    // How fast they come to see what it was, and whether a rabbit called.
+    var hurry: number = 1.5;
+    var called: bool = false;
 
     // The way there: straight to the goal, or by way of a point.
     var goal_x: number = 0.0;
@@ -121,7 +124,7 @@ script Grownup {
         sure = 0.0; watched = 0.0; front = 0.0;
         clock = 0.0; snore = 0.0; brush = false;
         reach = SIGHT; wide = SIGHT_WIDE;
-        dream = 4.0; cookie = false;
+        dream = 4.0; cookie = false; called = false;
         let me = Person.on(body);
         me.face = Face.Awake;
         me.y = 0.0;
@@ -191,6 +194,14 @@ script Grownup {
         wonder(at_x, at_z, 0.7);
     }
 
+    // The other end of it is in her dressing gown.
+    on Crackle(at_x, at_z) {
+        if dad || !Night.live || mode == Mode.Got || mode == Mode.Bed { return; }
+        wonder(at_x, at_z, 0.45);
+        hurry = 1.9;
+        called = true;
+    }
+
     fn voice() -> String { if dad { return "audio/dad-hm.wav"; } return "audio/mom-hm.wav"; }
 
     fn ask_aloud(saw: bool) {
@@ -203,6 +214,8 @@ script Grownup {
     fn wonder(at_x: number, at_z: number, hold: number) {
         mode = Mode.Wonder;
         wait = hold;
+        hurry = 1.5;
+        called = false;
         look_yaw = heading(at_x - x, at_z - z);
         goal_x = at_x;
         goal_z = at_z;
@@ -461,7 +474,7 @@ script Grownup {
             Mode.Wonder => {
                 wait -= dt;
                 yaw += swing(yaw, look_yaw) * (1.0 - exp(-dt * 9.0));
-                if wait <= 0.0 { mode = Mode.Check; pace = 1.5; again = 0.25; go(goal_x, goal_z); }
+                if wait <= 0.0 { mode = Mode.Check; pace = hurry; again = 0.25; go(goal_x, goal_z); }
             }
             Mode.Check => { if walk(dt) { mode = Mode.Search; wait = 2.6; clock = 0.0; look_yaw = yaw; } }
             Mode.Search => {
@@ -469,7 +482,7 @@ script Grownup {
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
                     pace = 1.1;
-                    if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
+                    if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
                     if stops.length == 0.0 { mode = Mode.Return; go(12.75, SEAT_Z); }
                     else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
                 }

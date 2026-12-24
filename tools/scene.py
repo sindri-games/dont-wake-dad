@@ -158,6 +158,11 @@ def scene():
         e.append(entity(f"dog-leg-{i}", model("dog-leg"), (x, -0.1, z), parent="dog", off=True))
     e.append(entity("robot", script("Robot", "robot")))
     e += [entity("dustin", model("dustin"), off=True), entity("dustin-hat", model("dustin-hat"), parent="dustin", off=True)]
+    e.append(entity("monitors", script("Monitors", "monitor")))
+    for i in range(nights.MONITORS):
+        e.append(entity(f"rabbit-{i}", {}, off=True))
+        e += [entity(f"rabbit-{i}-{how}", model(f"rabbit-{how}"), parent=f"rabbit-{i}", off=how != "on") for how in ("on", "heard", "off")]
+        e.append(decal(f"listen-{i}", "listen", 1.0, [1.9, 0, 0, 0], layer=1))
     for who in ("mom", "dad", "nan"):
         e.append(decal(f"{who}-sight", "sight", 1.0, [0, 4.8, 0.54, 0], layer=1))
     for i in range(8):
