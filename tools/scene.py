@@ -74,6 +74,7 @@ JOINTS = {
     "alma": {"hip": 0.57, "body": 0.06, "neck": 0.47, "shoulder": (0.0, 0.41, 0.19), "elbow": -0.19, "leg": (0.0, -0.05, 0.1), "knee": -0.2},
     "mom": {"hip": 0.84, "body": 0.16, "neck": 0.76, "shoulder": (0.0, 0.53, 0.37), "elbow": -0.29, "leg": (0.0, -0.08, 0.17), "knee": -0.34},
     "nan": {"hip": 0.72, "body": 0.14, "neck": 0.66, "shoulder": (0.0, 0.45, 0.33), "elbow": -0.25, "leg": (0.0, -0.08, 0.165), "knee": -0.3},
+    "santa": {"hip": 0.86, "body": 0.14, "neck": 0.8, "shoulder": (0.0, 0.6, 0.44), "elbow": -0.28, "leg": (0.0, -0.08, 0.18), "knee": -0.33},
     "dad": {"hip": 0.93, "body": 0.1, "neck": 0.8, "shoulder": (0.0, 0.6, 0.4), "elbow": -0.3, "leg": (0.0, -0.08, 0.15), "knee": -0.36},
 }
 
@@ -103,6 +104,16 @@ def person(who, at, off=False):
         add(f"{who}-thigh-{side}", model(f"{who}-thigh"), (x, y, z * s), parent=f"{who}-hips")
         add(f"{who}-foot-{side}", model(f"{who}-foot"), (0, j["knee"], 0), parent=f"{who}-thigh-{side}")
     return e
+
+
+def extras(who):
+    """What somebody always has with them: a lantern that hangs straight down
+    from a hand held out as in the pose, and a sack."""
+    if who != "santa":
+        return []
+    p = pose("Creep")
+    return [entity("santa-pack", model("santa-sack"), parent="santa-body"),
+            entity("santa-flashlight", model("santa-lantern"), (0.0, -0.47, 0), (0, 0, p["hips"] + p["body"] - p["ar"] - p["are"]), parent="santa-hand-r")]
 
 
 def lights():
