@@ -36,6 +36,20 @@ shared fn mom_shrugs() -> String {
 }
 shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
 
+// In the dark, in search of a fuse; at the fuse box; when it works; and when it
+// does not.
+shared fn dad_mutters() -> String {
+    return one_of(["Where IS that\nfuse box?", "It was just ONE\nmore string.", "Nobody tell Mom.", "OW. Chair.", "I know EXACTLY\nwhat I'm doing.", "The neighbours have\nMORE lights.", "OW. Same chair."]);
+}
+shared fn dad_fiddles() -> String { return one_of(["Aha! THIS one.", "Red? No. Blue.", "How hard can\nit be?", "Eeny, meeny..."]); }
+shared fn dad_beams() -> String { return one_of(["TA-DAAA!", "Let there be LIGHT!", "I'm a GENIUS!", "HA! First try!"]); }
+shared fn dad_fails() -> String { return one_of(["...No.", "Nobody saw that.", "It's FINE.", "Hm. Other one.", "...Almost."]); }
+
+// When Mom and Dad meet in the dark: what she asks, and what he answers.
+shared const CHATS: number = 6.0;
+shared fn mom_asks(i: number) -> String { return ["Did you fix it?", "How many strings?", "Call somebody.", "Is it the fuse?", "Happy now?", "Did you READ\nthe manual?"][i]; }
+shared fn dad_answers(i: number) -> String { return ["Almost.", "...Seven.", "I AM somebody.", "It is NOT the fuse.", "A little.", "There is a manual?"][i]; }
+
 // Grandma, over her knitting, and going through the names until one of them fits.
 shared fn nan_mutters() -> String {
     return one_of(["Knit one,\npurl two...", "What a quiet\nlittle house.", "Is this a sock?", "I am NOT asleep.", "Such a lovely lamp.", "Where are\nmy glasses?"]);
@@ -59,11 +73,12 @@ shared fn child_oops(duck: bool) -> String {
     if duck { return one_of(["Sorry, duck!", "Not NOW, duck!", "Shhh, duck!"]); }
     return one_of(["Oops.", "Shhh, floor!", "Eek!"]);
 }
+shared fn child_blinks() -> String { return one_of(["Eep!", "My EYES!", "Freeze!"]); }
 shared fn child_phew() -> String { return one_of(["Phew!", "Too close!", "I'm a ninja.", "She looked\nRIGHT at me."]); }
 
 // Where they were when it was over: in one of the hiding places, by something,
 // with the dog, or with a present in their hands.
-enum Where { Nowhere, Table, Coats, Curtain, Bed, Beds, Tree, Fridge, Dog, Hands, Parents, Robot, Rabbit }
+enum Where { Nowhere, Table, Coats, Curtain, Bed, Beds, Tree, Fridge, Dog, Hands, Parents, Robot, Rabbit, Dark }
 
 shared fn mom_caught(place: Where) -> String {
     return match place {
@@ -79,6 +94,7 @@ shared fn mom_caught(place: Where) -> String {
         Where.Parents => one_of(["\"Looking for something?\"", "\"This is MY room.\""]),
         Where.Rabbit => one_of(["\"The rabbit told me EVERYTHING.\"", "\"And you said it was a waste of money.\""]),
         Where.Robot => one_of(["\"Get. Off. Dustin.\"", "\"He has a job to do!\"", "\"That is not a taxi.\""]),
+        Where.Dark => one_of(["\"Not you too.\"", "\"ONE of you was supposed to be asleep.\"", "\"Bed. It is dark there too.\""]),
         _ => one_of(["\"Bed. Now.\"", "\"Do you know what time it is?\"", "\"I KNEW it.\"", "\"And where are WE going?\"", "\"One. Two...\""])
     };
 }
@@ -86,6 +102,7 @@ shared fn dad_caught(place: Where) -> String {
     return match place {
         Where.Tree => one_of(["\"Hands off the tree!\"", "\"Even I'm not allowed to look!\""]),
         Where.Robot => one_of(["\"MY ROBOT!\"", "\"...Is it fun?\""]),
+        Where.Dark => one_of(["\"Good. Hold the torch.\"", "\"Did YOU touch the fuse?\"", "\"You saw NOTHING.\""]),
         Where.Hands => one_of(["\"Is that one mine?\"", "\"Did it rattle? ...No! Bed!\""]),
         _ => one_of(["\"And WHAT are you doing up?\"", "\"Is it morning?\"", "\"You get this from your mother.\"", "\"Did you eat my cookie?\""])
     };

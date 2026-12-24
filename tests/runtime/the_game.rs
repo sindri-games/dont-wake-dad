@@ -252,7 +252,9 @@ fn whoever_walks_never_stops_for_long_and_comes_round_again() {
                 last = at;
                 stops[night.get(&format!("{who}.stop")) as usize] = true;
             }
-            assert!(longest < 4.0, "night {n}: {who} stood for {longest} s");
+            // It takes Dad a while to get over the fuse box.
+            let most = if tonight.dark { 5.2 } else { 4.0 };
+            assert!(longest < most, "night {n}: {who} stood for {longest} s");
             let seen = stops.iter().filter(|s| **s).count();
             assert_eq!(seen, round.stops.len(), "night {n}: {who} skipped a part of the round");
         }
@@ -401,12 +403,59 @@ fn a_rabbit_is_switched_off_until_mom_finds_it() {
     assert!(!night.is("Night.noticed"));
 }
 
+/// The 23rd, with Amund out of everybody's way and Dad just at the fuse box.
+fn by_the_fuse() -> Night {
+    let mut night = Night::begin(6, 1);
+    night.play(0.3);
+    assert!(!night.is("Power.on"), "the lights are still on");
+    assert!(until(&mut night, 45.0, |n| n.is("Power.trying")), "he never finds the fuse");
+    night
+}
+
+#[test]
+fn dad_finds_the_fuse_and_everything_is_lit_up_for_a_moment() {
+    let mut night = by_the_fuse();
+    // Where the lamp in the hall would shine, if it did.
+    night.put_child(5.6, 5.55);
+    night.play(0.2);
+    assert!(!night.is("Night.lit") && night.get("Power.soon") > 0.85);
+    assert!(until(&mut night, 2.5, |n| n.is("Power.blaze")), "nothing comes of it");
+    night.play(0.1);
+    assert!(night.is("Night.lit"));
+    assert!(until(&mut night, 2.0, |n| !n.is("Power.blaze")), "it stays on");
+    night.play(0.1);
+    assert!(!night.is("Night.lit") && !night.is("Power.on") && night.get("Power.soon") < 0.2);
+}
+
+#[test]
+fn with_the_lights_on_he_sees_right_across_the_room() {
+    let mut night = by_the_fuse();
+    // Seven metres off, which is further than a torch shows him anything.
+    night.put_child(14.1, 7.6);
+    night.play(1.5);
+    assert_eq!(night.get("Dad.sure"), 0.0);
+    assert!(until(&mut night, 2.4, |n| n.get("Dad.sure") > 0.2), "he sees nothing");
+}
+
+#[test]
+fn a_noise_takes_him_away_from_the_fuse() {
+    let mut night = by_the_fuse();
+    // Over the duck in the kitchen, and away.
+    night.put_child(9.0, 2.1);
+    night.push(1.0, 0.0);
+    night.play(0.35);
+    night.push(0.0, 0.0);
+    night.put_child(2.5, 2.7);
+    assert!(!night.is("Power.trying"), "he heard nothing");
+    assert!(!until(&mut night, 4.0, |n| n.is("Power.blaze")), "the lights come on by themselves");
+}
+
 /// Somebody who knows the house gets home as any of the three.
 fn can_be_won(n: usize) {
     std::thread::scope(|scope| {
         for kid in 0..3 {
             scope.spawn(move || {
-                let home = |skill| (1..=3).any(|seed| Bot::new(n, skill, seed).play(&mut Night::begin(n, kid).slowly(), 180.0) == Ending::Home);
+                let home = |skill| (1..=3).any(|seed| Bot::new(n, skill, seed).play(&mut Night::begin_with(n, kid, seed).slowly(), 180.0) == Ending::Home);
                 assert!(home(GOOD) || home(EXPERT), "child {kid} never gets home");
             });
         }
@@ -417,4 +466,4 @@ macro_rules! nights_can_be_won {
     ($($name:ident: $n:expr),*) => { $(#[test] fn $name() { can_be_won($n) })* };
 }
 
-nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5);
+nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5, the_23rd_can_be_won: 6);

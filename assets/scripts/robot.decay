@@ -101,7 +101,8 @@ script Robot {
         if !Night.live || Night.paused || met > 0.0 || far() > 0.9 { return; }
         met = 9.0;
         excuses += 1.0;
-        if excuses < 2.0 { says("CHARGING.\n2 PERCENT.", 1.8); } else { says(one_of(["3 PERCENT.", "STILL CHARGING.", "COME BACK\nTOMORROW."]), 1.8); }
+        if night_flat(Night.n) { if excuses < 2.0 { says("NO POWER.\nGOODBYE, FLOOR.", 2.2); } else { says(one_of(["STILL HERE.\nBARELY.", "I SEE A LIGHT.\n...NO, I DON'T.", "1 PERCENT."]), 2.0); } }
+        else if excuses < 2.0 { says("CHARGING.\n2 PERCENT.", 1.8); } else { says(one_of(["3 PERCENT.", "STILL CHARGING.", "COME BACK\nTOMORROW."]), 1.8); }
     }
 
     on Peeked(which) { if Dustin.on && far() < 4.0 { says(one_of(["I SAW NOTHING.", "MY LIPS ARE SEALED.", "NICE."]), 1.8); } }

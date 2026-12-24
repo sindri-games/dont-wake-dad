@@ -20,13 +20,15 @@ script Talk {
     var age: List<number> = [];
     var wide: List<number> = [];
     var high: List<number> = [];
+    var xs: List<number> = [];
+    var ys: List<number> = [];
 
     fn start() {
         for i in 0..SPEAKERS {
             sheets.push(World.find("bubble-" + i));
             words.push(World.find("bubble-words-" + i));
             tails.push(World.find("bubble-tail-" + i));
-            left.push(0.0); age.push(0.0); wide.push(0.0); high.push(0.0);
+            left.push(0.0); age.push(0.0); wide.push(0.0); high.push(0.0); xs.push(0.0); ys.push(0.0);
         }
     }
 
@@ -63,8 +65,12 @@ script Talk {
         else if i == NAN { x = 12.2; z = 7.85; y = 2.15; heard = Nan.awake || Nan.sure >= 1.0; }
         else if i == RABBIT { x = Rabbits.x; z = Rabbits.z; y = 1.0; }
         else if i == DUSTIN { x = Dustin.x; z = Dustin.z; y = 0.4; heard = false; if Night.riding { y = 1.5 + Night.kid * 0.13; } }
-        let at = on_screen(x, y, z);
+        var at = on_screen(x, y, z);
         let side = Viewport.aspect;
+        // Out of the mark at the edge, if there is one.
+        var mark = -9.0;
+        if i == MOM { mark = Marks.mom; } else if i == DAD { mark = Marks.dad; }
+        if mark > -9.0 { at = Vec2(sign(at.x) * (side - 0.1), mark + 0.1); }
         let past = abs(at.x) - side;
         if past > 0.12 && !(heard && Night.live && away(x, z, Night.x, Night.z) < 9.0) { show(i, false, false); return; }
         // Popping out, and gone as quickly.
@@ -72,7 +78,8 @@ script Talk {
         let s = max(0.01, (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0));
         let half = wide[i] * 0.5;
         let px = clamp(at.x, min(0.0, half + 0.02 - side), max(0.0, side - half - 0.02));
-        let py = clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, 0.56);
+        let py = clear(i, px, clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, 0.56));
+        xs[i] = px; ys[i] = py;
         show(i, true, s > 0.8);
         sheets[i].transform.position = Vec3(px, py, 0.0);
         sheets[i].transform.scale = Vec3(wide[i] * s, high[i] * s, 1.0);
@@ -80,6 +87,20 @@ script Talk {
         let to = clamp(at.x, px - half + 0.06, px + half - 0.06);
         tails[i].transform.position = Vec3(to, py - (high[i] * 0.5 + TAIL * 0.12) * s, 0.0);
         tails[i].transform.scale = Vec3(0.07 * s, 0.07 * s, 1.0);
+    }
+
+    // Not over what somebody else is still saying: above it, or below it where
+    // there is no room.
+    fn clear(i: number, px: number, wanted: number) -> number {
+        var py = wanted;
+        for j in 0..SPEAKERS {
+            if j == i || left[j] <= 0.0 || age[j] < age[i] || age[j] == age[i] && j > i { continue; }
+            let gap = (high[i] + high[j]) * 0.5 + 0.02;
+            if abs(px - xs[j]) > (wide[i] + wide[j]) * 0.5 || abs(py - ys[j]) > gap { continue; }
+            py = ys[j] + gap;
+            if py > 0.56 { py = ys[j] - gap; }
+        }
+        return py;
     }
 
     fn update(dt: number) {

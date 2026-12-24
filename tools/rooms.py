@@ -41,9 +41,12 @@ PAINT = {
     "plum": Paint("#8a5bc7"), "mint": Paint("#66d1b0"), "coral": Paint("#ff7259"), "sun": Paint("#ffcf4a"), "teal": Paint("#2f8f9a"),
     "pine": Paint("#2c8a57", 0.9), "pine-d": Paint("#1f6e47", 0.9), "sheet": Paint("#fff6f7", 0.9),
     "stone": Paint("#8d8aa0", 0.95), "stone-d": Paint("#5f5c74", 0.95), "black": Paint("#2a2230"), "eye": Paint("#2a1a1e", 0.2), "nose": Paint("#ff8f9d"),
-    "bulb-r": Paint("#ff5a5a", 0.5, "#ff4a3c", 2.4), "bulb-g": Paint("#6fe08a", 0.5, "#45e070", 2.0), "bulb-y": Paint("#ffe08a", 0.5, "#ffc24a", 2.6),
-    "bulb-b": Paint("#7ab8ff", 0.5, "#4a9cff", 2.4), "star": Paint("#fff0b0", 0.5, "#ffd250", 3.0), "flame": Paint("#ffb04d", 1, "#ff8a2a", 3.0),
-    "flame-y": Paint("#ffe08a", 1, "#ffd050", 3.4), "shade": Paint("#ffe0a6", 0.8, "#ffb04d", 1.6), "fridge-in": Paint("#f4fbff", 0.8, "#d8efff", 1.6),
+    # What can go out is there twice, out and lit.
+    "bulb-r": Paint("#a8383f", 0.3), "bulb-g": Paint("#3c8f55", 0.3), "bulb-y": Paint("#b98f45", 0.3), "bulb-b": Paint("#3f6fae", 0.3),
+    "lit-r": Paint("#ff5a5a", 0.5, "#ff4a3c", 2.4), "lit-g": Paint("#6fe08a", 0.5, "#45e070", 2.0), "lit-y": Paint("#ffe08a", 0.5, "#ffc24a", 2.6), "lit-b": Paint("#7ab8ff", 0.5, "#4a9cff", 2.4),
+    "star": Paint("#d8b45a", 0.35), "lit-star": Paint("#fff0b0", 0.5, "#ffd250", 3.0), "shade": Paint("#d8bd92", 0.8), "lit-shade": Paint("#ffe0a6", 0.8, "#ffb04d", 1.6),
+    "fridge-in": Paint("#c9d6e6", 0.8), "lit-fridge": Paint("#f4fbff", 0.8, "#d8efff", 1.6), "glare": Paint("#ffffff", 1, "#ffffff", 1.1),
+    "flame": Paint("#ffb04d", 1, "#ff8a2a", 3.0), "flame-y": Paint("#ffe08a", 1, "#ffd050", 3.4),
     "sky": Paint("#24346e", 1, "#2c4690", 0.8), "moon": Paint("#fff7dc", 1, "#ffeebb", 1.6), "dog": Paint("#c98d54", 0.95), "dog-d": Paint("#8b5a33", 0.95),
     "dog-l": Paint("#f4e2c6", 0.95), "zed": Paint("#d9e4ff", 1, "#b9ccff", 1.3), "ask": Paint("#ffe26a", 1, "#ffd23c", 1.8),
     "alarm": Paint("#ff4d5e", 1, "#ff3448", 2.2), "torch": Paint("#fff6d8", 1, "#fff0c0", 4.0),
@@ -150,8 +153,7 @@ def kids_room(m):
 
 
 def kitchen(m):
-    solid(m, "metal", TALL["fridge"], 0, 1.75, 0.05), m.box("fridge-in", (5.65, 0.95, 0.9), (0.7, 1.3, 0.03))
-    m.soft("metal", (5.28, 0.95, 1.28), (0.07, 1.5, 0.78), 0.03), m.box("fridge-in", (5.33, 0.95, 1.28), (0.02, 1.3, 0.66))
+    solid(m, "metal", TALL["fridge"], 0, 1.75, 0.05), m.soft("metal", (5.28, 0.95, 1.28), (0.07, 1.5, 0.78), 0.03), inside_fridge(m, "fridge-in")
     for y in (0.6, 1.0, 1.35):
         m.box("metal", (5.65, y, 0.93), (0.7, 0.03, 0.05))
     m.ball("red", (5.5, 0.72, 0.95), 0.14), m.ball("green", (5.8, 1.12, 0.95), 0.16), m.lathe("white", (5.75, 0.64, 0.95), [(0.03, 0.26), (0.07, 0.14), (0.07, 0), (0, 0)])
@@ -161,6 +163,14 @@ def kitchen(m):
     m.cutout("white", ellipse(0.42, 0.42, 20), 0.03, (8.9, 0.875, 0.5), (-90, 0, 0)), m.lathe("white", (9.35, 0.86, 0.45), [(0.0, 0.24), (0.08, 0.26), (0.07, 0), (0, 0)])
     m.box("metal", (7.2, 0.9, 0.45), (0.8, 0.08, 0.5)), m.lathe("red", (7.0, 0.94, 0.4), [(0.0, 0.2), (0.15, 0.2), (0.17, 0.0), (0, 0)])
     table(m, TABLES["kitchen-table"], "cloth-sun")
+
+
+def inside_fridge(m, paint, out=0.0):
+    m.box(paint, (5.65, 0.95, 0.9 + out), (0.7, 1.3, 0.03)), m.box(paint, (5.33 + out, 0.95, 1.28), (0.02, 1.3, 0.66))
+
+
+def lampshade(m, paint, out=0.0):
+    m.lathe(paint, (5.6, 0.78, 4.8), [(0, 0.28 + out), (0.12 + out, 0.28 + out), (0.21 + out, -out), (0, 0.02 - out)])
 
 
 def table(m, box, stuff):
@@ -182,7 +192,7 @@ def hall(m):
         for s in (-1, 1):
             m.limb(paint, (0.27, 0.86, z + s * 0.13), (0.3, 0.48, z + s * 0.17), 0.055, 0.05, n=7)
     solid(m, "wood", LOW["lamp"], 0, 0.55)
-    m.lathe("teal", (5.6, 0.55, 4.8), [(0, 0.24), (0.05, 0.24), (0.1, 0.1), (0.07, 0), (0, 0)]), m.lathe("shade", (5.6, 0.78, 4.8), [(0, 0.28), (0.12, 0.28), (0.21, 0), (0, 0.02)])
+    m.lathe("teal", (5.6, 0.55, 4.8), [(0, 0.24), (0.05, 0.24), (0.1, 0.1), (0.07, 0), (0, 0)]), lampshade(m, "shade")
     # The dog's basket.
     m.lathe("wood-d", (8.85, 0, 5.05), [(0.36, 0.16), (0.44, 0.18), (0.42, 0), (0, 0)]), m.lathe("red", (8.85, 0.02, 5.05), [(0, 0.09), (0.36, 0.1), (0.38, 0.0)])
 
@@ -210,12 +220,82 @@ def dining(m):
         m.ball("green", (5.35 + math.cos(k * 1.26) * 0.1, 1.12, 8.5 + math.sin(k * 1.26) * 0.1), (0.12, 0.26, 0.12), n=2)
 
 
+# Where the tree stands, and its branches: how high, how wide, how tall.
+TREE = (13.2, 1.68)
+BRANCHES = ((0.42, 0.78, 0.8), (0.86, 0.64, 0.72), (1.26, 0.48, 0.62), (1.62, 0.32, 0.52))
+
+
+def tree_lights(m, kind, size, only=None):
+    """Four colours, in turn; every other one of them if asked."""
+    (x, z), n = TREE, 0
+    for k, (y, r, _) in enumerate(BRANCHES):
+        many = 9 - k * 2
+        for i in range(many):
+            a, n = math.tau * (i + 0.5 * (k % 2)) / many, n + 1
+            if only in (None, n % 2):
+                m.ball(f"{kind}-{'rgyb'[(i + k) % 4]}", (x + math.cos(a) * r * 0.94, y + 0.06, z + math.sin(a) * r * 0.94), size, n=2)
+
+
+def strings(m, kind, size, only=None, wire=False):
+    """One more string of lights, and one more, along the top of every wall."""
+    runs = [((0.25, 2.2, 0.17), (14.75, 2.2, 0.17), 0.12)]
+    for x0, z0, x1, z1 in INNER:
+        if x1 - x0 > z1 - z0:
+            runs.append(((max(0.2, x0 + 0.02), 0.9, z1 + 0.05), (x1 - 0.02, 0.9, z1 + 0.05), 0.07))
+        else:
+            runs.append(((x1 + 0.02, 0.97, z0 + 0.1), (x1 + 0.02, 0.97, z1 - 0.1), 0.0))
+    n = 0
+    for a, b, sag in runs:
+        long = math.dist(a, b)
+        many, arcs = max(3, round(long / 0.3)), max(1, round(long / 1.2))
+        at = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] - sag * math.sin(math.pi * ((t * arcs) % 1)) ** 0.8, a[2] + (b[2] - a[2]) * t)
+        if wire:
+            m.tube("pine-d", [at(i / (arcs * 6)) for i in range(arcs * 6 + 1)], 0.014, n=4)
+        for i in range(many):
+            n += 1
+            if only in (None, n % 2):
+                x, y, z = at((i + 0.5) / many)
+                m.ball(f"{kind}-{'ybrg'[n % 4]}", (x, y - (0.03 if sag else -0.02), z + (0.02 if sag else 0)), size, n=2)
+
+
+def fuses(m):
+    """The fuse box, open, and everything that hangs on it."""
+    m.soft("metal", (10.82, 1.42, 0.16), (0.52, 0.62, 0.14), 0.03, n=2), m.box("stone-d", (10.82, 1.42, 0.235), (0.42, 0.52, 0.01), sides="Z")
+    for row in range(2):
+        for i in range(5):
+            m.box("cream", (10.66 + i * 0.08, 1.53 - row * 0.22, 0.25), (0.055, 0.13, 0.03)), m.box("red" if (i, row) == (3, 1) else "black", (10.66 + i * 0.08, 1.55 - row * 0.22 - 0.05 * ((i, row) == (3, 1)), 0.275), (0.03, 0.05, 0.03))
+    # Its door, swung back against the wall, with a word of warning on it.
+    m.soft("metal", (10.36, 1.42, 0.13), (0.38, 0.6, 0.04), 0.02, n=1)
+    m.cutout("gold", [(0.02, 0.2), (-0.11, -0.03), (-0.01, -0.03), (-0.04, -0.2), (0.11, 0.05), (0.02, 0.05), (0.07, 0.2)], 0.02, (10.36, 1.42, 0.16))
+    m.tube("black", [(10.9, 1.12, 0.16), (10.95, 0.6, 0.15), (10.9, 0.1, 0.17), (11.05, 0.03, 0.24), (11.3, 0.03, 0.3), (11.45, 0.03, 0.22), (11.62, 0.03, 0.26)], 0.016, n=5)
+    m.tube("red", [(10.72, 1.12, 0.16), (10.66, 0.7, 0.15), (10.75, 0.1, 0.17), (10.9, 0.03, 0.34), (11.3, 0.03, 0.2), (11.62, 0.03, 0.31)], 0.014, n=5)
+    # Sockets plugged into sockets, all the way to the tree.
+    for k, (x, z, turn) in enumerate(((11.8, 0.3, 4), (12.24, 0.36, -10), (12.62, 0.29, 7))):
+        m.soft("white", (x, 0.035, z), (0.36, 0.06, 0.1), 0.02, (0, turn, 0), n=1)
+        for i in range(3):
+            m.soft(("black", "red", "green", "blue")[(k + i) % 4], (x - 0.1 + i * 0.1, 0.08, z), (0.06, 0.06, 0.05), 0.01, (0, turn, 0), n=1)
+    for path in ([(12.7, 0.09, 0.29), (12.85, 0.14, 0.45), (12.95, 0.03, 0.7), (13.1, 0.03, 1.3)], [(12.6, 0.09, 0.3), (12.75, 0.03, 0.6), (13.0, 0.03, 0.85), (13.2, 0.03, 1.35)], [(11.9, 0.09, 0.3), (12.0, 0.16, 0.2), (12.1, 0.06, 0.34)]):
+        m.tube("green", path, 0.013, n=4)
+
+
+def lit():
+    """What shines when there is power."""
+    lamp, fridge, top, tree, more, off = Toy(), Toy(), Toy(), [Toy(), Toy()], [Toy(), Toy()], Toy()
+    lampshade(lamp, "lit-shade", 0.004), inside_fridge(fridge, "lit-fridge", 0.004)
+    top.cutout("lit-star", star(0.44), 0.092, (TREE[0], 2.24, TREE[1]), back=True)
+    for i in range(2):
+        tree_lights(tree[i], "lit", 0.1, i), strings(more[i], "lit", 0.115, i)
+    strings(off, "bulb", 0.1, wire=True)
+    return {"lit-lamp": lamp, "lit-fridge": fridge, "lit-star": top, "lit-tree-0": tree[0], "lit-tree-1": tree[1], "strings": off, "lit-strings-0": more[0], "lit-strings-1": more[1]}
+
+
 def living(m):
     # The tree.
-    x, z = 13.2, 1.68
+    x, z = TREE
     m.lathe("red", (x, 0, z), [(0, 0.26), (0.24, 0.26), (0.19, 0), (0, 0)]), m.limb("wood-d", (x, 0.2, z), (x, 0.6, z), 0.08)
-    rng, bulbs = random.Random(3), ("bulb-r", "bulb-g", "bulb-y", "bulb-b")
-    for k, (y, r, h) in enumerate(((0.42, 0.78, 0.8), (0.86, 0.64, 0.72), (1.26, 0.48, 0.62), (1.62, 0.32, 0.52))):
+    fuses(m), tree_lights(m, "bulb", 0.09)
+    rng = random.Random(3)
+    for k, (y, r, h) in enumerate(BRANCHES):
         n = 20
         jag = lambda i, r: r * (1.0 if i % 2 else 0.84)
         rows = [[(x + math.cos(math.tau * i / n) * rr, y + yy - (0.05 if i % 2 and rr > r * 0.7 else 0), z + math.sin(math.tau * i / n) * rr) for i, rr in ((i % n, jag(i % n, q) if q > r * 0.3 else q) for i in range(n + 1))]
@@ -223,9 +303,7 @@ def living(m):
         m.surface("pine" if k % 2 else "pine-d", rows)
         many = 9 - k * 2
         for i in range(many):
-            a = math.tau * (i + 0.5 * (k % 2)) / many
-            m.ball(bulbs[(i + k) % 4], (x + math.cos(a) * r * 0.94, y + 0.06, z + math.sin(a) * r * 0.94), 0.09, n=2)
-            b = a + 0.35
+            b = math.tau * (i + 0.5 * (k % 2)) / many + 0.35
             m.ball(rng.choice(("red", "gold", "blue", "pink")), (x + math.cos(b) * r * 0.76, y + h * 0.24, z + math.sin(b) * r * 0.76), 0.12, n=2)
     m.cutout("star", star(0.42), 0.08, (x, 2.24, z), back=True)
     # Dad's armchair, facing the fire.
@@ -378,6 +456,20 @@ def sign(paint, letter):
     return m
 
 
+def eyes():
+    """All that can be seen of somebody in the dark, looking along +X."""
+    m = Toy()
+    for s in (-1, 1):
+        m.ball("glare", (0, 0, s * 0.105), (0.05, 0.19, 0.16), n=5), m.ball("black", (0.02, -0.01, s * 0.098), (0.03, 0.085, 0.075), n=4)
+    return m
+
+
+def spark():
+    m = Toy()
+    m.cutout("lit-star", star(0.2, 0.4, 4), 0.02, back=True)
+    return m
+
+
 def flashlight():
     m = Toy()
     m.limb("red", (-0.12, 0, 0), (0.1, 0, 0), 0.035, n=8), m.limb("metal", (0.1, 0, 0), (0.17, 0, 0), 0.05, 0.06, n=9), m.ball("torch", (0.2, 0, 0), (0.04, 0.09, 0.09), n=2)
@@ -416,10 +508,10 @@ def rabbit(how):
 def models():
     """Each with how it is shaded."""
     out = {f"room-{name}": (m, shade) for name, m in build().items()}
-    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), **{f"rabbit-{how}": rabbit(how) for how in ("on", "heard", "off")}, **dustin(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
+    things = {"curtain": curtain(), "curtain-full": full_curtain(), "cookie": cookie(), "duck": duck(), "flashlight": flashlight(), "eyes": eyes(), "spark": spark(), **lit(), **{f"rabbit-{how}": rabbit(how) for how in ("on", "heard", "off")}, **dustin(), **dog(), "zed": sign("zed", "z"), "ask": sign("ask", "?"), "alarm": sign("alarm", "!")}
     for i, (a, b, size) in enumerate((("red", "gold", (0.42, 0.34, 0.36)), ("blue", "white", (0.36, 0.44, 0.36)), ("green", "red", (0.5, 0.26, 0.38)),
                                       ("plum", "sun", (0.38, 0.38, 0.38)), ("sun", "red", (0.36, 0.3, 0.44)), ("coral", "mint", (0.4, 0.5, 0.36)))):
         things[f"present-{i}"] = parcel(a, b, size)
     for i, stuff in enumerate(("pink", "blue", "sun")):
         things[f"quilt-{i}"] = quilt(f"quilt-{stuff}")
-    return out | {name: (m, None if name in ("zed", "ask", "alarm") else shade if "curtain" in name else little) for name, m in things.items()}
+    return out | {name: (m, None if name in ("zed", "ask", "alarm", "eyes", "spark") or name.startswith("lit-") else shade if "curtain" in name else little) for name, m in things.items()}

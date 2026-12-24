@@ -44,6 +44,8 @@ class Night:
     robot: object = False
     nan: bool = False
     monitors: list = field(default_factory=list)
+    # Strings of lights on every wall, and what comes of them.
+    strings: bool = False
     dark: bool = False
 
 
@@ -83,6 +85,13 @@ NIGHTS = [
           ducks=[(5.6, 5.9), (11.0, 5.4), (9.4, 8.0)],
           rounds={"mom": ([4, 1, 26, 2, 3, 2, 16, 17, 18, 19, 20, 23, 22, 13, 12, 11], 13)}, robot="charging",
           monitors=[(2.4, 4.85), (12.1, 1.35), (3.4, 10.55), (7.5, 10.6)]),
+    Night(23, "DAD PLUGGED IN ONE MORE STRING", "Now everybody is up.", (11.9, 2.5),
+          "It is dark. When Dad finds the fuse, be OUT OF SIGHT.", (10.8, 1.6, 2.6, "That is the fuse box. He will be back."),
+          4, {0: (12.15, 1.0, 0, "Glow sticks! NOW they tell me."), 1: (14.3, 1.1, 0, "For Dad: 'Electricity for Beginners'."), 2: (14.0, 6.6, 0, "Night goggles?! Yes. YES."),
+              3: (4.35, 10.3, 0, "Candles. For emergencies. Hello?!"), 4: (9.3, 10.4, 0, "One more string of lights. Oh, Dad."), 5: (13.9, 9.9, 0, "For Mom: a day off. In May.")},
+          ducks=[(8.6, 4.9), (11.0, 6.4), (5.6, 7.2), (9.4, 2.1)],
+          rounds={"mom": ([16, 15, 21, 22, 13, 12, 11, 4, 1, 26, 2, 16, 15, 21, 22, 13, 12, 11, 4, 5, 6, 5, 4, 1, 26, 2], 1), "dad": ([17, 18, 19, 20, 23, 22, 21, 15, 16, 27, 16, 17, 18, 17, 16, 2, 26, 2, 16], 1)},
+          dog="deaf", robot="flat", strings=True, dark=True),
 ]
 
 
@@ -146,7 +155,7 @@ def decay():
     out.append(f"shared fn find_words(n: number, i: number) -> String {{ return {words([n.treats[i][3] if i in n.treats else '' for n in NIGHTS for i in range(SLOTS)])}[n * SLOTS + i]; }}")
     out += [f"shared fn robot_x() -> number {{ return {f(DOCK[0])}; }}", f"shared fn robot_z() -> number {{ return {f(DOCK[1])}; }}"]
     # Whether there is any of it on a night.
-    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot is True), ("night_charging", lambda n: n.robot == "charging"), ("night_nan", lambda n: n.nan), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
+    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot is True), ("night_charging", lambda n: n.robot in ("charging", "flat")), ("night_flat", lambda n: n.robot == "flat"), ("night_strings", lambda n: n.strings), ("night_nan", lambda n: n.nan), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
         yes = [i for i, n in enumerate(NIGHTS) if test(n)]
         out.append(f"shared fn {name}(n: number) -> bool {{ return {' || '.join(f'n == {f(i)}' for i in yes) or 'false'}; }}")
     return "\n".join(out) + "\n"

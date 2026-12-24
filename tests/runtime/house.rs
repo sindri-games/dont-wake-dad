@@ -1,7 +1,7 @@
 //! The house as the tests know it, a night in it, and somebody to sneak
 //! through it who can see, think a few seconds ahead, and be mistaken.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use sindri_platform::{GamepadAxis, InputEvent, Key};
@@ -24,6 +24,8 @@ pub struct Tonight {
     pub treats: Vec<[f32; 2]>,
     pub ducks: Vec<[f32; 2]>,
     pub monitors: Vec<[f32; 2]>,
+    /// Whether the power is out.
+    pub dark: bool,
     /// Everybody who may walk about, by the names of their states.
     pub rounds: [Round; WALKERS.len()],
 }
@@ -47,6 +49,8 @@ pub struct House {
     pub creaks: Vec<[f32; 2]>,
     pub lit: Vec<[f32; 3]>,
     pub nodes: Vec<[f32; 2]>,
+    /// The one by the fuse box.
+    pub fuse: usize,
     pub nights: Vec<Tonight>,
     /// From one node towards another, which comes next.
     pub routes: Vec<Vec<usize>>,
@@ -62,10 +66,15 @@ fn rows<const N: usize>(value: &serde_json::Value) -> Vec<[f32; N]> {
         .collect()
 }
 
+/// Where the game is: this one, or the copy that `GAME` says.
+fn game() -> PathBuf {
+    std::env::var_os("GAME").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), PathBuf::from)
+}
+
 impl House {
     fn read() -> Self {
-        let text = include_str!("house.json");
-        let v: serde_json::Value = serde_json::from_str(text).expect("house.json reads");
+        let text = std::fs::read_to_string(game().join("tests/runtime/house.json")).expect("the house is written down");
+        let v: serde_json::Value = serde_json::from_str(&text).expect("house.json reads");
         let list = |v: &serde_json::Value| -> Vec<f32> {
             let numbers = v.as_array().expect("a list").iter();
             numbers.map(|n| n.as_f64().expect("a number") as f32).collect()
@@ -89,9 +98,11 @@ impl House {
                     treats: rows(&n["treats"]),
                     ducks: rows(&n["ducks"]),
                     monitors: rows(&n["monitors"]),
+                    dark: n["dark"].as_bool().expect("a yes or no"),
                     rounds: WALKERS.map(|who| round(&who.to_lowercase())),
                 }
             }).collect(),
+            fuse: v["fuse"].as_u64().expect("a node") as usize,
             routes: v["routes"].as_array().expect("rows").iter().map(|r| list(r).iter().map(|n| *n as usize).collect()).collect(),
         }
     }
@@ -167,8 +178,7 @@ pub struct Night {
 impl Night {
     /// The game, just opened, on its title.
     pub fn open(size: [f32; 2]) -> Self {
-        let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let run = ProjectRun::open(&project, size).expect("the game opens");
+        let run = ProjectRun::open(&game(), size).expect("the game opens");
         let mut night = Self { run, dt: STEP, time: 0.0, n: 0 };
         night.run.connect(0);
         night.play(0.2);
@@ -184,7 +194,13 @@ impl Night {
 
     /// Out of bed on night `n` as `kid`: 0 Agnes, 1 Amund, 2 Alma.
     pub fn begin(n: usize, kid: u8) -> Self {
+        Self::begin_with(n, kid, 0)
+    }
+
+    /// The same, on an evening when the dice fall another way.
+    pub fn begin_with(n: usize, kid: u8, luck: u64) -> Self {
         let mut night = Self::open([412.0, 892.0]);
+        night.set("Night.tries", luck as f32);
         night.set("Night.kid", f32::from(kid));
         night.set("Night.n", n as f32);
         night.n = n;
@@ -332,6 +348,12 @@ const SOONER: f32 = 0.002;
 /// How far a baby monitor hears; and what a bot is after, besides the presents
 /// by their numbers: bed, or to switch one of those off.
 const LISTENS: f32 = 1.9;
+/// At the fuse box: how long Dad fumbles, how long the lights stay on after
+/// that, and how long he then needs to get over it.
+const FUMBLES: f32 = 1.9;
+const BLAZE: f32 = 1.7;
+const SULKS: f32 = 1.2;
+const FUSE: u8 = 12;
 const BED: usize = 1000;
 const RABBITS: usize = 2000;
 
@@ -364,6 +386,10 @@ struct Seen {
     nan: Nan,
     /// The baby monitors that are listening, one bit each.
     rabbits: u8,
+    /// How long Dad has been at the fuse box, and for how much longer the
+    /// lights are on.
+    fuse: f32,
+    blaze: f32,
 }
 
 /// What somebody can see for one slice of the time ahead.
@@ -549,23 +575,31 @@ impl Bot {
         };
         let nan = Nan { on: night.is("Nan.on"), awake: night.is("Nan.awake"), left: night.get("Nan.left"), clock: night.get("Nan.clock") };
         let rabbits = (0..4).map(|k| u8::from(night.is(&format!("Rabbits.on_{k}"))) << k).sum();
-        self.past.push(Seen { who: WALKERS.map(read), nan, rabbits });
+        let blaze = if night.is("Power.blaze") { night.get("Power.left") } else { 0.0 };
+        let fuse = if night.is("Power.trying") { (night.get("Power.soon") - 0.88) / 0.12 * FUMBLES } else { FUMBLES + BLAZE - blaze };
+        self.past.push(Seen { who: WALKERS.map(read), nan, rabbits, fuse, blaze });
     }
 
-    /// Where somebody will be and look, slice by slice, as far as can be told.
-    fn guess(&self, who: Grownup, round_of: &Round, slice: f32) -> Vec<Look> {
+    /// Where somebody will be and look, slice by slice, as far as can be told,
+    /// and in which of them they will have the lights on.
+    fn guess(&self, who: Grownup, round_of: &Round, slice: f32, fuse: f32, blaze: &mut [bool]) -> Vec<Look> {
         let h = house();
         let (mut at, mut yaw, mut to, mut goal) = (who.at, who.yaw, who.to, who.goal);
         let mut stop = who.stop;
         let mut pause = 0.0;
         let mut spread = 0.0_f32;
         // 2 on the round, 3 looking about, 4 wondering, 5 coming, 6 searching.
-        let mut round = who.mode == 2 || who.mode == 3;
+        let mut round = who.mode == 2 || who.mode == 3 || who.mode == FUSE;
+        let mut fuse = (who.mode == FUSE).then_some(fuse.max(0.0));
         match who.mode {
             3 => pause = 1.0,
             4 => pause = 0.4,
             6 => pause = 1.5,
             _ => {}
+        }
+        if who.mode == FUSE && !round_of.stops.is_empty() {
+            goal = h.nodes[round_of.stops[stop]];
+            to = goal;
         }
         if who.mode == 3 && self.skill.knows_round && !round_of.stops.is_empty() {
             // The next stop is already on her mind.
@@ -575,7 +609,7 @@ impl Bot {
         let node = |p: [f32; 2]| (0..h.nodes.len()).min_by(|a, b| apart(h.nodes[*a], p).total_cmp(&apart(h.nodes[*b], p))).expect("a node");
         let mut out = vec![];
         let mut before = yaw;
-        for _ in 0..SLICES {
+        for lights in blaze.iter_mut().take(SLICES) {
             // Whoever turns sweeps a torch across everything in between.
             let turn = swing(before, yaw);
             out.push(Look { from: floor().square(at), at, yaw: before + turn / 2.0, spread: spread.max(turn.abs() / 2.0), far: 4.8, wide: 31.0, worth: 1.0 });
@@ -585,6 +619,21 @@ impl Bot {
             for _ in 0..6 {
                 if left <= 0.0 {
                     break;
+                }
+                if let Some(since) = fuse {
+                    // Fumbling, then lights, then none, and he gets over it.
+                    let next = [FUMBLES, FUMBLES + BLAZE, FUMBLES + BLAZE + SULKS].into_iter().find(|t| *t > since + 0.001);
+                    let Some(next) = next else {
+                        fuse = None;
+                        continue;
+                    };
+                    let some = (next - since).min(left);
+                    yaw = if since < FUMBLES - 0.001 { 90.0 } else { -80.0 };
+                    spread = 0.0;
+                    *lights |= (FUMBLES - 0.001..FUMBLES + BLAZE - 0.001).contains(&since);
+                    fuse = Some(since + some);
+                    left -= some;
+                    continue;
                 }
                 if pause > 0.0 {
                     let some = f32::min(pause, left);
@@ -625,6 +674,9 @@ impl Bot {
                     break;
                 }
                 pause = round_of.looks[stop];
+                if house().nights[self.n].dark && round_of.stops[stop] == h.fuse {
+                    fuse = Some(0.0);
+                }
                 stop = (stop + 1) % round_of.stops.len();
                 goal = h.nodes[round_of.stops[stop]];
                 to = goal;
@@ -746,7 +798,14 @@ impl Bot {
     fn ways(&self, seen: Seen, slice: f32) -> Vec<Vec<Look>> {
         let tonight = &house().nights[self.n];
         let up = seen.who.iter().zip(&tonight.rounds).filter(|(g, _)| g.up);
-        let mut out: Vec<_> = up.map(|(g, round)| self.guess(*g, round, slice)).collect();
+        let mut blaze: Vec<bool> = (0..SLICES).map(|t| t as f32 * slice < seen.blaze).collect();
+        let mut out: Vec<_> = up.map(|(g, round)| self.guess(*g, round, slice, seen.fuse, &mut blaze)).collect();
+        // With the lights on, everybody sees far and wide.
+        for looks in &mut out {
+            for (look, _) in looks.iter_mut().zip(&blaze).filter(|(_, lights)| **lights) {
+                (look.far, look.wide) = (8.0, 55.0);
+            }
+        }
         if seen.nan.on {
             out.push(self.guess_nan(seen.nan, slice));
         }
@@ -784,7 +843,7 @@ impl Bot {
         if look.far <= 0.0 {
             return 0.0;
         }
-        let lit = look.far < 5.0 && house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
+        let lit = look.far < 5.0 && !house().nights[self.n].dark && house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
         let (reach, wide) = if lit { (8.0, 55.0) } else { (look.far, look.wide) };
         if d > reach + self.skill.wary || !f.in_view(look.from, i) {
             return if d < 0.9 { 30.0 * look.worth } else { 0.0 };

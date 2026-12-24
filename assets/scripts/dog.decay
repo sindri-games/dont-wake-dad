@@ -31,7 +31,8 @@ script Dog {
     on NightFalls() { x = 8.85; z = 5.05; yaw = 160.0; up = false; drowsy = 0.0; lie(); }
 
     on Noise(nx, nz, loud, kind) {
-        if up || kind == 4.0 || drowsy > 0.0 || !Night.live || dog_deaf(Night.n) { return; }
+        // It has got used to Dustin.
+        if up || kind == 4.0 || kind == 6.0 || drowsy > 0.0 || !Night.live || dog_deaf(Night.n) { return; }
         if away(x, z, nx, nz) < loud * 1.1 { wake(); }
     }
 

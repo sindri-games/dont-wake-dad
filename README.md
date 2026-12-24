@@ -16,6 +16,7 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **Dustin** is a robot vacuum cleaner. He hums louder than you tiptoe, and he takes passengers.
 - **Grandma** visits on the 21st. She hears nothing, sees everything, and wants a kiss. Loudly.
 - **Rabbits** are baby monitors, on the 22nd. Whatever makes a noise inside the circle round one brings Mom, fast. Stand still beside one to switch it off, until she finds it.
+- **The power** is out on the 23rd, because Dad plugged in one more string of lights. Everybody is up, and torches are all there is to see by. Dad keeps finding the fuse box: for a moment every light in the house comes on, and everybody can see right across the room.
 - Pale boards creak, ducks squeak, and rugs are quiet.
 
 Agnes is quiet and slow, Alma fast and loud, Amund in between.
@@ -38,7 +39,7 @@ The tools need Python with Pillow and numpy.
 | `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
 | `tools/ui_art.py`, `tools/calendar_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; the calendar; portraits, taken in the engine; every sound and song |
-| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `robot`, `nan`, `monitor`, `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
+| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
 A frame is drawn on a phone up to three times over, once for each light that
 casts shadows, so every model is one mesh with one material and only what can be
@@ -53,4 +54,4 @@ cargo test --release --manifest-path tests/runtime/Cargo.toml
 `tests/runtime` runs the real game without a window. The tests put a
 child in all sorts of trouble and see what happens. `cargo run --release --bin nights`
 has three bots of different skill play every night, to see how hard they are
-(`-- 4 20` for four times each, and only the 20th), and `--bin cost` says where the time in a frame goes.
+(`-- 4 20` for four times each, and only the 20th; `GAME=` another copy of the game to try something out), and `--bin cost` says where the time in a frame goes.

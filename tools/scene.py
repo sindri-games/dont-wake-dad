@@ -133,6 +133,10 @@ def scene():
     for i in range(3):
         b = house.LOW[f"bed-{i}"]
         e.append(entity(f"quilt-{i}", model(f"quilt-{i}"), ((b[0] + b[2]) / 2, 0.4, 1.38)))
+    # What shines, apart from what it hangs on, so that it can go out.
+    e += [entity(name, model(name)) for name in ("lit-lamp", "lit-fridge", "lit-star", "lit-tree-0", "lit-tree-1")]
+    e += [entity(name, model(name), off=True) for name in ("strings", "lit-strings-0", "lit-strings-1")]
+    e += [entity(f"spark-{i}", model("spark"), off=True) for i in range(4)]
     # Laid out by sneak.decay, for the night in question.
     for i in range(nights.SLOTS):
         e.append(entity(f"treat-{i}", model(f"present-{i}" if i != nights.COOKIE else "cookie"), (0, 0, 0), (0, i * 34, 0), off=True))
@@ -145,6 +149,7 @@ def scene():
         e.append(entity(f"{who}-mind", script("Grownup", "grownup", who=1 + ("mom", "dad").index(who))))
         e.append(entity(f"{who}-torch", light("spot", [1.0, 0.8, 0.45], 42.0, 7.0, 25, 31), (0.85, 1.15, 0.3), (-20, -90, 0), parent=who, off=who == "dad"))
         e.append(entity(f"{who}-flashlight", model("flashlight"), (0.42, 1.12, 0.32), (0, 0, -14), parent=who, off=who == "dad"))
+        e.append(entity(f"{who}-eyes", model("eyes"), (0.3, JOINTS[who]["neck"] + 0.3, 0), parent=f"{who}-body", off=True))
         for sign in ("ask", "alarm"):
             e.append(entity(f"{who}-{sign}", model(sign), (x, 2.1, z), (-48, 0, 0), 0.26, off=True))
     e += person("nan", (12.2, 0, 7.85), off=True)
@@ -174,7 +179,7 @@ def scene():
     e += [decal("dial", "spot", 2.6, [0.42, 1, 0, 1], layer=3), decal("goal", "spot", 2.6, [0.75, 1, 1, 2], layer=3)]
     for i in range(3):
         e.append(entity(f"zed-{i}", model("zed"), (12, 1.6, 4.9), off=True))
-    for id, name, source in (("sneak", "Sneak", "sneak"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
+    for id, name, source in (("sneak", "Sneak", "sneak"), ("lights", "Lights", "power"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
         e.append(entity(id, script(name, source)))
     e += ui.screens()
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}

@@ -1,7 +1,7 @@
 // Mom, who walks the house with a torch, and Dad, who sleeps by the fire
 // until somebody is loud enough. Some nights she sleeps and he walks.
 
-enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed }
+enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed, Fuse }
 
 // Where each of them is and is going, for whoever needs to know: how sure they
 // are that somebody is up, whether they have a child in sight, and how near
@@ -31,6 +31,7 @@ state Dad {
     var goal_x: number = 0.0;
     var goal_z: number = 0.0;
     var pace: number = 0.0;
+    var stop: number = 0.0;
     var mode = Mode.Doze;
     var up: bool = false;
     var sure: number = 0.0;
@@ -45,6 +46,13 @@ shared const SIGHT: number = 4.8;
 shared const SIGHT_WIDE: number = 31.0;
 const SIGHT_LIT: number = 8.0;
 const SIGHT_LIT_WIDE: number = 55.0;
+
+// How long Dad fumbles before the lights come on, and how long he is lost for
+// words when they have gone out again.
+shared const FUMBLES: number = 1.9;
+const SULKS: number = 1.2;
+// How fast they go when nothing is the matter.
+const STROLL: number = 1.1;
 
 // Who is who, here and in everything that is said: the child is 0.
 shared const MOM: number = 1.0;
@@ -84,6 +92,15 @@ script Grownup {
     // How fast they come to see what it was, and whether a rabbit called.
     var hurry: number = 1.5;
     var called: bool = false;
+    // How far they have stepped aside for one another, how long since they last
+    // had a word, and what he will answer, and when.
+    var aside: number = 0.0;
+    var chatted: number = 0.0;
+    var chat: number = 0.0;
+    var answer: number = 0.0;
+    // From every stop on his round, how many seconds are left to the fuse.
+    var ahead: List<number> = [];
+    var most: number = 1.0;
 
     // The way there: straight to the goal, or by way of a point.
     var goal_x: number = 0.0;
@@ -102,6 +119,7 @@ script Grownup {
     var ask: Entity;
     var alarm: Entity;
     var cone: Entity;
+    var eyes: Entity;
 
     fn start() {
         nx = node_x(); nz = node_z(); next = routes();
@@ -114,6 +132,7 @@ script Grownup {
         ask = World.find(name + "-ask");
         alarm = World.find(name + "-alarm");
         cone = World.find(name + "-sight");
+        eyes = World.find(name + "-eyes");
         settle();
     }
 
@@ -125,6 +144,9 @@ script Grownup {
         clock = 0.0; snore = 0.0; brush = false;
         reach = SIGHT; wide = SIGHT_WIDE;
         dream = 4.0; cookie = false; called = false;
+        aside = 0.0; chatted = 5.0; answer = 0.0;
+        World.set_active(eyes, false);
+        ahead_of_them();
         let me = Person.on(body);
         me.face = Face.Awake;
         me.y = 0.0;
@@ -141,8 +163,9 @@ script Grownup {
             x = nx[from]; z = nz[from];
             yaw = heading(nx[stops[stop]] - x, nz[stops[stop]] - z);
             look_yaw = yaw;
-            pace = 1.1;
+            pace = STROLL;
             go(nx[stops[stop]], nz[stops[stop]]);
+            count_ahead();
         } else if dad {
             mode = Mode.Doze;
             x = SEAT_X; z = SEAT_Z; yaw = 0.0;
@@ -355,9 +378,12 @@ script Grownup {
             me.pose = Pose.Torch;
             yaw = look_yaw + sin(clock * 1.5) * 26.0;
             show(0.0);
+            if night_dark(Night.n) { staged(dt); }
             place();
             return;
         }
+        if World.is_active(eyes) { World.set_active(eyes, false); ahead_of_them(); }
+        if night_dark(Night.n) { smalltalk(dt); }
         // On her round, in doubt, and quite certain.
         me.face = Face.Awake;
         if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search || sure > 0.0 { me.face = Face.Wary; }
@@ -374,6 +400,119 @@ script Grownup {
         show(min(0.99, mark));
         paint(dt, d);
         tell();
+    }
+
+    // --- When the lights go out -------------------------------------------------
+
+    // Where the torch lights up the floor: as in tools/scene.py.
+    fn ahead_of_them() {
+        torch.transform.position = Vec3(0.85, 1.15, 0.3);
+        torch.transform.rotation = turned(-20.0, -90.0, 0.0);
+    }
+
+    // How it came about: he is delighted, she is not, and then there are only
+    // eyes to be seen, until she finds her torch.
+    fn staged(dt: number) {
+        let me = Person.on(body);
+        let was = clock - dt - BEFORE;
+        let t = clock - BEFORE;
+        let lights_up = t > 1.7;
+        World.set_active(torch, lights_up && !dad);
+        World.set_active(lamp, lights_up && !dad);
+        // From her hand, and right in his face.
+        torch.transform.position = Vec3(0.15, 1.45, 0.3);
+        torch.transform.rotation = turned(4.0, -90.0, 0.0);
+        if t < 0.0 {
+            if dad { me.pose = Pose.Cheer; me.face = Face.Happy; yaw = -100.0; } else { me.pose = Pose.Cross; me.face = Face.Wary; yaw = -40.0; }
+        } else if dad {
+            me.pose = Pose.Oops; me.face = Face.Awake; yaw = -125.0;
+            if !lights_up { me.pose = Pose.Stand; }
+        } else { me.pose = Pose.Torch; me.face = Face.Wary; yaw = heading(Dad.x - x, Dad.z - z); if !lights_up { yaw = -70.0; } }
+        // Blinking, twice.
+        let look = t > 0.25 && t < 1.75;
+        if World.is_active(eyes) != look { World.set_active(eyes, look); }
+        var wink = 1.0;
+        var beat = t - 0.75;
+        if !dad { beat = t - 1.05; }
+        if beat > 0.0 && beat < 0.09 || beat > 0.2 && beat < 0.29 { wink = 0.08; }
+        eyes.transform.scale = Vec3(1.0, wink, 1.0);
+        if dad {
+            if was < 0.45 - BEFORE && t >= 0.45 - BEFORE { Say.emit(DAD, "One MORE string!", 1.2); }
+            if was < 0.8 && t >= 0.8 { Say.emit(DAD, "...Oops.", 0.9); }
+            if was < 3.35 && t >= 3.35 { Say.emit(DAD, "...Nothing.", 1.2); }
+        } else {
+            if was < 1.7 && t >= 1.7 { Audio.play("audio/click.wav", 0.7); }
+            if was < 1.85 && t >= 1.85 { Say.emit(MOM, "What did you DO?", 1.5); }
+        }
+    }
+
+    // How long the rest of his round takes to the fuse, from every stop on it.
+    fn count_ahead() {
+        ahead = [];
+        for s in stops { ahead.push(0.0); }
+        if !dad || !night_dark(Night.n) { return; }
+        most = 1.0;
+        // Twice round, backwards, so that wherever it is, it has been passed.
+        var left = 0.0;
+        for i in 0..stops.length * 2.0 {
+            let k = (stops.length * 2.0 - 1.0 - i) % stops.length;
+            let after = (k + 1.0) % stops.length;
+            left += away(nx[stops[k]], nz[stops[k]], nx[stops[after]], nz[stops[after]]) / STROLL + looks[k];
+            if stops[k] == FUSE { left = 0.0; }
+            ahead[k] = left;
+            most = max(most, left);
+        }
+    }
+
+    // How soon the lights come on, for whoever would rather not be seen. While
+    // he is after somebody, or somebody is after him, nothing comes of it.
+    fn count_down() {
+        // Whatever took him away from it, he will have to begin again.
+        if mode != Mode.Fuse { Power.trying = false; }
+        if Power.trying { Power.soon = max(Power.soon, min(1.0, 0.88 + 0.12 * clock / FUMBLES)); return; }
+        if mode == Mode.Fuse { Power.soon = 0.0; }
+        if mode != Mode.Patrol && mode != Mode.Look { return; }
+        var left = ahead[stop] + away(x, z, nx[stops[stop]], nz[stops[stop]]) / STROLL;
+        if mode == Mode.Look { left += wait; }
+        Power.soon = 0.88 * (1.0 - min(1.0, left / most));
+    }
+
+    // Him at the fuse box: it works, and then it does not.
+    fn fumble(dt: number) {
+        let me = Person.on(body);
+        let was = clock - dt;
+        if clock < FUMBLES {
+            me.pose = Pose.Fiddle; me.face = Face.Wary;
+            yaw += swing(yaw, 90.0) * (1.0 - exp(-dt * 8.0));
+            return;
+        }
+        if was < FUMBLES { Power.trying = false; Blaze.emit(); Say.emit(DAD, dad_beams(), 1.5); }
+        yaw += swing(yaw, -80.0) * (1.0 - exp(-dt * 14.0));
+        me.pose = Pose.Cheer; me.face = Face.Happy;
+        if clock < FUMBLES + BLAZE { return; }
+        if was < FUMBLES + BLAZE + 0.35 && clock >= FUMBLES + BLAZE + 0.35 { Say.emit(DAD, dad_fails(), 1.4); }
+        me.pose = Pose.Oops; me.face = Face.Oh;
+        if clock > FUMBLES + BLAZE + SULKS { mode = Mode.Patrol; pace = STROLL; go(nx[stops[stop]], nz[stops[stop]]); }
+    }
+
+    // What he says to himself, and what she says to him when they meet.
+    fn smalltalk(dt: number) {
+        let calm = (Mom.mode == Mode.Patrol || Mom.mode == Mode.Look) && (Dad.mode == Mode.Patrol || Dad.mode == Mode.Look) && Night.live;
+        if dad {
+            dream -= dt;
+            if dream > 0.0 || !calm || mode != Mode.Patrol || away(x, z, Mom.x, Mom.z) < 3.0 { return; }
+            dream = Random.range(9.0, 15.0);
+            Say.emit(DAD, dad_mutters(), 2.0);
+            Audio.play("audio/dad-mumble.wav", clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6));
+            return;
+        }
+        chatted -= dt;
+        if answer > 0.0 { answer -= dt; if answer <= 0.0 { Say.emit(DAD, dad_answers(chat), 1.5); } }
+        if chatted > 0.0 || !calm || away(x, z, Dad.x, Dad.z) > 2.1 || !in_view(x, z, Dad.x, Dad.z) { return; }
+        chatted = 14.0;
+        chat = (chat + Random.int(1.0, CHATS - 1.0)) % CHATS;
+        Say.emit(MOM, mom_asks(chat), 1.5);
+        answer = 1.15;
     }
 
     // Right up to them, a word with them, and back to bed under an arm.
@@ -459,12 +598,15 @@ script Grownup {
             }
             Mode.Patrol => {
                 if walk(dt) {
+                    let fuse = dad && stops[stop] == FUSE && !Power.on;
                     wait = looks[stop];
                     look_yaw = yaw;
                     stop = (stop + 1.0) % stops.length;
-                    if wait > 0.0 { mode = Mode.Look; clock = 0.0; } else { go(nx[stops[stop]], nz[stops[stop]]); }
+                    if fuse { mode = Mode.Fuse; clock = 0.0; Power.trying = true; Say.emit(DAD, dad_fiddles(), 1.4); Audio.play("audio/fuse.wav", 0.7); }
+                    else if wait > 0.0 { mode = Mode.Look; clock = 0.0; } else { go(nx[stops[stop]], nz[stops[stop]]); }
                 }
             }
+            Mode.Fuse => { fumble(dt); }
             Mode.Look => {
                 wait -= dt;
                 yaw = look_yaw + sin(clock * 2.2) * 48.0;
@@ -481,7 +623,7 @@ script Grownup {
                 wait -= dt;
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
-                    pace = 1.1;
+                    pace = STROLL;
                     if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
                     if stops.length == 0.0 { mode = Mode.Return; go(12.75, SEAT_Z); }
                     else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
@@ -546,8 +688,15 @@ script Grownup {
 
     fn place() {
         let me = Person.on(body);
-        me.x = x;
-        me.z = z;
+        // Whoever comes the other way is given room, on the right.
+        var room = 0.0;
+        var other = Vec2(Dad.x, Dad.z);
+        if dad { other = Vec2(Mom.x, Mom.z); }
+        if Night.live && Mom.up && Dad.up { room = 0.36 * clamp((1.7 - away(x, z, other.x, other.y)) / 0.8, 0.0, 1.0); }
+        aside += clamp(room - aside, -0.02, 0.02);
+        let a = me.facing * PI / 180.0;
+        me.x = x + sin(a) * aside;
+        me.z = z + cos(a) * aside;
         me.yaw = yaw;
     }
 
@@ -561,9 +710,10 @@ script Grownup {
         }
         var to = Vec2(goal_x, goal_z);
         if hop >= 0.0 { to = Vec2(nx[hop], nz[hop]); }
+        if dad && !Power.on && Night.live { count_down(); }
         if dad {
             Dad.x = x; Dad.z = z; Dad.yaw = Person.on(body).facing; Dad.up = up; Dad.sure = sure; Dad.sees = watched > 0.0; Dad.near = near;
-            Dad.to_x = to.x; Dad.to_z = to.y; Dad.goal_x = goal_x; Dad.goal_z = goal_z; Dad.pace = pace; Dad.mode = mode;
+            Dad.to_x = to.x; Dad.to_z = to.y; Dad.goal_x = goal_x; Dad.goal_z = goal_z; Dad.pace = pace; Dad.mode = mode; Dad.stop = stop;
         } else {
             Mom.x = x; Mom.z = z; Mom.yaw = Person.on(body).facing; Mom.up = up; Mom.sure = sure; Mom.sees = watched > 0.0; Mom.near = near;
             Mom.to_x = to.x; Mom.to_z = to.y; Mom.goal_x = goal_x; Mom.goal_z = goal_z; Mom.pace = pace; Mom.mode = mode; Mom.stop = stop;

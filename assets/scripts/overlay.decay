@@ -2,6 +2,15 @@
 // the thumb came down, and a mark at the edge of the screen for a grown-up who
 // is just past it.
 
+// How high up the marks are, one that is not there being far below.
+state Marks {
+    var mom: number = -9.0;
+    var dad: number = -9.0;
+}
+
+// Two marks on the same side stay this far from each other.
+const APART: number = 0.19;
+
 script Overlay {
     var ring: Entity;
     var soft: Entity;
@@ -36,20 +45,39 @@ script Overlay {
             ring.transform.position = at; soft.transform.position = at; hot.transform.position = at;
             knob.transform.position = to; knob_hot.transform.position = to;
         }
-        edge(mom, mom_arrow, Mom.up, Mom.x, Mom.z, Mom.near);
-        edge(dad, dad_arrow, Dad.up, Dad.x, Dad.z, Dad.near);
+        let was_mom = Marks.mom;
+        let was_dad = Marks.dad;
+        Marks.mom = height(Mom.up, Mom.x, Mom.z);
+        Marks.dad = height(Dad.up, Dad.x, Dad.z);
+        let gap = APART - abs(Marks.mom - Marks.dad);
+        if Marks.mom > -9.0 && Marks.dad > -9.0 && gap > 0.0 && (on_screen(Mom.x, 0.8, Mom.z).x > 0.0) == (on_screen(Dad.x, 0.8, Dad.z).x > 0.0) {
+            // Whoever was the higher one stays that.
+            var up = 1.0;
+            if was_mom > -9.0 && was_dad > -9.0 { if was_mom < was_dad { up = -1.0; } } else if Marks.mom < Marks.dad { up = -1.0; }
+            let middle = (Marks.mom + Marks.dad) * 0.5;
+            Marks.mom = middle + up * APART * 0.5;
+            Marks.dad = middle - up * APART * 0.5;
+        }
+        edge(mom, mom_arrow, Marks.mom, Mom.x, Mom.z, Mom.near);
+        edge(dad, dad_arrow, Marks.dad, Dad.x, Dad.z, Dad.near);
     }
 
-    fn edge(face: Entity, arrow: Entity, up: bool, x: number, z: number, near: number) {
-        var on = up && Night.live && !Night.paused && away(x, z, Night.x, Night.z) < 9.0;
+    // Where on the edge somebody's mark goes, if they need one.
+    fn height(up: bool, x: number, z: number) -> number {
+        if !up || !Night.live || Night.paused || away(x, z, Night.x, Night.z) >= 9.0 { return -9.0; }
         let at = on_screen(x, 0.8, z);
-        let side = Viewport.aspect;
-        if abs(at.x) < side + 0.02 { on = false; }
+        if abs(at.x) < Viewport.aspect + 0.02 { return -9.0; }
+        return clamp(at.y, -0.62, 0.5);
+    }
+
+    fn edge(face: Entity, arrow: Entity, py: number, x: number, z: number, near: number) {
+        let on = py > -9.0;
         show(face, on); show(arrow, on);
         if !on { return; }
+        let at = on_screen(x, 0.8, z);
+        let side = Viewport.aspect;
         let s = 0.13 + 0.05 * near + 0.012 * sin(clock * (5.0 + near * 9.0));
         let px = sign(at.x) * (side - 0.1);
-        let py = clamp(at.y, -0.62, 0.5);
         face.transform.position = Vec3(px, py, 0.0);
         face.transform.scale = Vec3(s, s, 1.0);
         arrow.transform.position = Vec3(sign(at.x) * (side - 0.018), py, 0.0);

@@ -21,7 +21,7 @@ struct Played {
 
 /// One night told second by second, up to its end.
 fn tell(name: &str, skill: house::Skill, n: usize, kid: u8, seed: u64) {
-    let mut night = Night::begin(n, kid).slowly();
+    let mut night = Night::begin_with(n, kid, seed).slowly();
     let mut bot = Bot::new(n, skill, seed);
     let mut lines = vec![];
     let mut next = 0.0;
@@ -85,7 +85,7 @@ fn main() {
         for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
             scope.spawn(|| {
                 while let Some((name, skill, n, kid, seed)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)).copied() {
-                    let mut night = Night::begin(n, kid).slowly();
+                    let mut night = Night::begin_with(n, kid, seed).slowly();
                     let ending = Bot::new(n, skill, seed).play(&mut night, 180.0);
                     done.lock().expect("no panic").push(Played {
                         name, n, kid, seed, ending, got: night.get("Night.got"), phews: night.get("Night.phews"), noticed: night.is("Night.noticed"), time: night.time, at: night.child(),

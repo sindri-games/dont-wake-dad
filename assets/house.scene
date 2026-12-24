@@ -659,6 +659,349 @@
    }
   },
   {
+   "id": "lit-lamp",
+   "name": "lit-lamp",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-lamp.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "lit-fridge",
+   "name": "lit-fridge",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-fridge.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "lit-star",
+   "name": "lit-star",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-star.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "lit-tree-0",
+   "name": "lit-tree-0",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-tree-0.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "lit-tree-1",
+   "name": "lit-tree-1",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-tree-1.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "strings",
+   "name": "strings",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/strings.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "lit-strings-0",
+   "name": "lit-strings-0",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-strings-0.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "lit-strings-1",
+   "name": "lit-strings-1",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/lit-strings-1.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "spark-0",
+   "name": "spark-0",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/spark.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "spark-1",
+   "name": "spark-1",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/spark.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "spark-2",
+   "name": "spark-2",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/spark.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "spark-3",
+   "name": "spark-3",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/spark.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
    "id": "treat-0",
    "name": "treat-0",
    "transform_3d": {
@@ -3329,6 +3672,36 @@
    }
   },
   {
+   "id": "mom-eyes",
+   "name": "mom-eyes",
+   "parent": "mom-body",
+   "transform_3d": {
+    "position": [
+     0.3,
+     1.06,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/eyes.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
    "id": "mom-ask",
    "name": "mom-ask",
    "transform_3d": {
@@ -4029,6 +4402,36 @@
    "components": {
     "sindri.model": {
      "asset": "models/flashlight.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "dad-eyes",
+   "name": "dad-eyes",
+   "parent": "dad-body",
+   "transform_3d": {
+    "position": [
+     0.3,
+     1.1,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/eyes.glb",
      "layer": 0
     }
    },
@@ -6658,6 +7061,34 @@
    }
   },
   {
+   "id": "lights",
+   "name": "lights",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.script": {
+     "script": "Lights",
+     "source": "scripts/power.decay"
+    }
+   }
+  },
+  {
    "id": "effects",
    "name": "effects",
    "transform_3d": {
@@ -8459,6 +8890,187 @@
     "weave.style": {
      "classes": [
       "door-star-5-2",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-6",
+   "name": "door-6",
+   "parent": "screen-calendar",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-6",
+      "door"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 100,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.button": {
+     "label": "23 December"
+    }
+   }
+  },
+  {
+   "id": "door-face-6",
+   "name": "door-face-6",
+   "parent": "door-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-face-6",
+      "door-face"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/night-23.png",
+     "anchor": "center",
+     "layer": 101
+    }
+   }
+  },
+  {
+   "id": "door-word-6",
+   "name": "door-word-6",
+   "parent": "door-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-word-6",
+      "words",
+      "door-word"
+     ]
+    },
+    "sindri.ui.text": {
+     "text": "23",
+     "font": "fonts/LilitaOne-Regular.ttf",
+     "font_size": 0.06,
+     "line_height": 0.07,
+     "anchor": "center",
+     "layer": 104,
+     "bounds": [
+      0.0,
+      0.0
+     ],
+     "wrap": "word",
+     "outline": {
+      "width": 0.004,
+      "color": [
+       0.008,
+       0.006,
+       0.042,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "door-stars-6",
+   "name": "door-stars-6",
+   "parent": "door-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-stars-6",
+      "door-stars"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 103,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    },
+    "sindri.ui.layout": {
+     "direction": "row",
+     "spacing": 0.0,
+     "align": "center",
+     "justify": "center"
+    }
+   }
+  },
+  {
+   "id": "door-star-6-0",
+   "name": "door-star-6-0",
+   "parent": "door-stars-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-6-0",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-6-1",
+   "name": "door-star-6-1",
+   "parent": "door-stars-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-6-1",
+      "door-star"
+     ]
+    },
+    "sindri.ui.image": {
+     "texture": "textures/star-on.png",
+     "anchor": "center",
+     "layer": 105
+    }
+   }
+  },
+  {
+   "id": "door-star-6-2",
+   "name": "door-star-6-2",
+   "parent": "door-stars-6",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "door-star-6-2",
       "door-star"
      ]
     },

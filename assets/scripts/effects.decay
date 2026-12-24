@@ -88,6 +88,8 @@ script Effects {
     on Heard(x, z) { ring(x, z, 0.95, 2.0); }
     on Crackle(x, z) { ring(x, z, LISTENS, 2.0); }
 
+    on Blaze() { if Night.live && !Night.hidden { Say.emit(0.0, child_blinks(), 1.1); } }
+
     on Phew() {
         if !Night.live { return; }
         Night.phews += 1.0;

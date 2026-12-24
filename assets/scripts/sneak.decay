@@ -48,6 +48,9 @@ state Night {
     var noticed: bool = false;
     // Which child: 0 Agnes, 1 Amund, 2 Alma.
     var kid: number = 1.0;
+    // What the dice go by, and how often somebody has set out tonight.
+    var luck: number = 0.0;
+    var tries: number = 0.0;
 }
 
 // How far the thumb is pulled, -1 to 1, right and down, and from where.
@@ -433,8 +436,8 @@ script Sneak {
         Night.hidden = in_place && Night.still > 0.2;
         Night.spot = spot;
         if Night.hidden && !was && spot >= 0.0 { Audio.play("audio/hide.wav", 0.5); }
-        Night.lit = false;
-        for i in 0..POOLS { if away(Night.x, Night.z, lx[i], lz[i]) < lr[i] { Night.lit = true; } }
+        Night.lit = Power.blaze;
+        if Power.on { for i in 0..POOLS { if away(Night.x, Night.z, lx[i], lz[i]) < lr[i] { Night.lit = true; } } }
     }
 
     // Standing still beside one is all it takes, and it rattles. What has been

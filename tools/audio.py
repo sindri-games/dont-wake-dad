@@ -209,6 +209,41 @@ def rabbits():
     save("radio-on", chime((67, 79), 0.1, 0.3, 12), 0.5)
 
 
+def fuses():
+    # Carols from a music box that runs out of electricity; what that sounds
+    # like; somebody at the fuse box; lights, for a moment; and a torch.
+    beat, out = 0.118, np.zeros(int(1.75 * RATE))
+    line = ((79, 1.5), (77, .5), (76, 1), (74, 1), (72, 1), (74, 1), (76, 1), (72, 1), (74, .5), (76, .5), (77, .5), (74, .5), (76, 1.5), (74, .5), (72, 2))
+    at = 0.0
+    for n, long in line:
+        if at < 1.7:
+            for k, gain in ((n, 1.0), (n + 12, 0.45), (n - 12, 0.35)):
+                place(out, at, gain * bell(secs(0.5), hz(k), 9) * rise(secs(0.5)))
+        at += long * beat
+    save("carol", out, 0.6)
+    t = secs(1.15)
+    zap = np.sign(np.sin(2 * np.pi * 118 * t)) * (0.6 + 0.4 * hiss(t)) * np.where(t < 0.24, 1, 0) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 31 * t)))
+    down = np.where(t > 0.2, np.sin(2 * np.pi * np.cumsum(60 + 620 * np.exp(-np.maximum(0, t - 0.2) * 4.2)) / RATE) * np.exp(-np.maximum(0, t - 0.2) * 3.4), 0)
+    pop = np.zeros(len(t))
+    k = secs(0.12)
+    place(pop, 0.2, glide(k, 300, 60, 50) * fall(k, 26))
+    save("bzzt", low(zap, 4200) + 0.75 * np.tanh(1.6 * down) + 1.4 * pop, 0.8)
+    t = secs(1.9)
+    grow = (t / 1.9) ** 1.8
+    hum = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.5 * grow)) / RATE) / k for k, f in ((1, 100), (1.6, 200), (2.2, 301), (3, 600), (4.5, 1210)))
+    clicks = np.zeros(len(t))
+    for at, f in ((0.18, 1900), (0.42, 1500), (0.7, 2100), (1.02, 1700)):
+        k = secs(0.04)
+        place(clicks, at, np.sin(2 * np.pi * f * k) * fall(k, 150) + 0.6 * high(hiss(k), 3000) * fall(k, 200))
+    save("fuse", hum * (0.08 + 0.92 * grow) * (1 + 0.25 * grow * np.sign(np.sin(2 * np.pi * 24 * t))) + 1.5 * clicks, 0.6)
+    out = chime((72, 76, 79, 84), 0.045, 0.9, 4.5)
+    k = secs(0.9)
+    place(out, 0.1, 0.5 * sum(np.sin(2 * np.pi * hz(n) * k) for n in (60, 67, 72, 76)) * fall(k, 3) * rise(k, 0.01))
+    save("lights", out, 0.7)
+    t = secs(0.07)
+    save("click", np.sin(2 * np.pi * 2300 * t) * fall(t, 160) + 0.5 * np.roll(np.sin(2 * np.pi * 1500 * t) * fall(t, 200), int(0.02 * RATE)), 0.5)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors(), grandma(), rabbits()
+    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses()

@@ -31,10 +31,8 @@ script Director {
     var taught: number = 0.0;
     // For how much longer a rabbit has just told on them.
     var told: number = 0.0;
-    var flicker: number = 0.0;
     // Whether there was a thumb on the screen a moment ago.
     var held: bool = false;
-    var fire: Entity;
 
     fn e(name: String) -> Entity { return World.find(name); }
     fn pressed(name: String) -> bool { return Ui.is_pressed(e(name)); }
@@ -46,18 +44,15 @@ script Director {
         // Not the same words in the same order every evening.
         let evenings = Save.number("evenings", 0.0) + 1.0;
         Save.set_number("evenings", evenings);
-        Random.seed(evenings * 7919.0);
+        Night.luck = evenings * 7919.0;
         Night.kid = Save.number("kid", 1.0);
         Won.doors = clamp(Save.number("doors", 1.0), 1.0, NIGHTS);
         Night.n = Won.doors - 1.0;
-        fire = e("fire-light");
     }
 
     fn update(dt: number) {
         clock += dt;
         if !opened { opened = true; volume(); title(); }
-        flicker += dt;
-        fire.light.intensity = 5.0 + sin(flicker * 9.0) * 0.5 + sin(flicker * 23.0) * 0.4;
         match screen {
             Screen.Title => {
                 for i in 0..3 { if pressed("kid-" + i) { choose(i); } }
@@ -71,7 +66,7 @@ script Director {
                 }
             }
             Screen.Calendar => { leaf(); }
-            Screen.Opening => { if clock > 3.6 || clock > 0.4 && (enter() || Stick.held && !held) { night(); } }
+            Screen.Opening => { if clock > opening_long() || clock > 0.4 && (enter() || Stick.held && !held) { night(); } }
             Screen.Night => {
                 if ending < 0.0 {
                     if pressed("pause") || key("Escape") || key("P") { pause(!Night.paused); }
@@ -225,6 +220,8 @@ script Director {
         tip_hold = 0.0;
         Night.live = false;
         Night.opening = true;
+        Night.tries += 1.0;
+        Random.seed(Night.luck + Night.tries * 131.0);
         NightFalls.emit();
         for i in 0..3 {
             let k = Person.on(e(kid_name(i)));
@@ -239,8 +236,11 @@ script Director {
         Ui.set_text(e("opening-day"), (FIRST_DAY + Night.n) + " DECEMBER");
         Ui.set_text(e("opening-title"), night_title(Night.n));
         Ui.set_text(e("opening-line"), night_line(Night.n));
-        music("audio/sneak.ogg", 0.2);
+        // Carols, until something goes wrong with them.
+        if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.wav", 0.6); } else { music("audio/sneak.ogg", 0.2); }
     }
+
+    fn opening_long() -> number { if night_dark(Night.n) { return BEFORE + 4.6; } return 3.6; }
 
     fn night() {
         show(Screen.Night);
@@ -288,23 +288,34 @@ script Director {
     fn hud(dt: number) {
         var full = Night.wake;
         if Night.dad_up { full = 1.0; }
-        Ui.set_fill(e("wake-fill"), full);
         var dad = 0.0;
         if Night.dad_up { dad = 3.0; } else if Night.wake > 0.6 { dad = 2.0; } else if Night.snoring { dad = 1.0; }
+        // In the dark it shows how near he is to finding the fuse.
+        let fuse = Power.trying;
+        if night_dark(Night.n) {
+            full = Power.soon;
+            dad = 4.0;
+            if Power.soon > 0.7 { dad = 5.0; }
+            if fuse { dad = 6.0; }
+            if Power.blaze { dad = 7.0; full = 1.0; }
+        }
+        Ui.set_fill(e("wake-fill"), full);
         if dad != dad_is {
             dad_is = dad;
-            let words = ["...", "ZZZZZ", "HM...?", "DAD IS UP!"];
+            let words = ["...", "ZZZZZ", "HM...?", "DAD IS UP!", "DAD IS LOST", "GETTING WARM", "HIDE!", "LIGHTS!"];
             Ui.set_text(e("wake-word"), words[dad]);
-            Ui.set_class(e("wake"), "hot", dad > 1.0);
+            let up = dad == 3.0 || dad > 5.0;
+            Ui.set_class(e("wake"), "hot", up || dad == 2.0);
             World.set_active(e("dad-asleep"), dad < 2.0);
-            World.set_active(e("dad-awake"), dad == 2.0);
-            World.set_active(e("dad-up"), dad == 3.0);
+            World.set_active(e("dad-awake"), dad == 2.0 || dad == 4.0 || dad == 5.0);
+            World.set_active(e("dad-up"), up);
         }
         World.set_active(e("hidden"), Night.hidden && Night.live);
         let sure = max(max(Mom.sure, Dad.sure), Nan.sure);
         let seen = Night.live && sure > 0.12;
         told = max(0.0, told - dt);
-        Ui.set_class(e("tip-box"), "hot", seen || told > 0.0);
+        let lights = Night.live && (fuse || Power.blaze);
+        Ui.set_class(e("tip-box"), "hot", seen || lights || told > 0.0);
         if seen {
             var name = "MOM";
             if Dad.sure > Mom.sure { name = "DAD"; }
@@ -312,6 +323,10 @@ script Director {
             if Nan.sure >= 1.0 { say("GRANDMA FOUND YOU. RUN!", 0.5); }
             else if Night.hidden && (Mom.sees || Dad.sees) { say(name + " SAW YOU GO IN THERE!", 0.5); }
             else { say(name + " SEES SOMETHING. HIDE!", 0.5); }
+            return;
+        }
+        if lights {
+            if Power.blaze { say("LIGHTS! NOT A MOVE!", 0.3); } else { say("DAD FOUND THE FUSE. OUT OF SIGHT!", 0.3); }
             return;
         }
         tip_hold -= dt;
@@ -365,6 +380,7 @@ script Director {
         if Night.x < 5.0 && Night.z > 6.5 { return Where.Parents; }
         if away(Night.x, Night.z, 13.2, 1.7) < 2.4 { return Where.Tree; }
         if away(Night.x, Night.z, 5.7, 1.2) < 1.5 { return Where.Fridge; }
+        if !Power.on || Power.blaze { return Where.Dark; }
         return Where.Nowhere;
     }
 

@@ -60,8 +60,10 @@ LIT = [(5.6, 5.55, 1.15), (6.0, 1.6, 0.95)]
 # Where adults walk.
 NODES = [(6.0, 3.5), (7.5, 3.8), (9.0, 2.3), (8.6, 1.35), (7.5, 5.5), (3.7, 5.5), (1.6, 5.5), (9.3, 5.5), (3.7, 4.0),
          (3.7, 7.2), (3.9, 8.3), (7.5, 7.3), (9.3, 7.6), (9.2, 9.0), (7.5, 10.1), (10.75, 5.5), (10.8, 2.3), (11.9, 2.9),
-         (13.4, 3.6), (13.4, 5.0), (13.6, 7.2), (10.75, 7.1), (10.7, 9.0), (13.6, 9.3), (4.0, 9.9), (9.2, 10.1), (9.3, 3.5)]
+         (13.4, 3.6), (13.4, 5.0), (13.6, 7.2), (10.75, 7.1), (10.7, 9.0), (13.6, 9.3), (4.0, 9.9), (9.2, 10.1), (9.3, 3.5), (10.82, 0.85)]
 DAD_UP = 19
+# In front of the fuse box.
+FUSE = 27
 
 
 def solids(adult):
@@ -203,13 +205,13 @@ def decay():
         out.append(f"shared fn {name}() -> List<number> {{ return {lst(values)}; }}")
     for name, many in (("NODES", NODES), ("HIDES", HIDES), ("CREAKS", CREAKS), ("POOLS", LIT)):
         out.append(f"shared const {name}: number = {f(len(many))};")
-    out.append(f"shared const DAD_UP: number = {f(DAD_UP)};")
+    out += [f"shared const DAD_UP: number = {f(DAD_UP)};", f"shared const FUSE: number = {f(FUSE)};"]
     return "\n".join(out) + "\n"
 
 
 def for_tests():
     """The same, for `tests/runtime`."""
-    return {"wide": WIDE, "deep": DEEP, "solids": solids(False), "walls": walls(), "hides": [h[:4] for h in HIDES], "creaks": CREAKS, "lit": LIT, "nodes": NODES, "routes": routes()}
+    return {"wide": WIDE, "deep": DEEP, "solids": solids(False), "walls": walls(), "hides": [h[:4] for h in HIDES], "creaks": CREAKS, "lit": LIT, "nodes": NODES, "routes": routes(), "fuse": FUSE}
 
 
 if __name__ == "__main__":
