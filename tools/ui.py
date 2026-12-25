@@ -81,7 +81,7 @@ def places():
 def screens():
     s = Screens()
     root = s.screen("title", off=False)
-    s.image("title-top", "shade-down", root, layer=80), s.image("title-low", "shade-up", root, layer=80)
+    s.box("title-top", root, ("shade-down",), 80), s.box("title-low", root, ("shade-up",), 80)
     s.image("logo", "logo", root, layer=120)
     s.box("kids", root, layer=100, flow="row")
     for i, name in enumerate(("AGNES", "AMUND", "ALMA")):
@@ -106,7 +106,7 @@ def screens():
     s.button("calendar-back", "BACK", root, ("small",))
 
     root = s.screen("opening")
-    s.image("opening-top", "shade-down", root, layer=80), s.image("opening-low", "shade-up", root, layer=80)
+    s.box("opening-top", root, ("shade-down",), 80), s.box("opening-low", root, ("shade-up",), 80)
     s.box("opening-day-box", root, layer=120), s.text("opening-day", "17 DECEMBER", "opening-day-box", layer=122)
     s.box("opening-title-box", root, layer=120), s.text("opening-title", "", "opening-title-box", layer=122, outline=0.012)
     s.box("opening-line-box", root, layer=120), s.text("opening-line", "", "opening-line-box", font=BODY, layer=122, outline=0.003)
@@ -125,6 +125,10 @@ def screens():
     s.button("pause", "II", root, ("small",))
     s.box("tip-box", root, layer=100, off=True), s.text("tip", "", "tip-box", font=BODY, layer=122)
     s.box("hidden", root, layer=100, off=True), s.text("hidden-word", "HIDDEN", "hidden", layer=122)
+    # Only Agnes looks like this, and only Amund has one of those.
+    s.box("plea", root, layer=118, off=True), s.image("plea-please", "plea-please", "plea", ("plea-face",), 119, off=True), s.image("plea-sly", "plea-sly", "plea", ("plea-face",), 119, off=True)
+    s.box("throw", root, layer=100, button="Throw a duck", off=True), s.image("throw-duck", "night-19", "throw", layer=101)
+    s.box("throw-count", "throw", layer=102), s.text("throw-word", "x1", "throw-count", layer=104)
     pale, warm = [0.75, 0.8, 1], [1.0, 0.45, 0.12]
     s.disc("stick-ring", 0.44, [*pale, 0.1], [*pale, 0.4], 91), s.disc("stick-hot", 0.44, [*warm, 0.2], [*warm, 0.9], 91)
     s.disc("stick-soft", 0.44 * 0.66, [*pale, 0.1], [*pale, 0.35], 92, width=0.02)
@@ -137,7 +141,7 @@ def screens():
         s.bubble(i, paper)
 
     root = s.screen("morning")
-    s.image("morning-top", "shade-down", root, layer=80, off=True), s.image("morning-low", "shade-up", root, layer=80, off=True)
+    s.box("morning-top", root, ("shade-down",), 80, off=True), s.box("morning-low", root, ("shade-up",), 80, off=True)
     s.box("morning-title-box", root, layer=120, off=True), s.text("morning-title", "MERRY CHRISTMAS!", "morning-title-box", layer=122, outline=0.012)
     s.box("morning-tally", root, layer=120, off=True), s.image("morning-tally-star", "star-on", "morning-tally", layer=121), s.text("morning-stars", "", "morning-tally", layer=122)
     s.box("morning-line-box", root, layer=120, off=True), s.text("morning-line", "", "morning-line-box", font=BODY, layer=122, outline=0.003)
@@ -149,7 +153,7 @@ def screens():
     s.button("pause-on", "KEEP SNEAKING", root, layer=310), s.button("pause-out", "GIVE UP", root, ("plain",), 310)
 
     root = s.screen("result")
-    s.image("result-top", "shade-down", root, layer=80), s.image("result-low", "shade-up", root, layer=80)
+    s.box("result-top", root, ("shade-down",), 80), s.box("result-low", root, ("shade-up",), 80)
     s.box("result-title-box", root, layer=120), s.text("result-title", "BACK TO BED!", "result-title-box", layer=122, outline=0.012)
     s.box("stars", root, layer=120, flow="row")
     for i, why in enumerate(("HOME", "EVERY PRESENT", "NOT ONE HM?")):

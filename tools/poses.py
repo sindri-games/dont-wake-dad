@@ -23,6 +23,12 @@ POSES = {
     "Oops": dict(lift=2, hips=-6, body=-10, head=-6, ar=150, aro=36, are=40, al=150, alo=36, ale=40, tro=12, tlo=12, kr=6, kl=6),
     "Cheer": dict(lift=4, hips=-4, body=-8, head=-4, ar=168, aro=22, are=10, al=168, alo=22, ale=10, tro=9, tlo=9),
     "Wave": dict(body=-2, twist=6, head=-2, ar=150, aro=34, are=36, al=8, alo=14, ale=22, tro=5, tlo=5),
+    # Woollen socks on a wooden floor.
+    "Slide": dict(lift=-19, hips=-14, body=2, twist=34, head=6, turn=-30, ar=34, aro=62, are=22, al=20, alo=78, ale=18, tr=58, tl=4, tro=6, tlo=16, kr=16, kl=62),
+    # Hands together, and nobody has ever been so small.
+    "Plead": dict(lift=-3, hips=-3, body=-4, head=-20, ar=52, aro=-26, are=104, al=52, alo=-26, ale=104, tr=6, tl=6, tro=-2, tlo=-2, kr=14, kl=14),
+    # A duck, on its way.
+    "Toss": dict(lift=-3, hips=12, body=14, twist=16, head=-14, ar=112, aro=6, are=4, al=-34, alo=26, ale=30, tr=26, tl=-14, tro=5, tlo=5, kr=12, kl=30),
     # Surfing on a vacuum cleaner.
     "Ride": dict(lift=-13, hips=6, body=8, head=-6, ar=24, aro=66, are=16, al=14, alo=74, ale=12, tr=30, tl=-6, tro=17, tlo=17, kr=46, kl=30),
     "Yawn": dict(hips=-4, body=-12, head=-18, ar=128, aro=30, are=126, al=150, alo=34, ale=24, tro=6, tlo=6),

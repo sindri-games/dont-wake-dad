@@ -60,6 +60,7 @@ script Robot {
         Dustin.x = robot_x(); Dustin.z = robot_z(); Dustin.yaw = -70.0;
         speed = 0.0; wait = 0.8; cool = 0.0; excuses = 0.0; met = 0.0; duck = -1.0; clock = 0.0;
         dx = part_of(duck_x(), Night.n * DUCKS, DUCKS); dz = part_of(duck_z(), Night.n * DUCKS, DUCKS);
+        dx.push(-1.0); dz.push(-1.0);
         place();
     }
 
@@ -94,6 +95,8 @@ script Robot {
             return;
         }
         if !Night.live { World.set_active(ring, false); return; }
+        // Family matters.
+        if Night.pleading > 0.0 { Night.riding = false; speed = 0.0; cool = 1.3; wait = max(wait, 1.2); place(); return; }
         cool = max(0.0, cool - dt);
         met = max(0.0, met - dt);
         if Night.riding { carry(dt); } else { roam(dt); meet(); }
@@ -219,10 +222,12 @@ script Robot {
         }
     }
 
+    on Moved(which, x, z) { dx[which] = x; dz[which] = z; }
+
     // A duck is a duck, whoever goes over it.
     fn ducks() {
         var on = -1.0;
-        for i in 0..DUCKS { if dx[i] >= 0.0 && away(Dustin.x, Dustin.z, dx[i], dz[i]) < 0.3 { on = i; } }
+        for i in 0..DUCKS + 1.0 { if dx[i] >= 0.0 && away(Dustin.x, Dustin.z, dx[i], dz[i]) < 0.3 { on = i; } }
         if on != duck && on >= 0.0 {
             Trodden.emit(on);
             Noise.emit(dx[on], dz[on], 5.2, 2.0);

@@ -105,7 +105,7 @@ script Grandma {
         if !Night.live { Nan.sure = 0.0; return; }
         let d = far();
         var rate = 0.0;
-        if d < FAR && abs(swing(Nan.yaw, heading(Night.x - Nan.x, Night.z - Nan.z))) < WIDE && in_view(Nan.x, Nan.z, Night.x, Night.z) && (!Night.hidden || watched > 0.0) {
+        if d < FAR && abs(swing(Nan.yaw, heading(Night.x - Nan.x, Night.z - Nan.z))) < WIDE && in_view(Nan.x, Nan.z, Night.x, Night.z) && (!Night.hidden || watched > 0.0) && Night.pleading <= 0.0 {
             // Anybody on Dustin's back is Dustin, as far as she can tell.
             if Night.riding { if mutter < 8.0 { mutter = 12.0; Say.emit(NAN, one_of(["What a busy\nlittle thing.", "Good doggy.", "Is that the\ntoaster?"]), 1.9); } }
             else {

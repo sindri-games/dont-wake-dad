@@ -30,6 +30,8 @@
 .screen-title.on > .logo { animation: bob 3600ms ease-in-out infinite; }
 .screen-title.on > .go { animation: breathe 1500ms ease-in-out infinite; }
 
+.shade-down { background: linear-gradient(to bottom, #16123ae1, #16123a50 50%, #16123a00); }
+.shade-up { background: linear-gradient(to top, #16123ae1, #16123a50 50%, #16123a00); }
 .title-top { anchor: top; y: -18.056vh; width: 100vw; height: 36.111vh; }
 .title-low { anchor: bottom; y: 20.833vh; width: 100vw; height: 41.667vh; }
 .logo { anchor: top; y: -16.389vh; width: min(45.833vh, 92vw); height: min(28.264vh, 56.73vw); }
@@ -119,9 +121,25 @@
 .hidden { anchor: bottom; y: 6.1111vh; width: 16.389vh; height: 4.7222vh; background: #2f8f9ae0; border-radius: 1.6667vh; }
 .hidden-word { font-size: 2.5vh; line-height: 3.0556vh; height: 3.3333vh; }
 
+/* Up it pops, and trembles. */
+@keyframes plop { 0% { width: 2.7778vh; height: 2.7778vh; } 60% { width: 30.833vh; height: 30.833vh; } }
+@keyframes tremble { 50% { width: 28.333vh; height: 26.667vh; } }
+.plea { anchor: bottom_left; x: 16.111vh; y: 18.333vh; width: 27.5vh; height: 27.5vh; }
+.plea.on { animation: tremble 260ms ease-in-out infinite; }
+.plea.off { animation: plop 260ms ease-out; }
+.plea-face { position: absolute; x: 0vh; y: 0vh; width: 100%; height: 100%; }
+
+.throw { anchor: bottom_right; x: -6.6667vh; y: 8.6111vh; width: 10.278vh; height: 10.278vh; border-radius: 5.1389vh; transition: background 90ms ease-out; }
+.throw:active { background: #ffe07e60; }
+.throw-duck { position: absolute; x: 0vh; y: 0vh; width: 9.7222vh; height: 9.7222vh; tint: #ffffff; }
+.throw:active > .throw-duck { width: 8.6111vh; height: 8.6111vh; }
+.throw.bare > .throw-duck { tint: #8a90c8a0; }
+.throw-count { position: absolute; x: 3.1944vh; y: -3.4722vh; width: 4.4444vh; height: 3.0556vh; border-radius: 1.25vh; background: #1a1c4a; }
+.throw-word { font-size: 1.9444vh; line-height: 2.5vh; height: 2.7778vh; }
+
 /* --- Christmas morning --------------------------------------------------------- */
 
-.morning-top { anchor: top; y: -18.056vh; width: 100vw; height: 36.111vh; tint: #ffffff90; }
+.morning-top { anchor: top; y: -18.056vh; width: 100vw; height: 36.111vh; background: linear-gradient(to bottom, #16123a7f, #16123a2d 50%, #16123a00); }
 .morning-low { anchor: bottom; y: 18.056vh; width: 100vw; height: 36.111vh; }
 .morning-title-box { anchor: top; y: -10.278vh; width: 98vw; height: 8.8889vh; }
 .morning-title { font-size: min(6.9444vh, 10.4vw); line-height: 8.0556vh; color: #ffd84a; }

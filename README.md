@@ -20,9 +20,15 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **Christmas Eve** goes the other way round: fetch what you made for everybody, carry it to the tree and be back in bed. A big pile rustles. Mom counts on nobody being up; **Santa** hears nothing at all, but his lantern shines all the way round him. Whatever ends up under the tree is unwrapped in the morning.
 - Pale boards creak, ducks squeak, and rugs are quiet.
 
-Agnes is quiet and slow, Alma fast and loud, Amund in between.
+And there are three of you:
 
-Keys: arrows or `WASD` to tiptoe, with `Shift` to run. `Esc` pauses.
+- **Agnes** is tiny, quiet and slow. Once a night she gets away with it: nobody can be cross with somebody who was only thirsty. Except Santa, who has heard it before.
+- **Amund** always has a rubber duck to throw. Wherever it lands, somebody will come and see. He picks up ducks on tiptoe, his own and everybody else's.
+- **Alma** is fast and loud, but slides in her socks: let go of a run, and she glides on without a sound, over the boards that creak as well.
+
+Keys: arrows or `WASD` to tiptoe, with `Shift` to run, and `Space` or `E` to
+throw a duck. `Esc` pauses. On a phone the duck has a button: tap it to throw one
+ahead, or pull it to where the duck should go.
 
 ## Building it
 
@@ -41,7 +47,7 @@ The tools need Python with Pillow and numpy.
 | `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
 | `tools/ui_art.py`, `tools/calendar_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; the calendar; portraits, taken in the engine; every sound and song |
-| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom, Dad and Santa), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `yule` (Christmas Eve and the morning after), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
+| `assets/scripts/` | The game: `sneak` (the child), `ducks`, `grownup` (Mom, Dad and Santa), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `yule` (Christmas Eve and the morning after), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
 A frame is drawn on a phone up to three times over, once for each light that
 casts shadows, so every model is one mesh with one material and only what can be
@@ -56,4 +62,4 @@ cargo test --release --manifest-path tests/runtime/Cargo.toml
 `tests/runtime` runs the real game without a window. The tests put a
 child in all sorts of trouble and see what happens. `cargo run --release --bin nights`
 has three bots of different skill play every night, to see how hard they are
-(`-- 4 20` for four times each, and only the 20th; `GAME=` another copy of the game to try something out), and `--bin cost` says where the time in a frame goes.
+(`-- 4 20` for four times each, and only the 20th; `KID=2` for only Alma, and `GAME=` another copy of the game to try something out), and `--bin cost` says where the time in a frame goes.

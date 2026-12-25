@@ -53,6 +53,14 @@ state Night {
     var noticed: bool = false;
     // Which child: 0 Agnes, 1 Amund, 2 Alma.
     var kid: number = 1.0;
+    // Agnes gets away with it once: whether she has, how far along that is (0
+    // not at all, 1 caught, 2 asked, 3 looking up), and for how much longer
+    // everybody looks the other way. Alma slides in her socks. What Amund does
+    // is in ducks.decay.
+    var excused: bool = false;
+    var pleading: number = 0.0;
+    var spared: number = 0.0;
+    var sliding: bool = false;
     // What the dice go by, and how often somebody has set out tonight.
     var luck: number = 0.0;
     var tries: number = 0.0;
@@ -74,10 +82,11 @@ event Heard(x: number, z: number);
 event Peeked(which: number);
 // One of their own is under the tree.
 event Laid(which: number);
-// Somebody else went over a duck.
-event Trodden(which: number);
 event Phew();
 event Caught(who: number);
+// The same, of somebody who has an excuse, and that it was taken.
+event Pleaded(who: number);
+event Spared(who: number);
 event Home();
 // Whoever it was stands by a bed with their arms crossed.
 event Scold(who: number, x: number, z: number);
@@ -86,6 +95,8 @@ event NightFalls();
 shared const TIPTOE: number = 1.2;
 // Any faster than this and it is running.
 shared const RUNS: number = 1.32;
+// And this much faster, before socks slide.
+const SLIDES: number = 1.9;
 // A full pull of the thumb, where the screen is two high, and how much of it
 // is still a tiptoe.
 shared const THUMB_REACH: number = 0.2;
@@ -120,8 +131,6 @@ script Sneak {
     var tz: List<number> = [];
     var cx: List<number> = [];
     var cz: List<number> = [];
-    var ox: List<number> = [];
-    var oz: List<number> = [];
     var lx: List<number> = [];
     var lz: List<number> = [];
     var lr: List<number> = [];
@@ -148,9 +157,8 @@ script Sneak {
     var sway: Vec2 = Vec2(0.0, 0.0);
     var last_way: Vec2 = Vec2(0.0, 0.0);
     var bottom: number = 0.5;
-    var toys: List<Entity> = [];
-    var squash: List<number> = [];
     var body: Entity;
+    var glass: Entity;
     // Each child's own feet: how fast they run, how loudly, and how much they
     // slide in their socks.
     var top: number = 2.6;
@@ -166,9 +174,10 @@ script Sneak {
     var ask_x: number = 0.0;
     var ask_z: number = 0.0;
     var push: number = 0.0;
+    // Where the steering finger was a moment ago.
+    var thumb: Vec2 = Vec2(0.0, 0.0);
     var walked: number = 0.0;
     var board: number = -1.0;
-    var toy: number = -1.0;
     var spot: number = -1.0;
     // The last place they hid in, and how far into it they are, 0 to 1.
     var nest: number = 0.0;
@@ -192,7 +201,7 @@ script Sneak {
         for i in 0..SLOTS - 1.0 { mine.push(World.find("mine-" + i)); }
         mine.push(theirs[SLOTS - 1.0]);
         thick = mine_high(); ux = under_x(); uz = under_z();
-        for i in 0..DUCKS { toys.push(World.find("duck-" + i)); squash.push(0.0); }
+        glass = World.find("agnes-glass");
     }
 
     on NightFalls() {
@@ -210,14 +219,17 @@ script Sneak {
         Night.still = 1.0; Night.hidden = false; Night.lit = false;
         Night.phews = 0.0; Night.noticed = false;
         Night.carried = false; Night.spot = -1.0;
-        board = -1.0; toy = -1.0; spot = -1.0;
+        Night.excused = false; Night.pleading = 0.0; Night.spared = 0.0; Night.sliding = false;
+        World.set_active(glass, false);
+        ask_x = 0.0; ask_z = 0.0;
+        board = -1.0; spot = -1.0;
         walked = 0.0;
         left = false;
         glee = 0.0;
         Thumb.held = false;
     }
 
-    // Tonight's presents, and tonight's ducks.
+    // Tonight's presents.
     fn lay_out() {
         tx = part_of(treat_x(), Night.n * SLOTS, SLOTS); tz = part_of(treat_z(), Night.n * SLOTS, SLOTS);
         let high = part_of(treat_y(), Night.n * SLOTS, SLOTS);
@@ -235,29 +247,18 @@ script Sneak {
             gifts[i].transform.position = Vec3(tx[i], high[i], tz[i]);
             lay(i);
         }
-        ox = part_of(duck_x(), Night.n * DUCKS, DUCKS); oz = part_of(duck_z(), Night.n * DUCKS, DUCKS);
-        for i in 0..DUCKS {
-            World.set_active(toys[i], ox[i] >= 0.0);
-            squash[i] = 0.0;
-            toys[i].transform.position = Vec3(ox[i], 0.01, oz[i]);
-            toys[i].transform.scale = Vec3(1.0, 1.0, 1.0);
-        }
     }
 
     fn lay(i: number) { gifts[i].transform.rotation = turned(0.0, i * 34.0, 0.0); }
 
     fn update(dt: number) {
         clock += dt;
-        for i in 0..DUCKS {
-            if squash[i] <= 0.0 { continue; }
-            squash[i] = max(0.0, squash[i] - dt * 3.0);
-            let s = squash[i];
-            toys[i].transform.scale = Vec3(1.0 + s * 0.4, 1.0 - s * 0.6, 1.0 + s * 0.4);
-        }
         if Night.carried { dangle(); }
         if spilt >= 0.0 && !Night.paused { tumble(dt); }
         if !Night.live || Night.paused { Thumb.held = false; return; }
         listen();
+        Night.spared = max(0.0, Night.spared - dt);
+        if Night.pleading > 0.0 { plead(); return; }
         Night.ask_x = ask_x; Night.ask_z = ask_z; Night.push = push;
         if Night.riding { ride(); } else { walk(dt); feet(); }
         hiding();
@@ -274,7 +275,9 @@ script Sneak {
         else if Rabbits.part > 0.0 { me.pose = Pose.Peek; me.yaw = heading(Rabbits.at_x - Night.x, Rabbits.at_z - Night.z); }
         else if Night.hidden && spot < 0.0 { me.pose = Pose.Hide; }
         else if Night.hidden { nest = spot; settle(me); }
+        else if Duck.throwing > 0.0 { me.pose = Pose.Toss; }
         else if Night.load > 0.0 { me.pose = Pose.Load; }
+        else if Night.sliding { me.pose = Pose.Slide; me.speed = 0.0; }
         else if Night.speed > RUNS { me.pose = Pose.Run; }
         else { me.pose = Pose.Sneak; }
         // Into the hiding place, and out of it again.
@@ -287,7 +290,8 @@ script Sneak {
         drape(into > 0.0 && how[nest] == 2.0, dt);
         if Night.giving { give(dt); }
         glee = max(0.0, glee - dt);
-        if glee > 0.0 { me.face = Face.Happy; }
+        if Night.spared > SPARES - 2.5 { me.face = Face.Sly; }
+        else if glee > 0.0 || Night.sliding || Duck.throwing > 0.0 { me.face = Face.Happy; }
         else if tucked > 0.5 && how[nest] == 1.0 { me.face = Face.Oh; }
         else if Nerves.danger > 0.35 || Night.peek > 0.0 { me.face = Face.Wary; }
         else { me.face = Face.Awake; }
@@ -295,6 +299,29 @@ script Sneak {
         if Night.z > 4.6 || Night.x > 5.1 { left = true; }
         if left && Night.got >= Night.need && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
     }
+
+    // "I was thirsty." Turned a little our way, or nobody would see that face.
+    fn plead() {
+        let me = Person.on(body);
+        var to = Vec2(Mom.x, Mom.z);
+        if Dad.mode == Mode.Melt { to = Vec2(Dad.x, Dad.z); }
+        let yaw = heading(to.x - Night.x, to.y - Night.z);
+        Night.vx = 0.0; Night.vz = 0.0; Night.speed = 0.0; Night.sliding = false;
+        Night.peek = 0.0; Night.hidden = false; Night.still = 1.0;
+        tucked = 0.0;
+        drape(false, 0.0);
+        me.veiled = false;
+        me.x = Night.x; me.y = 0.0; me.z = Night.z; me.speed = 0.0;
+        me.yaw = yaw + clamp(swing(yaw, -90.0), -58.0, 58.0);
+        me.look = clamp(swing(me.yaw, yaw), -30.0, 30.0);
+        me.pose = Pose.Oops; me.face = Face.Oh;
+        if Night.pleading >= 2.0 { me.pose = Pose.Plead; me.face = Face.Please; me.look = 0.0; }
+        if Night.pleading >= 3.0 { me.face = Face.Sly; }
+        World.set_active(glass, false);
+    }
+
+    // Once it has been granted, it has to be seen to.
+    on Spared(by) { World.set_active(glass, !Night.giving); }
 
     // Under an arm, kicking.
     fn dangle() {
@@ -362,8 +389,9 @@ script Sneak {
             // short to tell a tiptoe from a run, so the pull is measured here.
             // Pulled further than it goes, it comes along, so that turning
             // back is always just as near.
-            if !Thumb.held { Thumb.from_x = Stick.anchor.x; Thumb.from_y = Stick.anchor.y; }
-            var pull = Pointer.overlay - Vec2(Thumb.from_x, Thumb.from_y);
+            if !Thumb.held { Thumb.from_x = Stick.anchor.x; Thumb.from_y = Stick.anchor.y; thumb = Stick.anchor; }
+            thumb = thumb_now();
+            var pull = thumb - Vec2(Thumb.from_x, Thumb.from_y);
             let far = pull.length;
             if far > THUMB_REACH {
                 let over = pull * (1.0 - THUMB_REACH / far);
@@ -381,18 +409,42 @@ script Sneak {
         ask_z = iz / n;
     }
 
+    // Where the steering finger is. It is not always the one that came down
+    // first: another may be on a duck already.
+    fn thumb_now() -> Vec2 {
+        if Touch.count == 0.0 { return Pointer.overlay; }
+        // Fingers are told in pixels, and so is where this one came down.
+        let per = (Stick.anchor.x + Viewport.aspect + 1.0 - Stick.anchor.y) / max(1.0, Stick.anchor_x + Stick.anchor_y);
+        var best = thumb;
+        var best_d = 1000.0;
+        for i in 0..Touch.count {
+            let at = Vec2(Stick.anchor.x + (Touch.x(i) - Stick.anchor_x) * per, Stick.anchor.y - (Touch.y(i) - Stick.anchor_y) * per);
+            let d = at.distance(thumb);
+            if d < best_d { best_d = d; best = at; }
+        }
+        return best;
+    }
+
     fn walk(dt: number) {
         var want = 0.0;
         if push > 0.0 {
             if push <= THUMB_SOFT { want = TIPTOE * clamp(0.3 + 1.6 * (push - 0.1), 0.3, 1.0); }
             else { want = TIPTOE + (top - TIPTOE) * (push - THUMB_SOFT) / (1.0 - THUMB_SOFT); }
         }
+        // Out of a run, woollen socks go on by themselves, further on a floor
+        // than on a rug, and without a sound.
+        if want > 0.0 || Night.speed < 0.35 { Night.sliding = false; }
+        else if Night.kid == 2.0 && Night.speed > SLIDES && !Night.sliding { Night.sliding = true; Audio.play("audio/slide.wav", 0.45); }
         // Stopping is quicker than starting, except in socks at a run.
         var rate = grip;
         if want == 0.0 && Night.speed <= RUNS { rate = 18.0; }
         let ease = 1.0 - exp(-dt * rate);
         var v = Vec2(Night.vx, Night.vz);
-        v = v + (Vec2(ask_x, ask_z) * want - v) * ease;
+        if Night.sliding {
+            var brake = 2.7;
+            if soft_floor(Night.x, Night.z) { brake = 6.0; }
+            v = v * max(0.0, 1.0 - brake * dt / Night.speed);
+        } else { v = v + (Vec2(ask_x, ask_z) * want - v) * ease; }
         let here = Vec2(Night.x, Night.z);
         var there = clear_of(here.x + v.x * dt, here.y + v.y * dt, ROUND);
         there = clear_of(there.x, there.y, ROUND);
@@ -410,7 +462,7 @@ script Sneak {
         if Night.speed < 0.03 { Night.vx = 0.0; Night.vz = 0.0; Night.speed = 0.0; }
         Night.x = there.x;
         Night.z = there.y;
-        walked += moved;
+        if Night.sliding { walked = 0.0; } else { walked += moved; }
         if want > 0.0 {
             Person.on(body).yaw = heading(ask_x, ask_z);
             Night.still = 0.0;
@@ -425,8 +477,6 @@ script Sneak {
         Night.still = 0.0;
         walked = 0.0;
     }
-
-    on Trodden(which) { squash[which] = 1.0; }
 
     // A step to the side that opens the way ahead: 1 or -1, or 0 for none.
     fn way_round(here: Vec2) -> number {
@@ -458,21 +508,13 @@ script Sneak {
         }
         var on = -1.0;
         for i in 0..CREAKS { if abs(Night.x - cx[i]) < 0.42 && abs(Night.z - cz[i]) < 0.24 { on = i; } }
-        if on != board && on >= 0.0 {
+        if on != board && on >= 0.0 && !Night.sliding {
             var loud = 3.4;
             if running { loud = 4.8; }
             Noise.emit(cx[on], cz[on], loud * weight, 1.0);
             Say.emit(0.0, child_oops(false), 0.9);
         }
         board = on;
-        on = -1.0;
-        for i in 0..DUCKS { if away(Night.x, Night.z, ox[i], oz[i]) < 0.27 { on = i; } }
-        if on != toy && on >= 0.0 {
-            squash[on] = 1.0;
-            Noise.emit(ox[on], oz[on], 5.2, 2.0);
-            Say.emit(0.0, child_oops(true), 1.1);
-        }
-        toy = on;
     }
 
     fn hiding() {

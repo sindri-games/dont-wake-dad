@@ -20,6 +20,8 @@ FACES = {
     "face-agnes": (["agnes-head"], "#ff9cc0"), "face-amund": (["amund-head"], "#7db7ff"), "face-alma": (["alma-head"], "#ffd766"),
     "face-mom": (["mom-head-wary"], "#ffb347"), "face-dad": (["dad-head-oh"], "#ff6b5e"),
     "face-santa": (["santa-head-wary"], "#5fb86a"), "face-dad-asleep": (["dad-head-sleep"], "#7c8cf0"), "face-dad-awake": (["dad-head-wary"], "#ffb347"),
+    # The best argument there is, and the one after that; rather larger.
+    "plea-please": (["agnes-head-please"], "#ff9cc0"), "plea-sly": (["agnes-head-sly"], "#ffd766"),
     # What is behind each door.
     "night-17": (["dad-head-sleep"], "#7c8cf0"), "night-18": (["mom-head-wary"], "#ffb347"), "night-19": (["duck"], "#6fc3ff"),
     "night-20": (["dustin", "dustin-hat"], "#5b6fd6", (0, 0, -26)), "night-21": (["nan-head"], "#d9b3ff"), "night-22": (["rabbit-on"], "#4d9a6e", (0, 90, 0)),
@@ -54,13 +56,14 @@ def portrait(head, disc, size=160):
     big = size * 4
     out = Image.new("RGBA", (big, big))
     d = ImageDraw.Draw(out)
-    d.ellipse((0, 0, big - 1, big - 1), fill=INK), d.ellipse((24, 24, big - 25, big - 25), fill=disc)
+    edge = round(big * 0.0375)
+    d.ellipse((0, 0, big - 1, big - 1), fill=INK), d.ellipse((edge, edge, big - edge - 1, big - edge - 1), fill=disc)
     scale = big * 0.86 / max(head.size)
     head = head.resize((round(head.width * scale), round(head.height * scale)), Image.LANCZOS)
     at = ((big - head.width) // 2, round(big * 0.52 - head.height / 2))
     rim = Image.new("L", (big, big))
     rim.paste(head.getchannel("A"), at)
-    rim = rim.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(2))
+    rim = rim.filter(ImageFilter.MaxFilter(big // 80 * 2 - 1)).filter(ImageFilter.GaussianBlur(2))
     out.paste(Image.new("RGBA", (big, big), INK), (0, 0), rim)
     out.alpha_composite(head, at)
     return out.resize((size, size), Image.LANCZOS)
@@ -85,7 +88,7 @@ def main():
         for name, (models, disc, *turn) in FACES.items():
             if only and name not in only:
                 continue
-            picture = portrait(photograph(sindri, name, models, (turn or [(0, 0, 0)])[0], pathlib.Path(folder) / name), disc)
+            picture = portrait(photograph(sindri, name, models, (turn or [(0, 0, 0)])[0], pathlib.Path(folder) / name), disc, 320 if name.startswith("plea") else 160)
             picture.save(ROOT / "assets" / "textures" / f"{name}.png")
             print(name, picture.size)
     eyes().save(ROOT / "assets" / "textures" / "night-23.png")

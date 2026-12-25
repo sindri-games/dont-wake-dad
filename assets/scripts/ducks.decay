@@ -1,0 +1,201 @@
+// The rubber ducks: underfoot for most people, and up his sleeve for Amund, who
+// picks them up on tiptoe and throws them where he would like somebody to look.
+
+// How many he has on him, and for how much longer his arm is out.
+state Duck {
+    var held: number = 0.0;
+    var throwing: number = 0.0;
+}
+
+// Somebody else went over one; and one lies somewhere else now, or nowhere,
+// which is -1.
+event Trodden(which: number);
+event Moved(which: number, x: number, z: number);
+
+// How far he throws one, how many he can carry, and how far a finger has to be
+// pulled from the button for the furthest throw there is.
+const THROW: number = 3.4;
+const FURTHEST: number = 4.6;
+const POCKETS: number = 3.0;
+const PULL: number = 0.16;
+
+script Ducks {
+    var x: List<number> = [];
+    var z: List<number> = [];
+    var toys: List<Entity> = [];
+    var squash: List<number> = [];
+    // Those he carries, the one underfoot, and the one in the air: since when,
+    // from where and to where.
+    var pocket: List<number> = [];
+    var under: number = -1.0;
+    var flying: number = -1.0;
+    var flown: number = 0.0;
+    var from: Vec3 = Vec3(0.0, 0.0, 0.0);
+    var to: Vec3 = Vec3(0.0, 0.0, 0.0);
+    // Whether a finger is on the button, and how far it has been pulled.
+    var held: bool = false;
+    var pull: Vec2 = Vec2(0.0, 0.0);
+    var button: Entity;
+    var hand: Entity;
+    var target: Entity;
+    var shown: number = -1.0;
+
+    fn start() {
+        for i in 0..DUCKS + 1.0 { toys.push(World.find("duck-" + i)); squash.push(0.0); }
+        button = World.find("throw"); hand = World.find("amund-duck"); target = World.find("target");
+    }
+
+    on NightFalls() {
+        x = part_of(duck_x(), Night.n * DUCKS, DUCKS); z = part_of(duck_z(), Night.n * DUCKS, DUCKS);
+        // And one of his own.
+        x.push(-1.0); z.push(-1.0);
+        for i in 0..DUCKS + 1.0 {
+            World.set_active(toys[i], x[i] >= 0.0);
+            squash[i] = 0.0;
+            toys[i].transform.position = Vec3(x[i], 0.01, z[i]);
+            toys[i].transform.scale = Vec3(1.0, 1.0, 1.0);
+            toys[i].transform.rotation = turned(0.0, i * 71.0, 0.0);
+        }
+        pocket = [DUCKS];
+        under = -1.0; flying = -1.0; held = false;
+        Duck.held = 1.0; Duck.throwing = 0.0;
+        World.set_active(target, false);
+    }
+
+    on Trodden(which) { squash[which] = 1.0; }
+
+    fn update(dt: number) {
+        if Night.paused { return; }
+        for i in 0..DUCKS + 1.0 {
+            if squash[i] <= 0.0 { continue; }
+            squash[i] = max(0.0, squash[i] - dt * 3.0);
+            let s = squash[i];
+            toys[i].transform.scale = Vec3(1.0 + s * 0.4, 1.0 - s * 0.6, 1.0 + s * 0.4);
+            toys[i].transform.position = Vec3(x[i], 0.01 + sin(s * PI) * 0.07, z[i]);
+        }
+        Duck.throwing = max(0.0, Duck.throwing - dt);
+        if flying >= 0.0 { fly(dt); }
+        let his = Night.kid == 1.0 && Night.live;
+        World.set_active(button, his);
+        show_hand();
+        if !Night.live { World.set_active(target, false); held = false; return; }
+        if Night.pleading <= 0.0 && !Night.riding { tread(); }
+        if his { aim(); }
+    }
+
+    // One in his hand, unless that is full of presents, and how many there are.
+    fn show_hand() {
+        let up = pocket.length > 0.0 && Night.load <= 0.0 && Night.spot < 0.0;
+        if World.is_active(hand) != up { World.set_active(hand, up); }
+        if shown == pocket.length { return; }
+        shown = pocket.length;
+        Duck.held = shown;
+        Ui.set_text(World.find("throw-word"), "x" + shown);
+        Ui.set_class(button, "bare", shown == 0.0);
+    }
+
+    // Whatever is stepped on squeaks; unless it was seen coming, by somebody
+    // with a use for it.
+    fn tread() {
+        var on = -1.0;
+        for i in 0..DUCKS + 1.0 { if x[i] >= 0.0 && away(Night.x, Night.z, x[i], z[i]) < 0.27 { on = i; } }
+        if on != under && on >= 0.0 {
+            if Night.kid == 1.0 && Night.speed <= RUNS && pocket.length < POCKETS { keep(on); on = -1.0; }
+            else {
+                squash[on] = 1.0;
+                Noise.emit(x[on], z[on], 5.2, 2.0);
+                Say.emit(0.0, child_oops(true), 1.1);
+            }
+        }
+        under = on;
+    }
+
+    fn keep(i: number) {
+        pocket.push(i);
+        x[i] = -1.0; z[i] = -1.0;
+        World.set_active(toys[i], false);
+        Moved.emit(i, -1.0, -1.0);
+        Audio.play("audio/pick.wav", 0.5);
+        Say.emit(0.0, one_of(["Come here, duck.", "Gotcha, duck.", "You are with ME."]), 1.1);
+    }
+
+    // The button throws one ahead. Pulled, it throws one there.
+    fn aim() {
+        let down = is_down();
+        if down && !held { pull = Vec2(0.0, 0.0); }
+        if down { pull = pull + Ui.drag(button); }
+        let let_go = held && !down;
+        held = down;
+        let pressed = Input.Keyboard.just_pressed("Space") || Input.Keyboard.just_pressed("E") || Gamepad.just_pressed(0.0, "west") || Gamepad.just_pressed(0.0, "south");
+        if !down && !let_go && !pressed || pocket.length == 0.0 || flying >= 0.0 { World.set_active(target, false); return; }
+        var way = Vec2(Night.ask_x, Night.ask_z);
+        var far = THROW;
+        if !pressed && pull.length > 0.03 {
+            way = Vec2(pull.x, -pull.y) * (1.0 / pull.length);
+            far = 1.2 + (FURTHEST - 1.2) * min(1.0, (pull.length - 0.03) / (PULL - 0.03));
+        }
+        if way.length < 0.5 { way = Vec2(0.0, 1.0); }
+        let d = lands(way, far);
+        let there = Vec3(Night.x + way.x * d, 0.075, Night.z + way.y * d);
+        World.set_active(target, down && d > 0.0);
+        target.transform.position = there;
+        if down { return; }
+        if d <= 0.0 { Say.emit(0.0, "No room, duck.", 1.0); return; }
+        toss(way, there);
+    }
+
+    // The finger is the button's until it is lifted, wherever it is pulled.
+    fn is_down() -> bool {
+        if Ui.is_held(button) { return true; }
+        if !held { return false; }
+        if Touch.count == 0.0 { return Pointer.is_down("Left"); }
+        if Stick.held { return Touch.count > 1.0; }
+        return true;
+    }
+
+    // The furthest it gets that way, up to as far as he likes: over a table, but
+    // not through a wall, and never where nobody could pick it up again.
+    fn lands(way: Vec2, far: number) -> number {
+        var best = 0.0;
+        for i in 6..floor(far / 0.1) + 1.0 {
+            let px = Night.x + way.x * i * 0.1;
+            let pz = Night.z + way.y * i * 0.1;
+            if !in_view(Night.x, Night.z, px, pz) { break; }
+            if !bumps(px, pz, 0.15) { best = i * 0.1; }
+        }
+        return best;
+    }
+
+    fn toss(way: Vec2, there: Vec3) {
+        let i = pocket[pocket.length - 1.0];
+        var rest: List<number> = [];
+        for k in 0..pocket.length - 1.0 { rest.push(pocket[k]); }
+        pocket = rest;
+        flying = i;
+        flown = 0.0;
+        from = Vec3(Night.x + way.x * 0.2, 0.8, Night.z + way.y * 0.2);
+        to = Vec3(there.x, 0.01, there.z);
+        World.set_active(toys[i], true);
+        Duck.throwing = 0.35;
+        if Night.speed < 0.3 { Person.on(World.find("amund")).yaw = heading(way.x, way.y); }
+        Audio.play("audio/toss.wav", 0.5);
+        Say.emit(0.0, one_of(["Go, duck!", "Fly, duck!", "Good luck, duck.", "Sorry, duck."]), 1.0);
+        fly(0.0);
+    }
+
+    fn fly(dt: number) {
+        let long = 0.28 + away(from.x, from.z, to.x, to.z) * 0.1;
+        flown += dt / long;
+        let k = min(1.0, flown);
+        let i = flying;
+        toys[i].transform.position = Vec3(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k + sin(k * PI) * 0.75, from.z + (to.z - from.z) * k);
+        toys[i].transform.rotation = turned(k * 360.0, k * 540.0, 0.0);
+        if flown < 1.0 { return; }
+        flying = -1.0;
+        x[i] = to.x; z[i] = to.z;
+        toys[i].transform.rotation = turned(0.0, i * 71.0, 0.0);
+        squash[i] = 1.0;
+        Moved.emit(i, to.x, to.z);
+        if Night.live { Noise.emit(to.x, to.z, 5.2, 2.0); }
+    }
+}

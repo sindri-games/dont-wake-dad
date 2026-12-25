@@ -1,5 +1,6 @@
 //! Every night, many times, by players of different skill, to see how hard they
 //! are: cargo run --release --bin nights -- [times each] [only this day]
+//! KID=2 plays them as Alma only, WHERE=1 lists those that went wrong.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -68,10 +69,11 @@ fn main() {
     let many = words.next().unwrap_or(3);
     let only = words.next();
     let players = [("expert", EXPERT), ("good", GOOD), ("new", NEW)];
+    let kids = std::env::var("KID").ok().and_then(|n| n.parse::<u8>().ok()).map_or(0..3, |kid| kid..kid + 1);
     let mut jobs = vec![];
     for n in (0..house::house().nights.len()).filter(|n| only.is_none_or(|day| day == n + 17)) {
         for (name, skill) in players {
-            for kid in 0..3u8 {
+            for kid in kids.clone() {
                 for seed in 0..many {
                     jobs.push((name, skill, n, kid, seed as u64 + 1));
                 }

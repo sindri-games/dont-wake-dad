@@ -29,6 +29,12 @@ script Director {
     var tip: String = "";
     var tip_hold: number = 0.0;
     var taught: number = 0.0;
+    // Which of the children have been told what they are good at, as marks.
+    var tricks: number = 0.0;
+    // Whether the pill below says that nobody is looking, and how far the
+    // smallest has got in explaining herself.
+    var spared: bool = false;
+    var plea: number = 0.0;
     // For how much longer a rabbit has just told on them.
     var told: number = 0.0;
     // Whether there was a thumb on the screen a moment ago.
@@ -163,7 +169,7 @@ script Director {
             Ui.set_class(e("kid-" + i), "on", i == Night.kid);
             if i == Night.kid { k.pose = Pose.Wave; k.face = Face.Happy; k.z = 3.0; } else { k.pose = Pose.Yawn; k.face = Face.Asleep; k.z = 2.6; }
         }
-        let lines = ["Small and light. Nobody hears her, but she is slow.", "A bit of everything, and a sneak.", "Fast! And everybody hears about it."];
+        let lines = ["Tiny and quiet. Gets away with it once.", "Always has a duck to throw.", "Fast, and slides in her socks."];
         Ui.set_text(e("kid-line"), lines[Night.kid]);
     }
 
@@ -294,6 +300,21 @@ script Director {
         if Night.got == Night.need { taught = 9.0; tip_hold = 0.0; }
     }
 
+    // The smallest one, caught, for once without any consequences.
+    on Pleaded(by) {
+        Shot.view = View.Caught;
+        Shot.x = Night.x; Shot.z = Night.z;
+        tip_hold = 0.0;
+        say("", 0.0);
+        Audio.play("audio/stir.wav", 0.6);
+    }
+
+    on Spared(by) {
+        if !Night.live { return; }
+        Shot.view = View.Night;
+        if by == DAD { say("DAD LET YOU GO. HE WILL NOT DO THAT TWICE.", 3.2); } else { say("MOM LET YOU GO. SHE WILL NOT DO THAT TWICE.", 3.2); }
+    }
+
     on Crackle(x, z) { if Night.live { told = 2.2; say("A RABBIT HEARD YOU! MOM IS COMING.", 2.2); } }
 
     fn say(words: String, hold: number) {
@@ -329,7 +350,17 @@ script Director {
             World.set_active(e("dad-awake"), dad == 2.0 || dad == 4.0 || dad == 5.0);
             World.set_active(e("dad-up"), up);
         }
-        World.set_active(e("hidden"), Night.hidden && Night.live);
+        World.set_active(e("hidden"), (Night.hidden || Night.spared > 0.0) && Night.live);
+        if (Night.spared > 0.0) != spared { spared = !spared; var word = "HIDDEN"; if spared { word = "LET OFF"; } Ui.set_text(e("hidden-word"), word); }
+        if Night.pleading != plea {
+            plea = Night.pleading;
+            World.set_active(e("plea"), plea >= 2.0);
+            World.set_active(e("plea-please"), plea == 2.0);
+            World.set_active(e("plea-sly"), plea == 3.0);
+            Ui.set_class(e("plea"), "on", plea == 2.0);
+            Ui.set_class(e("plea"), "off", plea == 3.0);
+        }
+        if Night.pleading > 0.0 { return; }
         let sure = max(max(max(Mom.sure, Dad.sure), Santa.sure), Nan.sure);
         let seen = Night.live && sure > 0.12;
         told = max(0.0, told - dt);
@@ -364,6 +395,12 @@ script Director {
         if Santa.up { at = Vec2(Santa.x, Santa.z); }
         if taught < 1.0 && away(Night.x, Night.z, at.x, at.y) < then_near()[Night.n] { taught = 1.0; say(then_words(Night.n), 4.5); return; }
         if taught < 2.0 && Night.n == 0.0 && Night.x > 10.2 && Night.got == 0.0 { taught = 2.0; say("Stand still by a present to shake it.", 4.0); return; }
+        if !marked(tricks, Night.kid) {
+            var words = "";
+            if Night.kid == 1.0 && Mom.near > 0.25 && Duck.held > 0.0 { words = "Throw a duck, and somebody will go and look."; }
+            if Night.kid == 2.0 && Night.speed > 2.2 { words = "Let go while you run, and you slide. Nobody hears socks."; }
+            if words != "" { tricks += mark_of(Night.kid); say(words, 4.0); return; }
+        }
         say("", 0.0);
     }
 

@@ -305,6 +305,30 @@ def morning():
     s.save("morning")
 
 
+def tricks():
+    # A duck on its way, with a wobble; socks on a floor; and the smallest
+    # violin in the world.
+    t = secs(0.42)
+    k = t / 0.42
+    save("toss", 0.8 * high(low(hiss(t), 2600), 500) * np.sin(np.pi * k) ** 1.4 + 0.6 * np.sin(2 * np.pi * np.cumsum(420 + 620 * np.sin(np.pi * k) + 60 * np.sin(2 * np.pi * 16 * t)) / RATE) * np.sin(np.pi * k) ** 1.5, 0.45)
+    t = secs(0.95)
+    k = t / 0.95
+    air = np.zeros(len(t))
+    noise = hiss(t)
+    for i in range(12):
+        near = np.exp(-((k - i / 11) * 11) ** 2)
+        air += (low(noise, 3400 - 210 * i) - low(noise, 700 - 30 * i)) * near
+    save("slide", air * rise(t, 0.05) * (1 - k) ** 1.1 * (1 + 0.12 * np.sin(2 * np.pi * 23 * t)), 0.42)
+    out = np.zeros(int(2.0 * RATE))
+    for at, n, a, b in ((0, 0.44, 76, 75.6), (0.42, 0.44, 74, 73.6), (0.84, 1.1, 71.4, 72)):
+        k = secs(n + 0.06)
+        pitch = hz(a + (b - a) * np.minimum(1, k / 0.12)) * (1 + 0.011 * np.sin(2 * np.pi * 6.2 * k) * np.minimum(1, k * 5))
+        phase = np.cumsum(pitch) / RATE
+        bow = sum(np.sin(2 * np.pi * phase * h) / h ** 1.15 for h in range(1, 14))
+        place(out, at, (low(bow, 4200) + 0.05 * high(hiss(k), 2500)) * rise(k, 0.05) * np.minimum(1, (n + 0.06 - k) * 14) * (0.75 + 0.25 * np.sin(np.pi * k / n)))
+    save("please", out, 0.5)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses(), yule(), morning()
+    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses(), yule(), morning(), tricks()

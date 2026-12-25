@@ -34,6 +34,10 @@ shared fn dad_rises(nan: bool) -> String {
 shared fn mom_shrugs() -> String {
     return one_of(["Must be the dog.", "Old house.", "The wind. Sure.", "Just the pipes.", "I need sleep.", "Too much cocoa."]);
 }
+shared fn mom_ducks() -> String { return one_of(["A duck. WHY?", "Who THROWS
+a duck?", "Ducks live in
+the BATH.", "Too tired
+for ducks."]); }
 shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
 
 // In the dark, in search of a fuse; at the fuse box; when it works; and when it
@@ -82,6 +86,20 @@ shared fn rabbit_says() -> String {
 shared fn mom_blames() -> String { return one_of(["Stupid rabbit.", "It hears GHOSTS.", "It WAS half price.", "Hello? ...Bunny?"]); }
 shared fn mom_batteries() -> String { return one_of(["Batteries? ALREADY?", "Who turned YOU off?", "Wake up, bunny."]); }
 shared fn child_hushes() -> String { return one_of(["Nighty night, bunny.", "Shhh, bunny.", "You heard NOTHING."]); }
+
+// The best excuses there are, and what comes of each of them.
+shared const EXCUSES: number = 5.0;
+shared fn agnes_begs(i: number) -> String { return ["I was thirsty.", "I came to say
+I love you.", "There was a noise.
+It was me.", "Is it Christmas
+YET?", "My sock was lonely."][i]; }
+shared fn mom_melts(i: number) -> String { return ["...Fine.
+ONE glass.", "...I love you too.
+BED.", "...At least
+you're honest.", "...No. Shoo.
+And drink something.", "...Of course
+it was."][i]; }
+shared fn dad_melts(i: number) -> String { return ["...Get me one too.", "...Don't tell Mom.", "...Same here.", "...I WISH.", "...Mine too."][i]; }
 
 shared fn child_oops(duck: bool) -> String {
     if duck { return one_of(["Sorry, duck!", "Not NOW, duck!", "Shhh, duck!"]); }

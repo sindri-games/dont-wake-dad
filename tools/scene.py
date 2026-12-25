@@ -95,7 +95,7 @@ def person(who, at, off=False):
     add(f"{who}-body", {}, (0, j["body"], 0), parent=f"{who}-hips")
     for part in ("hips", "body"):
         add(f"{who}-{part}-shape", model(f"{who}-{part}"), parent=f"{who}-{part}")
-    for m in family.MOODS:
+    for m in family.moods(who):
         add(f"{who}-head{m}", model(f"{who}-head{m}"), (0, j["neck"], 0), parent=f"{who}-body", off=bool(m))
     for side, s in (("l", -1), ("r", 1)):
         x, y, z = j["shoulder"]
@@ -108,13 +108,17 @@ def person(who, at, off=False):
 
 
 def extras(who):
-    """What somebody always has with them: a lantern that hangs straight down
-    from a hand held out as in the pose, and a sack."""
-    if who != "santa":
-        return []
-    p = pose("Creep")
-    return [entity("santa-pack", model("santa-sack"), parent="santa-body"),
-            entity("santa-flashlight", model("santa-lantern"), (0.0, -0.47, 0), (0, 0, p["hips"] + p["body"] - p["ar"] - p["are"]), parent="santa-hand-r")]
+    """What somebody has with them, upright in a hand held as in the pose: Santa
+    a lantern, besides a sack, Agnes a glass of water, once it has been granted,
+    and Amund a duck."""
+    up = lambda p, side: (0, 0, p["hips"] + p["body"] - p[f"a{side}"] - p[f"a{side}e"])
+    if who == "santa":
+        return [entity("santa-pack", model("santa-sack"), parent="santa-body"), entity("santa-flashlight", model("santa-lantern"), (0.0, -0.47, 0), up(pose("Creep"), "r"), parent="santa-hand-r")]
+    if who == "agnes":
+        return [entity("agnes-glass", model("glass"), (0.045, -0.235, 0), up(pose("Sneak"), "r"), parent="agnes-hand-r", off=True)]
+    if who == "amund":
+        return [entity("amund-duck", model("duck"), (0.03, -0.27, 0), up(pose("Sneak"), "l"), 0.72, parent="amund-hand-l", off=True)]
+    return []
 
 
 def lights():
@@ -152,10 +156,12 @@ def scene():
     # Laid out by sneak.decay, for the night in question.
     for i in range(nights.SLOTS):
         e.append(entity(f"treat-{i}", model(f"present-{i}" if i != nights.COOKIE else "cookie"), (0, 0, 0), (0, i * 34, 0), off=True))
-    for i in range(nights.DUCKS):
+    # The last one is Amund's own.
+    for i in range(nights.DUCKS + 1):
         e.append(entity(f"duck-{i}", model("duck"), (0, 0, 0), (0, i * 71, 0), off=True))
+    e.append(decal("target", "spot", 2.6, [0.3, 1, 1, 1], layer=3))
     for i, who in enumerate(("agnes", "amund", "alma")):
-        e += person(who, (1.35 + i * 1.15, 0, 2.75))
+        e += person(who, (1.35 + i * 1.15, 0, 2.75)) + extras(who)
     for who, x, z in (("mom", 9.0, 2.3), ("dad", 11.85, 4.9)):
         e += person(who, (x, 0, z))
         e.append(entity(f"{who}-mind", script("Grownup", "grownup", who=1 + ("mom", "dad").index(who))))
@@ -204,7 +210,7 @@ def scene():
     e += [decal("dial", "spot", 2.6, [0.42, 1, 0, 1], layer=3), decal("goal", "spot", 2.6, [0.75, 1, 1, 2], layer=3)]
     for i in range(3):
         e.append(entity(f"zed-{i}", model("zed"), (12, 1.6, 4.9), off=True))
-    for id, name, source in (("sneak", "Sneak", "sneak"), ("lights", "Lights", "power"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
+    for id, name, source in (("sneak", "Sneak", "sneak"), ("ducks", "Ducks", "ducks"), ("lights", "Lights", "power"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
         e.append(entity(id, script(name, source)))
     e += ui.screens()
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}

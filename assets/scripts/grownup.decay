@@ -3,7 +3,7 @@
 // of the year somebody comes down the chimney: his lantern shines all the way
 // round him, and the bells on his socks are all that he hears.
 
-enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed, Fuse, Away }
+enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed, Fuse, Away, Melt }
 
 // Where each of them is and is going, for whoever needs to know: how sure they
 // are that somebody is up, whether they have a child in sight, and how near
@@ -69,6 +69,9 @@ const LANTERN: number = 2.7;
 // How long it takes to get out of a chimney with a fire in it.
 shared const CHIMNEY: number = 5.6;
 
+// For how long nobody looks for somebody who is only fetching a glass of water.
+shared const SPARES: number = 5.5;
+
 // How long Dad fumbles before the lights come on, and how long he is lost for
 // words when they have gone out again.
 shared const FUMBLES: number = 1.9;
@@ -111,6 +114,8 @@ script Grownup {
     var look_yaw: number = 0.0;
     var again: number = 0.0;
     var stepped: number = 0.0;
+    // How long they have been on their way to somebody who is caught.
+    var coming: number = 0.0;
     // A near miss: somebody came close, or was nearly sure.
     var brush: bool = false;
     // What the cone on the floor shows, easing towards what is true.
@@ -127,9 +132,13 @@ script Grownup {
     var counted: bool = false;
     // Whether he is still in the chimney.
     var landing: bool = false;
-    // How fast they come to see what it was, and whether a rabbit called.
+    // How fast they come to see what it was, whether a rabbit called, and
+    // whether it was a duck.
     var hurry: number = 1.5;
     var called: bool = false;
+    var quacked: bool = false;
+    // Which excuse they are about to hear.
+    var excuse: number = 0.0;
     // How far they have stepped aside for one another, how long since they last
     // had a word, and what he will answer, and when.
     var aside: number = 0.0;
@@ -252,7 +261,9 @@ script Grownup {
     }
 
     on Noise(at_x, at_z, loud, kind) {
-        if santa || !Night.live || mode == Mode.Got || mode == Mode.Rise || mode == Mode.Bed { return; }
+        if santa || !Night.live || mode == Mode.Got || mode == Mode.Rise || mode == Mode.Bed || mode == Mode.Melt { return; }
+        // Somebody who is up anyway knows who that is, and what for.
+        if mode != Mode.Doze && off_the_hook() { return; }
         let d = seems(at_x, at_z, kind);
         if d > loud { return; }
         Heard.emit(at_x, at_z);
@@ -265,11 +276,12 @@ script Grownup {
         }
         if mode != Mode.Check && mode != Mode.Wonder { ask_aloud(false); }
         wonder(at_x, at_z, 0.7);
+        quacked = kind == 2.0;
     }
 
     // The other end of it is in her dressing gown.
     on Crackle(at_x, at_z) {
-        if dad || santa || !Night.live || mode == Mode.Got || mode == Mode.Bed { return; }
+        if dad || santa || !Night.live || mode == Mode.Got || mode == Mode.Bed || mode == Mode.Melt { return; }
         wonder(at_x, at_z, 0.45);
         hurry = 1.9;
         called = true;
@@ -289,6 +301,7 @@ script Grownup {
         wait = hold;
         hurry = 1.5;
         called = false;
+        quacked = false;
         look_yaw = heading(at_x - x, at_z - z);
         goal_x = at_x;
         goal_z = at_z;
@@ -355,6 +368,31 @@ script Grownup {
         return false;
     }
 
+    // Up to somebody who is caught: from where the way ends, across whatever is
+    // left of it. True on being there.
+    fn come_up(dt: number, d: number) -> bool {
+        coming += dt;
+        if d < 0.95 && goal_x == Night.x && goal_z == Night.z || away(x, z, goal_x, goal_z) < 0.1 || coming > 3.0 { return true; }
+        if walk(dt) { hop = -1.0; }
+        return false;
+    }
+
+    // Beside them rather than in front, so that both can be seen: on the side
+    // they come from, if there is room, and if nobody else is standing there.
+    fn go_beside() {
+        coming = 0.0;
+        var side = 0.95;
+        if x < Night.x { side = -0.95; }
+        let near = other();
+        for i in 0..2.0 {
+            let px = Night.x + side;
+            let pz = Night.z - 0.1;
+            if !bumps(px, pz, 0.25) && in_view(Night.x, Night.z, px, pz) && away(px, pz, near.x, near.y) > 0.8 { go(px, pz); return; }
+            side = -side;
+        }
+        go(Night.x, Night.z);
+    }
+
     // Slippers, louder the nearer they are.
     fn footfall() {
         if !Night.live { return; }
@@ -370,7 +408,7 @@ script Grownup {
     // How fast they are making somebody out, or 0. Creeping under a table in
     // plain sight fools nobody.
     fn sees(d: number) -> number {
-        if d > SIGHT_LIT { return 0.0; }
+        if d > SIGHT_LIT || off_the_hook() { return 0.0; }
         var far = own_far;
         var side = own_wide;
         if Night.lit && !santa { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
@@ -386,11 +424,13 @@ script Grownup {
         return rate;
     }
 
+    fn off_the_hook() -> bool { return Night.spared > 0.0 || Night.pleading > 0.0; }
+
     fn show(mark: number) {
         let up = mode != Mode.Doze && mode != Mode.Bed && mode != Mode.Away;
         World.set_active(torch, up);
         World.set_active(lamp, up && mode != Mode.Carry);
-        World.set_active(cone, up && Night.live);
+        World.set_active(cone, up && Night.live && !off_the_hook());
         World.set_active(ask, mark > 0.0 && mark < 1.0);
         World.set_active(alarm, mark >= 1.0);
         let s = 0.2 + 0.2 * min(1.0, mark);
@@ -443,7 +483,10 @@ script Grownup {
         if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search || sure > 0.0 { me.face = Face.Wary; }
         if mode == Mode.Got || mode == Mode.Rise { me.face = Face.Oh; }
         let d = away(x, z, Night.x, Night.z);
+        if mode == Mode.Melt { melt(dt, d); place(); tell(); return; }
         if mode == Mode.Got || mode == Mode.Carry || mode == Mode.Scold { capture(dt, d); place(); tell(); return; }
+        // Nobody walks through somebody else's conversation.
+        if Night.pleading > 0.0 && mode != Mode.Rise { me.pose = holds; clock -= dt; place(); show(0.0); tell(); return; }
         watched -= dt;
         if Night.live && mode != Mode.Rise && notice(dt, d) { return; }
         me.pose = holds;
@@ -635,6 +678,44 @@ script Grownup {
         if from == BEDS_STOP && !counted { counted = true; Say.emit(SANTA, one_of(["One. Two...\nHm. THREE?", "Sleeping. Sleeping.\n...Pillow?"]), 1.9); }
     }
 
+    // --- For the smallest --------------------------------------------------------
+
+    // Nobody can be cross with somebody who looks up like that. Not twice in one
+    // night, though.
+    fn melt(dt: number, d: number) {
+        let me = Person.on(body);
+        me.face = Face.Wary;
+        if Night.pleading < 2.0 && clock <= dt * 1.5 {
+            // Right up to her first.
+            pace = 2.6;
+            if !come_up(dt, d) { clock = 0.0; me.pose = Pose.Point; show(1.0); return; }
+        }
+        yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0));
+        let was = clock - dt;
+        show(0.0);
+        me.pose = Pose.Cross;
+        if was <= 0.05 && clock > 0.05 {
+            excuse = Random.int(0.0, EXCUSES - 1.0);
+            if dad { Say.emit(DAD, one_of(["Agnes?", "AGNES.", "It is NIGHT."]), 1.0); } else { Say.emit(MOM, one_of(["AGNES.", "And WHO is this?", "Young lady."]), 1.0); }
+        }
+        if was < 1.15 && clock >= 1.15 { Night.pleading = 2.0; Say.emit(0.0, agnes_begs(excuse), 1.75); Audio.play("audio/please.wav", 0.7); }
+        if clock > 2.95 { me.pose = holds; me.face = Face.Happy; }
+        if was < 3.0 && clock >= 3.0 {
+            Night.pleading = 3.0;
+            if dad { Say.emit(DAD, dad_melts(excuse), 1.9); } else { Say.emit(MOM, mom_melts(excuse), 1.9); }
+            Audio.play(voice(), 0.4);
+        }
+        if clock < 4.4 { return; }
+        Night.pleading = 0.0;
+        Night.spared = SPARES;
+        sure = 0.0;
+        watched = 0.0;
+        brush = false;
+        pace = stroll;
+        if stops.length == 0.0 { mode = Mode.Return; go(12.75, SEAT_Z); } else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
+        Spared.emit(who);
+    }
+
     // Whoever else is up, and nearest.
     fn other() -> Vec2 {
         var best = Vec2(-99.0, -99.0);
@@ -655,8 +736,9 @@ script Grownup {
         wait -= dt;
         if mode == Mode.Got {
             me.pose = Pose.Point;
-            if d > 0.95 { pace = 3.0; me.pose = Pose.Run; walk(dt); wait = max(wait, 1.1); }
-            else { yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0)); }
+            pace = 3.0;
+            if come_up(dt, d) { yaw += swing(yaw, heading(Night.x - x, Night.z - z)) * (1.0 - exp(-dt * 12.0)); }
+            else { me.pose = Pose.Run; wait = max(wait, 1.1); }
             show(1.0);
             if wait <= 0.0 {
                 mode = Mode.Carry;
@@ -760,7 +842,7 @@ script Grownup {
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
                     pace = stroll;
-                    if santa { Say.emit(SANTA, santa_shrugs(), 1.8); } else if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
+                    if santa { Say.emit(SANTA, santa_shrugs(), 1.8); } else if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else if quacked { Say.emit(MOM, mom_ducks(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
                     if stops.length == 0.0 { mode = Mode.Return; go(12.75, SEAT_Z); }
                     else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
                 }
@@ -820,11 +902,20 @@ script Grownup {
     }
 
     fn got() {
+        World.set_active(cone, false);
+        if Night.kid == 0.0 && !Night.excused && !santa {
+            Night.excused = true;
+            Night.pleading = 1.0;
+            mode = Mode.Melt;
+            clock = 0.0;
+            go_beside();
+            Pleaded.emit(who);
+            return;
+        }
         mode = Mode.Got;
         wait = 1.1;
-        go(Night.x, Night.z);
+        go_beside();
         show(1.0);
-        World.set_active(cone, false);
         Caught.emit(who);
     }
 

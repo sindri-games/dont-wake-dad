@@ -1,7 +1,7 @@
 //! Playing the game the way a person does, and reading back what happened.
 
 use house::{Bot, EXPERT, Ending, GOOD, Night, house};
-use sindri_platform::Key;
+use sindri_platform::{InputEvent, Key};
 
 const MOM_CATCHES: f32 = 6.0;
 
@@ -607,6 +607,249 @@ fn after_christmas_eve_comes_the_morning() {
     night.play(6.5);
     assert!(night.is("Night.live") && !night.is("Santa.up"));
     assert_eq!(night.get("Night.n"), 6.0);
+}
+
+// --- Agnes, Amund and Alma ----------------------------------------------------------
+
+/// Puts the child right in Mom's way, and waits for her to be sure of it.
+fn walk_into_mom(night: &mut Night) {
+    let [x, z] = [night.get("Mom.goal_x"), night.get("Mom.goal_z")];
+    night.put_child(x, z + 0.1);
+}
+
+#[test]
+fn agnes_is_let_off_once_and_only_once() {
+    let mut night = Night::begin(1, 0);
+    walk_into_mom(&mut night);
+    assert!(until(&mut night, MOM_CATCHES, |n| n.get("Night.pleading") > 0.0), "she walked past");
+    assert!(until(&mut night, 9.0, |n| n.get("Night.pleading") == 0.0), "it goes on for ever");
+    assert!(night.is("Night.live") && night.is("Night.excused"));
+    // For a moment nobody minds her, not even right in front of them.
+    while night.get("Night.spared") > 0.1 {
+        let yaw = night.get("Mom.yaw").to_radians();
+        night.put_child(night.get("Mom.x") + yaw.cos() * 0.7, night.get("Mom.z") - yaw.sin() * 0.7);
+        night.step();
+        assert_eq!(night.get("Mom.sure"), 0.0, "she looks after all");
+    }
+    assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")), "she got away with it twice");
+    assert_eq!(night.ending(), Ending::Mom);
+}
+
+#[test]
+fn santa_has_heard_it_before() {
+    let mut night = Night::begin(7, 0);
+    while night.is("Night.live") && night.time < 12.0 {
+        night.put_child(night.get("Santa.x"), night.get("Santa.z") + 0.9);
+        night.step();
+    }
+    assert_eq!(night.ending(), Ending::Santa);
+    assert!(!night.is("Night.excused"));
+}
+
+/// Somewhere in front of Mom where a child fits and a grown-up does not.
+fn tight_spot(night: &Night) -> Option<[f32; 2]> {
+    let (at, yaw) = ([night.get("Mom.x"), night.get("Mom.z")], night.get("Mom.yaw"));
+    let turns = (-20..=20).step_by(4).map(|a| (yaw + a as f32).to_radians());
+    let spots = turns.flat_map(|a| (12..38).step_by(2).map(move |d| (a, d as f32 * 0.1)));
+    let spots = spots.map(|(a, d)| [at[0] + a.cos() * d, at[1] - a.sin() * d]);
+    let tight = |p: &[f32; 2]| !house().is_solid(*p, 0.2) && house().is_solid(*p, 0.26) && house().in_view(at, *p);
+    spots.into_iter().find(|p| tight(p) && !house().hides.iter().any(|h| (h[0] - p[0]).hypot(h[1] - p[1]) < h[2]))
+}
+
+#[test]
+fn whoever_is_caught_in_a_corner_is_reached_there() {
+    let mut places = 0;
+    for kid in [0, 1] {
+        for later in 0..5 {
+            let mut night = Night::begin(1, kid);
+            night.play(later as f32 * 7.0);
+            assert!(until(&mut night, 30.0, |n| n.get("Mom.mode") == 2.0 && tight_spot(n).is_some()));
+            let [x, z] = tight_spot(&night).expect("a corner");
+            night.put_child(x, z);
+            let caught = |n: &Night| !n.is("Night.live") || n.is("Night.excused");
+            if !until(&mut night, 5.0, caught) {
+                continue;
+            }
+            places += 1;
+            let over = |n: &Night| if kid == 0 { n.get("Night.pleading") == 0.0 } else { n.is("Night.carried") };
+            assert!(until(&mut night, 9.0, over), "nobody gets to {x} {z}");
+        }
+    }
+    assert!(places >= 6, "only {places} were caught");
+}
+
+/// Beside one of tonight's ducks, with the way ahead of it clear.
+fn beside_a_duck(kid: u8, push: f32) -> Night {
+    let mut night = Night::begin(1, kid);
+    let ducks = night.tonight().ducks.iter();
+    let clear = |d: &&[f32; 2]| d[0] > 0.0 && (0..14).all(|i| !house().is_solid([d[0] - 1.0 + i as f32 * 0.1, d[1]], 0.2));
+    let [x, z] = *ducks.clone().find(clear).expect("a duck");
+    assert!(until(&mut night, 60.0, |n| alone(n, [x, z])), "somebody is always there");
+    night.put_child(x - 1.0, z);
+    night.push(push, 0.0);
+    assert!(until(&mut night, 3.0, |n| n.child()[0] > x), "nobody gets there");
+    night.push(0.0, 0.0);
+    night.play(0.3);
+    night
+}
+
+#[test]
+fn amund_picks_up_ducks_that_others_step_on() {
+    let quiet = beside_a_duck(1, 0.6);
+    assert_eq!(quiet.get("Duck.held"), 2.0);
+    assert!(!quiet.is("Night.noticed"));
+    assert_eq!(beside_a_duck(1, 1.0).get("Duck.held"), 1.0, "at a run");
+    assert_eq!(beside_a_duck(0, 0.6).get("Duck.held"), 1.0, "Agnes");
+}
+
+/// Amund in the hall on the 18th, looking east, with Mom near enough to hear.
+fn ready_to_throw() -> Night {
+    let mut night = night();
+    let near = |n: &Night| (n.get("Mom.x") - 6.0).hypot(n.get("Mom.z") - 5.5);
+    assert!(until(&mut night, 60.0, |n| n.get("Mom.mode") == 2.0 && (2.5..4.0).contains(&near(n)) && !house().in_view([n.get("Mom.x"), n.get("Mom.z")], [4.4, 5.5])), "she is never about");
+    night.put_child(4.0, 5.5);
+    night.push(0.6, 0.0);
+    night.play(0.3);
+    night.push(0.0, 0.0);
+    night.play(0.1);
+    night
+}
+
+#[test]
+fn a_duck_in_the_air_is_mom_on_her_way() {
+    let mut night = ready_to_throw();
+    let from = night.child();
+    night.press(Key::Space);
+    assert_eq!(night.get("Duck.held"), 0.0);
+    assert!(until(&mut night, 1.5, |n| n.get("Mom.mode") == 4.0), "she heard nothing");
+    let to = [night.get("Mom.goal_x"), night.get("Mom.goal_z")];
+    assert!((to[1] - from[1]).abs() < 0.1 && (2.5..3.6).contains(&(to[0] - from[0])), "{from:?} {to:?}");
+    assert!(!night.is("Night.noticed"), "she knows who it was");
+    // There are no more of them.
+    night.press(Key::Space);
+    assert_eq!(night.get("Duck.held"), 0.0);
+}
+
+impl Fingers for Night {
+    fn down(&mut self, id: u64, [x, y]: [f32; 2]) {
+        self.run.input.apply(InputEvent::TouchStarted { id, x, y });
+        self.see();
+    }
+
+    fn slide(&mut self, id: u64, [x, y]: [f32; 2]) {
+        self.run.input.apply(InputEvent::TouchMoved { id, x, y });
+        self.see();
+    }
+
+    fn lift(&mut self, id: u64) {
+        self.run.input.apply(InputEvent::TouchEnded { id });
+        self.see();
+    }
+
+    fn see(&mut self) {
+        self.run.present().expect("it lays out");
+        self.step();
+    }
+}
+
+/// More than one of them, on the screen of a phone held upright.
+trait Fingers {
+    fn down(&mut self, id: u64, at: [f32; 2]);
+    fn slide(&mut self, id: u64, to: [f32; 2]);
+    fn lift(&mut self, id: u64);
+    fn see(&mut self);
+}
+
+#[test]
+fn one_thumb_aims_while_the_other_one_walks() {
+    let mut night = night();
+    night.put_child(6.0, 5.5);
+    night.see();
+    let button = night.run.entity("throw").expect("it exists");
+    let at = night.run.on_screen(button).expect("it is on the screen");
+    // Onto the button first, and far off it, to the left; nothing is thrown.
+    night.down(1, at);
+    for i in 1..=10 {
+        night.slide(1, [at[0] - 7.0 * i as f32, at[1]]);
+    }
+    assert_eq!(night.get("Duck.held"), 1.0, "it was thrown by being aimed");
+    let target = night.run.entity("target").expect("it exists");
+    assert!(night.run.world.is_active(target), "nobody can see where it goes");
+    // And then the other thumb, which walks slowly to the right.
+    night.down(2, [120.0, 600.0]);
+    for i in 1..=6 {
+        night.slide(2, [120.0 + 7.0 * i as f32, 600.0]);
+    }
+    for _ in 0..20 {
+        night.see();
+    }
+    assert!((0.7..1.3).contains(&night.get("Night.vx")), "{}", night.get("Night.vx"));
+    assert_eq!(night.get("Night.ask_z"), 0.0);
+    // Letting go of the walk is not letting go of the duck.
+    night.lift(2);
+    for _ in 0..12 {
+        night.see();
+    }
+    assert_eq!((night.get("Duck.held"), night.get("Night.speed")), (1.0, 0.0));
+    let [x, _] = night.child();
+    night.lift(1);
+    night.see();
+    assert_eq!(night.get("Duck.held"), 0.0, "it stays in his hand");
+    night.play(1.0);
+    let duck = night.run.entity("duck-6").expect("it exists");
+    let lies = night.run.world.get(duck).and_then(|d| d.transform_3d).expect("it is somewhere").position;
+    assert!(lies[0] < x - 1.5 && (lies[2] - 5.5).abs() < 0.1, "{x} {lies:?}");
+}
+
+/// How far somebody still goes in the living room, after a run in at the
+/// south end of it, and how much of it Dad hears.
+fn stops_after(kid: u8) -> (f32, f32) {
+    let mut night = Night::begin(1, kid);
+    night.put_child(10.75, 9.3);
+    night.push(0.0, -1.0);
+    assert!(until(&mut night, 3.0, |n| n.child()[1] < 7.4));
+    let [_, z] = night.child();
+    night.push(0.0, 0.0);
+    night.step();
+    night.set("Night.wake", 0.0);
+    let mut most = 0.0_f32;
+    while night.get("Night.speed") > 0.0 {
+        night.step();
+        most = most.max(night.get("Night.wake"));
+    }
+    (z - night.child()[1], most)
+}
+
+#[test]
+fn alma_slides_and_nobody_hears_it() {
+    let (far, heard) = stops_after(2);
+    assert!((1.2..2.0).contains(&far), "she slides {far}");
+    assert_eq!(heard, 0.0);
+    for kid in [0, 1] {
+        let (far, _) = stops_after(kid);
+        assert!(far < 0.35, "child {kid} slides {far}");
+    }
+}
+
+#[test]
+fn a_slide_goes_over_a_board_without_a_creak() {
+    // North past Dad's chair, where the board in front of the tree is.
+    let wakes = |slides: bool| {
+        let mut night = Night::begin(1, 2);
+        night.put_child(10.9, 6.6);
+        night.push(0.0, -1.0);
+        assert!(until(&mut night, 3.0, |n| n.child()[1] < 4.1));
+        if slides {
+            night.push(0.0, 0.0);
+        }
+        night.step();
+        night.set("Night.wake", 0.0);
+        let past = until(&mut night, 2.0, |n| n.child()[1] < 2.9);
+        assert!(past, "she stops at {}", night.child()[1]);
+        night.get("Night.wake")
+    };
+    assert_eq!(wakes(true), 0.0);
+    assert!(wakes(false) > 0.1, "{}", wakes(false));
 }
 
 /// Somebody who knows the house gets home as any of the three.

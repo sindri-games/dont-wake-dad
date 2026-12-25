@@ -56,7 +56,7 @@ script CameraRig {
         since += dt;
         if view != Shot.view {
             // Coming from somebody at the other end of the house takes a moment.
-            if Shot.view != View.Night || view != View.Opening { since = 9.0; } else { since = 0.0; }
+            if Shot.view != View.Night { since = 9.0; } else { since = 0.0; }
             view = Shot.view;
         }
         // How far back to stand for a metre to fit across the lens.

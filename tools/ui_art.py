@@ -73,18 +73,8 @@ def gift(name, box, ribbon, rim):
     im.resize((96, 96), Image.LANCZOS).save(OUT / f"{name}.png")
 
 
-def shade(name, up):
-    im = Image.new("RGBA", (4, 256))
-    for y in range(256):
-        t = y / 255 if up else 1 - y / 255
-        for x in range(4):
-            im.putpixel((x, y), (*INK, round(225 * t ** 1.5)))
-    im.save(OUT / f"{name}.png")
-
-
 if __name__ == "__main__":
     logo()
     star("star-on", (255, 214, 74, 255), (*INK, 255)), star("star-off", (74, 78, 140, 255), (*INK, 255))
     gift("gift-on", (255, 96, 110, 255), (255, 224, 110, 255), (*INK, 255)), gift("gift-off", (70, 76, 138, 255), (98, 106, 176, 255), (*INK, 190))
-    shade("shade-up", True), shade("shade-down", False)
     Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(OUT / "white.png")

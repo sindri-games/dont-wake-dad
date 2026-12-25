@@ -723,6 +723,13 @@ impl Bot {
             self.think = 0.15;
             self.steer = self.decide(night);
         }
+        // Letting go of a run is a slide in Alma's socks. Whoever would rather
+        // stop takes a few steps first.
+        let (vx, vz, speed) = (night.get("Night.vx"), night.get("Night.vz"), night.get("Night.speed"));
+        if self.steer == [0.0, 0.0] && night.get("Night.kid") == 2.0 && speed > 1.3 && !night.is("Night.sliding") {
+            night.push(vx / speed * 0.3, vz / speed * 0.3);
+            return;
+        }
         night.push(self.steer[0], self.steer[1]);
     }
 
@@ -809,6 +816,14 @@ impl Bot {
         self.waited += 0.15;
         let treat = self.goal < BED;
         let there = self.far[here] <= 0.01;
+        // On the right square, and still half a step off.
+        if treat && there && shaking < 0.0 && night.get("Night.speed") < 0.3 && !self.danger_soon(seen, here) {
+            let [x, z] = tonight.treats[self.goal];
+            let d = apart(me, [x, z]);
+            if d > 0.74 {
+                return [(x - me[0]) / d * 0.5, (z - me[1]) / d * 0.5];
+            }
+        }
 
         // A noise now is a noise he hears, or not.
         if treat && !tonight.giving && there && shaking as usize == self.goal && self.skill.minds_snore && !seen.who[DAD].up {
@@ -903,8 +918,11 @@ impl Bot {
         let nerve = (1.0 - (self.waited - 6.0).max(0.0) * 0.04).clamp(0.25, 1.0);
         // Somebody after them, and near: this is what running is for.
         let hunted = seen.who.iter().any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0) || ["Mom.sure", "Dad.sure", "Santa.sure", "Nan.sure"].iter().any(|n| night.get(n) > 0.3);
+        // And so is a moment when nobody minds them, unless it wakes him.
+        let free = night.get("Night.spared") > 0.4;
+        let hunted = hunted && !free || free && (seen.who[DAD].up || apart(me, [11.85, 4.9]) > 3.6);
         let slice = if hunted { DASH } else { SLICE };
-        let ways = self.ways(seen, slice);
+        let ways = if free { vec![] } else { self.ways(seen, slice) };
         let noisy = &f.noisy[self.n];
         let mut cost = vec![f32::MAX; n];
         let mut first = vec![(here as u32, false); n];

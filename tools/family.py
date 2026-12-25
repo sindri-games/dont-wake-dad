@@ -12,6 +12,9 @@ from glb import Paint
 from toy import Toy
 
 MOODS = ("", "-oh", "-sleep", "-wary", "-happy", "-blink")
+# And two that only the smallest has: for when nothing else will help, and for
+# when it did.
+PLEASE, SLY = "-please", "-sly"
 
 PAINT = {
     "skin": Paint("#f6bd95", 0.55), "skin-m": Paint("#f7c3a2", 0.55), "skin-d": Paint("#f2b793", 0.58), "blush": Paint("#f58f86", 0.7), "rosy": Paint("#f27f78", 0.75),
@@ -24,6 +27,7 @@ PAINT = {
     "line": Paint("#fff3e6", 0.9), "tartan-d": Paint("#8d1a22", 0.9), "slipper": Paint("#3b3440", 0.9), "slipper-m": Paint("#fff0e0", 0.95), "slipper-d": Paint("#e8c9b0", 0.95),
     "santa": Paint("#d3232c", 0.85), "fluff": Paint("#fffaf4", 1.0), "beard": Paint("#ece6e2", 0.95), "beard-l": Paint("#fffdf8", 0.95), "boot": Paint("#2b2530", 0.5), "mitten": Paint("#2f7d4f", 0.95),
     "sack": Paint("#a8713e", 0.95), "glow": Paint("#ffd98a", 0.5, "#ffb648", 2.2),
+    "glass": Paint("#d9efff", 0.12, "#a9d6ff", 0.25), "water": Paint("#6cc2ff", 0.1, "#4aa8ff", 0.3), "tear": Paint("#cdeaff", 0.1, "#bfe2ff", 0.5),
     "skin-n": Paint("#f6c6ab", 0.6), "silver": Paint("#c9cddd", 0.7), "silver-l": Paint("#eceef6", 0.65), "pearl": Paint("#fff4ec", 0.25),
     "shawl": Paint("#2f9f8c", 0.95), "shawl-l": Paint("#8fe3cd", 0.95), "needle": Paint("#e8dcc8", 0.35),
     "roses": Paint("#a58ce0", 0.9, cloth=cloth.roses(), fine=320),
@@ -41,12 +45,12 @@ def eyes(m, mood, x, y, spread, size, grown=False):
         if mood == "-oh" and not grown:
             # Screwed shut.
             m.tube("eye", [(x + 0.004, y + size * 0.5, z + s * size * 0.5), (x + 0.014, y, z - s * size * 0.45), (x + 0.004, y - size * 0.5, z + s * size * 0.5)], size * 0.17, n=6)
-        elif mood in ("-sleep", "-blink", "-happy"):
-            up = 1 if mood == "-happy" else -1
+        elif mood in ("-sleep", "-blink", "-happy") or mood == SLY and s > 0:
+            up = 1 if mood in ("-happy", SLY) else -1
             m.tube("eye", [(x + 0.012 - abs(k - 3) * 0.002, y + up * math.sin(math.pi * k / 6) * size * 0.42, z + math.cos(math.pi * k / 6) * size * 0.62) for k in range(7)], size * 0.14, n=6)
         else:
-            big, lid = size * (1.14 if mood == "-wary" and not grown else 1.0), None
-            if grown and mood:
+            big, lid = size * (1.42 if mood == PLEASE else 1.14 if mood == "-wary" and not grown else 1.0), None
+            if grown and mood or mood == SLY:
                 # A lid half down for somebody who has their doubts, a slanting
                 # one for somebody who has none.
                 slant = 0.5 if mood == "-oh" else 0.0
@@ -56,12 +60,15 @@ def eyes(m, mood, x, y, spread, size, grown=False):
             m.ball("shine", (x + size * 0.14, y + size * (0.3 if not lid else -0.06), z + size * 0.18), size * (0.34 if big > size else 0.3), n=2)
             if big > size:
                 m.ball("shine", (x + size * 0.13, y - size * 0.32, z - size * 0.16), size * 0.17, n=1)
+            if mood == PLEASE:
+                # Brimming.
+                m.ball("shine", (x + size * 0.15, y + size * 0.36, z + size * 0.2), size * 0.52, n=2), m.ball("tear", (x + size * 0.1, y - big * 0.6, z), (size * 0.4, size * 0.22, big * 0.7), n=2)
 
 
 def brows(m, paint, mood, path, thick, grown=False):
     """`path` is the one on the +Z side, from the nose outwards."""
     for s in (-1, 1):
-        inner, outer = {"-oh": (0.03, -0.004), "-wary": (0.032, 0.004), "-happy": (0.014, 0.014), "-sleep": (0.0, 0.0)}.get(mood, (0, 0))
+        inner, outer = {"-oh": (0.03, -0.004), "-wary": (0.032, 0.004), "-happy": (0.014, 0.014), "-sleep": (0.0, 0.0), PLEASE: (0.034, -0.014), SLY: (0.006, 0.03) if s < 0 else (0.0, -0.004)}.get(mood, (0, 0))
         if grown:
             inner, outer = {"-oh": (-0.042, 0.022), "-wary": (0.03, 0.036) if s > 0 else (-0.03, -0.006), "-happy": (0.016, 0.012)}.get(mood, (0, 0))
         rise = [inner + (outer - inner) * i / (len(path) - 1) for i in range(len(path))]
@@ -77,6 +84,13 @@ def mouth(m, mood, x, y, w, h):
         m.tube("mouth", [(x + 0.012, y - 0.004, -w * 0.3), (x + 0.02, y + 0.006, -w * 0.1), (x + 0.02, y - 0.004, w * 0.1), (x + 0.012, y + 0.006, w * 0.3)], 0.007, n=4)
     elif mood == "-happy":
         laugh(m, x, y, w * 1.25)
+    elif mood == SLY:
+        # All of it on one side, with a dimple.
+        m.tube("mouth", [(x + 0.004, y - 0.012, -w * 0.42), (x + 0.016, y - 0.022, -w * 0.05), (x + 0.008, y - 0.004, w * 0.4), (x - 0.014, y + 0.034, w * 0.72)], [0.008, 0.012, 0.012, 0.006], n=5)
+        m.ball("mouth", (x - 0.016, y + 0.04, w * 0.76), 0.02, n=2)
+    elif mood == PLEASE:
+        # A lip that trembles.
+        m.tube("mouth", [(x + 0.006, y - 0.022, -w * 0.3), (x + 0.018, y - 0.004, 0), (x + 0.006, y - 0.022, w * 0.3)], 0.009, n=4), m.ball("lip", (x + 0.012, y - 0.03, 0), (0.03, 0.022, w * 0.42), n=2)
     else:
         m.ball("mouth", (x, y, 0), (0.05, h, w), n=4)
 
@@ -111,6 +125,8 @@ def agnes(mood):
         h.ball("skin", (-0.01, 0.24, s * 0.285), (0.09, 0.12, 0.07), n=2)
         h.ball("blush", (0.222, 0.185, s * 0.15), (0.05, 0.055, 0.09), n=3)
     eyes(h, mood, 0.262, 0.262, 0.098, 0.085)
+    if mood in (PLEASE, SLY):
+        brows(h, "blond", mood, [(0.292, 0.36, 0.05), (0.262, 0.36, 0.14)], [0.014, 0.008])
     h.ball("skin", (0.29, 0.21, 0), 0.05, n=2)
     mouth(h, mood, 0.253, 0.143, 0.12, 0.075)
     if not mood:
@@ -591,9 +607,21 @@ def suit():
 HEADS = {"agnes": agnes, "amund": amund, "alma": alma, "mom": mom, "dad": dad, "nan": nan, "santa": santa}
 
 
+def moods(who):
+    return MOODS + ((PLEASE, SLY) if who == "agnes" else ())
+
+
+def glass():
+    """Of water. ONE."""
+    g = Toy()
+    g.lathe("water", (0, 0, 0), [(0.0, 0.04), (0.046, 0.04)], n=10)
+    g.lathe("glass", (0, 0, 0), [(0.045, 0.04), (0.049, 0.075), (0.056, 0.075), (0.052, 0.04), (0.041, -0.07), (0.0, -0.07)], n=10)
+    return g
+
+
 def models():
-    out = {}
+    out = {"glass": glass()}
     for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD), "nan": nightgown(), "santa": suit()}).items():
         out |= {f"{who}-{name}": part for name, part in parts.items()}
-        out |= {f"{who}-head{mood}": HEADS[who](mood) for mood in MOODS}
+        out |= {f"{who}-head{mood}": HEADS[who](mood) for mood in moods(who)}
     return out

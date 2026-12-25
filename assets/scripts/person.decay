@@ -1,8 +1,9 @@
 // A figure: where it stands, which way it looks and how it holds itself.
 // Something else decides all of that; this only moves the joints there.
 
-// At ease, caught, asleep, wary, delighted, and in the middle of a blink.
-enum Face { Awake, Oh, Asleep, Wary, Happy, Blink }
+// At ease, caught, asleep, wary, delighted, in the middle of a blink; and, which
+// only Agnes can look, in need of a glass of water, and with one.
+enum Face { Awake, Oh, Asleep, Wary, Happy, Blink, Please, Sly }
 
 shared fn turned(rx: number, ry: number, rz: number) -> Quat {
     let h = PI / 360.0;
@@ -88,6 +89,7 @@ script Person {
         hips = World.find(who + "-hips");
         chest = World.find(who + "-body");
         for mood in ["", "-oh", "-sleep", "-wary", "-happy", "-blink"] { heads.push(World.find(who + "-head" + mood)); }
+        if who == "agnes" { heads.push(World.find("agnes-head-please")); heads.push(World.find("agnes-head-sly")); }
         for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l", "hips-shape", "body-shape"] { limbs.push(World.find(who + "-" + part)); }
         clock = hip * 10.0;
     }
@@ -99,11 +101,11 @@ script Person {
         clock += dt;
         blink -= dt;
         if blink < -0.13 { blink = 1.8 + (clock * 7.3) % 3.4; }
-        var up = match face { Face.Oh => 1.0, Face.Asleep => 2.0, Face.Wary => 3.0, Face.Happy => 4.0, _ => 0.0 };
+        var up = match face { Face.Oh => 1.0, Face.Asleep => 2.0, Face.Wary => 3.0, Face.Happy => 4.0, Face.Please => 6.0, Face.Sly => 7.0, _ => 0.0 };
         if blink < 0.0 && (up == 0.0 || up == 3.0) { up = 5.0; }
         if veiled { up = -2.0; }
         if up != shown {
-            for i in 0..6 { World.set_active(heads[i], i == up); }
+            for i in 0..heads.length { World.set_active(heads[i], i == up); }
             if veiled || shown == -2.0 { for i in [0, 1, 2, 3, 8, 9] { World.set_active(limbs[i], !veiled); } }
             shown = up;
         }
@@ -133,7 +135,7 @@ script Person {
         var twist = now[3];
         var knee_r = now[14];
         var knee_l = now[17];
-        let moving = settling > 0.0 || gait > 0.01 || pose == Pose.Wave || pose == Pose.Cheer || pose == Pose.Peek || pose == Pose.Fiddle || pose == Pose.Point || pose == Pose.Carried || pose == Pose.Cross || pose == Pose.Knit || pose == Pose.Kiss;
+        let moving = settling > 0.0 || gait > 0.01 || pose == Pose.Wave || pose == Pose.Cheer || pose == Pose.Peek || pose == Pose.Fiddle || pose == Pose.Point || pose == Pose.Carried || pose == Pose.Cross || pose == Pose.Knit || pose == Pose.Kiss || pose == Pose.Slide || pose == Pose.Plead;
         if moving || !limber {
             limber = !moving;
             var arm_r = now[6];
@@ -173,6 +175,9 @@ script Person {
             // Needles, and feet that do not reach the floor.
             else if pose == Pose.Knit { let s = sin(clock * 15.0); hand_r += s * 8.0; hand_l -= s * 8.0; let f = sin(clock * 2.1) * 13.0; knee_r += f; knee_l -= f; }
             else if pose == Pose.Kiss { let s = sin(clock * 11.0) * 12.0; arm_r += s; arm_l += s; knee_r -= s * 2.0; knee_l += s * 2.0; }
+            // Hardly keeping her balance; and from one foot to the other.
+            else if pose == Pose.Slide { let s = sin(clock * 9.0); arm_r += s * 12.0; arm_l -= s * 14.0; hand_l += s * 10.0; }
+            else if pose == Pose.Plead { let s = sin(clock * 5.0); knee_r += s * 7.0; knee_l -= s * 7.0; twist += s * 4.0; }
             // Kicking, and a foot that taps.
             else if pose == Pose.Carried { let s = sin(clock * 15.0); thigh_r += s * 34.0; thigh_l -= s * 34.0; knee_r += 30.0 - s * 26.0; knee_l += 30.0 + s * 26.0; arm_r += s * 18.0; arm_l -= s * 18.0; }
             else if pose == Pose.Cross { let tap = max(0.0, sin(clock * 11.0)); thigh_r += tap * 7.0; }
