@@ -148,10 +148,13 @@ script Person {
                 // As far as the ground goes by, so that no foot slides.
                 var reach = 28.0;
                 var knee = 34.0;
-                if pose == Pose.Run {
+                if pose == Pose.Run || pose == Pose.Load && speed > RUNS {
                     reach = 31.0; knee = 58.0;
-                    arm_r -= s * 44.0; arm_l += s * 44.0;
+                    if pose == Pose.Run { arm_r -= s * 44.0; arm_l += s * 44.0; }
                     lift += abs(s) * 7.0;
+                } else if pose == Pose.Creep || pose == Pose.Load {
+                    reach = 25.0; knee = 54.0;
+                    lift += abs(c) * 5.0;
                 } else if pose == Pose.Sneak {
                     // Sneaking lifts the knees far too high.
                     reach = 25.0; knee = 54.0;

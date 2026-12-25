@@ -8,6 +8,7 @@ same way, so it can be learned.
 from dataclasses import dataclass, field
 
 import house
+import yule
 
 # Six parcels of different colours, and a cookie, which lies on the counter.
 SLOTS, COOKIE = 7, 6
@@ -47,6 +48,8 @@ class Night:
     # Strings of lights on every wall, and what comes of them.
     strings: bool = False
     dark: bool = False
+    # Whether the presents are the child's own, to be put under the tree.
+    giving: bool = False
 
 
 NIGHTS = [
@@ -92,7 +95,19 @@ NIGHTS = [
           ducks=[(8.6, 4.9), (11.0, 6.4), (5.6, 7.2), (9.4, 2.1)],
           rounds={"mom": ([16, 15, 21, 22, 13, 12, 11, 4, 1, 26, 2, 16, 15, 21, 22, 13, 12, 11, 4, 5, 6, 5, 4, 1, 26, 2], 1), "dad": ([17, 18, 19, 20, 23, 22, 21, 15, 16, 27, 16, 17, 18, 17, 16, 2, 26, 2, 16], 1)},
           dog="deaf", robot="flat", strings=True, dark=True),
+    Night(24, "CHRISTMAS EVE", "This time YOU have something for THEM.", (12.95, 4.9),
+          "What you made for them is in your best hiding places. Fetch it!", (0, 0, 4.4, "Santa hears nothing. He sees all round him."),
+          # In every place where a child disappears, and under the dog's nose.
+          3, {0: (8.1, 9.2, 0, "For Mom: a coupon. One whole nap."), 1: (14.35, 9.5, 0, "For Dad: a sign. 'DO NOT WAKE.'"), 2: (0.95, 6.05, 0, "For Grandma: a scarf. Slightly too long."),
+              3: (7.95, 2.7, 0, "For Dustin: a hat for every day."), 4: (8.2, 5.25, 0, "For the dog: MY sock. He earned it."), 5: (3.3, 9.95, 0, "For Santa: a cookie. To replace... you know.")},
+          ducks=[(5.3, 5.2), (11.0, 6.4), (5.6, 7.2), (9.4, 3.2)],
+          rounds={"mom": ([13, 12, 11, 4, 1, 4, 11, 12, 13, 22, 23, 22], 9), "santa": ([18, 17, 16, 2, 3, 2, 16, 17, 18, 19, 20, 23, 22, 21, 15, 4, 5, 8, 5, 4, 1, 26, 2, 16, 17], 0)},
+          dog="deaf", robot="charging", strings=True, giving=True),
 ]
+# Where the child's own presents go: under the tree, one for every slot; and
+# where to stand to put them there, and how near.
+UNDER_TREE = [(12.36, 2.3), (13.2, 2.42), (12.76, 2.52), (13.64, 2.36), (14.02, 2.1), (12.3, 1.86)]
+GIVE = (13.2, 1.7, 1.6)
 
 
 def slots(night):
@@ -138,6 +153,7 @@ def decay():
         "duck_x": [d[0] for d in all_ducks], "duck_z": [d[1] for d in all_ducks],
         "monitor_x": [m[0] for m in all_monitors], "monitor_z": [m[1] for m in all_monitors],
         "round_first": first, "round_many": many, "round_begin": begin, "round_stops": stops or [0], "round_looks": looks or [0],
+        "under_x": [p[0] for p in UNDER_TREE], "under_z": [p[1] for p in UNDER_TREE], "mine_high": yule.HIGH,
         "night_need": [n.need for n in NIGHTS], "night_look_x": [n.look[0] for n in NIGHTS], "night_look_z": [n.look[1] for n in NIGHTS],
         "then_x": [n.then[0] for n in NIGHTS], "then_z": [n.then[1] for n in NIGHTS], "then_near": [n.then[2] for n in NIGHTS],
     }
@@ -153,15 +169,17 @@ def decay():
     for name, values in {"night_title": [n.title for n in NIGHTS], "night_line": [n.line for n in NIGHTS], "first_words": [n.first for n in NIGHTS], "then_words": [n.then[3] for n in NIGHTS]}.items():
         out.append(f"shared fn {name}(n: number) -> String {{ return {words(values)}[n]; }}")
     out.append(f"shared fn find_words(n: number, i: number) -> String {{ return {words([n.treats[i][3] if i in n.treats else '' for n in NIGHTS for i in range(SLOTS)])}[n * SLOTS + i]; }}")
-    out += [f"shared fn robot_x() -> number {{ return {f(DOCK[0])}; }}", f"shared fn robot_z() -> number {{ return {f(DOCK[1])}; }}"]
+    out += [f"shared fn robot_x() -> number {{ return {f(DOCK[0])}; }}", f"shared fn robot_z() -> number {{ return {f(DOCK[1])}; }}",
+            f"shared const GIVE_X: number = {f(GIVE[0])};", f"shared const GIVE_Z: number = {f(GIVE[1])};", f"shared const GIVE_NEAR: number = {f(GIVE[2])};"]
     # Whether there is any of it on a night.
-    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot is True), ("night_charging", lambda n: n.robot in ("charging", "flat")), ("night_flat", lambda n: n.robot == "flat"), ("night_strings", lambda n: n.strings), ("night_nan", lambda n: n.nan), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
+    for name, test in (("night_dark", lambda n: n.dark), ("night_robot", lambda n: n.robot is True), ("night_charging", lambda n: n.robot in ("charging", "flat")), ("night_flat", lambda n: n.robot == "flat"), ("night_strings", lambda n: n.strings), ("night_nan", lambda n: n.nan), ("night_giving", lambda n: n.giving), ("night_santa", lambda n: "santa" in n.rounds), ("dog_deaf", lambda n: n.dog == "deaf"), ("dog_eager", lambda n: n.dog == "eager")):
         yes = [i for i, n in enumerate(NIGHTS) if test(n)]
         out.append(f"shared fn {name}(n: number) -> bool {{ return {' || '.join(f'n == {f(i)}' for i in yes) or 'false'}; }}")
     return "\n".join(out) + "\n"
 
 
 def for_tests():
-    return [{"day": n.day, "need": n.need, "treats": [list(t[:2]) for t in slots(n)], "ducks": n.ducks, "dark": n.dark, "robot": n.robot is True, "nan": n.nan,
+    """What the tests ought to know: where presents go, and every night."""
+    return {"give": GIVE, "nights": [{"day": n.day, "need": n.need, "treats": [list(t[:2]) for t in slots(n)], "ducks": n.ducks, "dark": n.dark, "giving": n.giving, "robot": n.robot is True, "nan": n.nan,
              "monitors": n.monitors, "rounds": {who: {"stops": stops, "looks": [LOOKS.get(s, 0) for s in stops], "begin": at} for who, (stops, at) in n.rounds.items()}}
-            for n in NIGHTS]
+            for n in NIGHTS]}

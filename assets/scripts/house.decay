@@ -464,3 +464,5 @@ shared const CREAKS: number = 8.0;
 shared const POOLS: number = 2.0;
 shared const DAD_UP: number = 19.0;
 shared const FUSE: number = 27.0;
+shared const TREE_STOP: number = 18.0;
+shared const BEDS_STOP: number = 8.0;

@@ -14,6 +14,7 @@ import nights
 import poses
 import rooms
 import ui
+import yule
 from poses import pose
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -163,6 +164,19 @@ def scene():
         e.append(entity(f"{who}-eyes", model("eyes"), (0.3, JOINTS[who]["neck"] + 0.3, 0), parent=f"{who}-body", off=True))
         for sign in ("ask", "alarm"):
             e.append(entity(f"{who}-{sign}", model(sign), (x, 2.1, z), (-48, 0, 0), 0.26, off=True))
+    # Whoever comes down the chimney, with a light that shines all round him.
+    e += person("santa", (13.4, 0, 5.0), off=True) + extras("santa")
+    e.append(entity("santa-mind", script("Grownup", "grownup", who=4)))
+    e.append(entity("santa-torch", light("point", [1.0, 0.72, 0.36], 3.6, 3.3), (0.62, 0.95, 0.34), parent="santa", off=True))
+    e += [entity(f"santa-{sign}", model(sign), (13.4, 2.9, 5), (-48, 0, 0), 0.26, off=True) for sign in ("ask", "alarm")]
+    e += [entity(f"mine-{i}", model(f"mine-{i}"), off=True) for i in range(len(yule.HIGH))]
+    e += [entity("santa-cookie", model("cookie"), (8.9, 0.875, 0.5), off=True), entity("heap", model("heap"), (14.36, 0, 0.78), (0, -14, 0), off=True)]
+    e += [entity(f"soot-{i}", model("soot"), off=True) for i in range(8)]
+    # The morning after: what everybody got, on them.
+    for name, joint, at, turn in (("mom", "mom-hand-l", (0.1, -0.3, 0.0), (0, 0, 0)), ("dad", "dad-body", (0.36, 0.2, 0), (0, 0, -4)), ("nan", "nan-body", (0.02, 0.6, 0), (0, 0, 0)), ("trail", "nan", (0, 0, 0), (0, 0, 0)),
+                                  ("dustin", "dustin", (-0.05, 0.125, 0), (0, 0, 0)), ("dog", "dog-head", (0.24, -0.06, 0), (0, 0, 0))):
+        e.append(entity(f"got-{name}", model(f"got-{name}"), at, turn, parent=joint, off=True))
+    e += [entity("lit-day", model("lit-day"), off=True), entity("yule", script("Yule", "yule"))]
     e += person("nan", (12.2, 0, 7.85), off=True)
     e.append(entity("nan-knitting", model("nan-knitting"), parent="nan-hips"))
     e.append(entity("nan-mind", script("Grandma", "nan")))
@@ -179,7 +193,7 @@ def scene():
         e.append(entity(f"rabbit-{i}", {}, off=True))
         e += [entity(f"rabbit-{i}-{how}", model(f"rabbit-{how}"), parent=f"rabbit-{i}", off=how != "on") for how in ("on", "heard", "off")]
         e.append(decal(f"listen-{i}", "listen", 1.0, [1.9, 0, 0, 0], layer=1))
-    for who in ("mom", "dad", "nan"):
+    for who in ("mom", "dad", "santa", "nan"):
         e.append(decal(f"{who}-sight", "sight", 1.0, [0, 4.8, 0.54, 0], layer=1))
     for i in range(8):
         e.append(decal(f"ring-{i}", "ring", 1.0, [0, 1, 0, 0], layer=2))
@@ -200,13 +214,14 @@ def main():
     assets = ROOT / "assets"
     house.check(), nights.check()
     made = {name: (toy, rooms.PAINT, shade) for name, (toy, shade) in rooms.models().items()} | {name: (toy, family.PAINT, None) for name, toy in family.models().items()}
+    made |= {name: (toy, yule.PAINT, shade) for name, (toy, shade) in yule.models().items()}
     for old in (assets / "models").glob("*.glb"):
         if old.stem not in made:
             old.unlink()
     for name, (toy, paint, shade) in made.items():
         toy.write(assets / "models" / f"{name}.glb", paint, name, shade)
     decals.write(assets / "shaders")
-    (ROOT / "tests" / "runtime" / "house.json").write_text(json.dumps(house.for_tests() | {"nights": nights.for_tests()}) + "\n")
+    (ROOT / "tests" / "runtime" / "house.json").write_text(json.dumps(house.for_tests() | nights.for_tests()) + "\n")
     (assets / "house.scene").write_text(json.dumps(scene(), indent=1) + "\n")
     (assets / "scripts" / "house.decay").write_text(house.decay())
     (assets / "scripts" / "nights.decay").write_text(nights.decay())

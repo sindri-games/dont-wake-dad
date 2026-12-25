@@ -9,6 +9,7 @@
 @keyframes breathe { 50% { width: min(262q, 82vw); height: 62q; } }
 @keyframes pop { 0% { width: 6q; height: 6q; } 60% { width: 92q; height: 92q; } }
 @keyframes bob { 50% { y: -114q; } }
+@keyframes sway { 50% { y: -80q; } }
 @keyframes beckon { 50% { background: #ffe9a8; } }
 @keyframes alarm { 50% { background: #ff8a5c; } }
 
@@ -103,6 +104,7 @@
 .pip-off { tint: #ffffff70; }
 .pip.need > .pip-off { tint: #ffffff; }
 .pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
+.pip.held > .pip-on { tint: #9fd0ffb0; }
 .pip.on > .pip-on { tint: #ffffff; }
 .pause { anchor: top_right; x: -32q; y: -30q; width: 44q; height: 40q; }
 .pause > .button-word { font-size: 18q; line-height: 22q; height: 24q; }
@@ -111,6 +113,21 @@
 .tip-box.hot { background: #d8344ef0; }
 .hidden { anchor: bottom; y: 44q; width: 118q; height: 34q; background: #2f8f9ae0; border-radius: 12q; }
 .hidden-word { font-size: 18q; line-height: 22q; height: 24q; }
+
+/* --- Christmas morning --------------------------------------------------------- */
+
+.morning-top { anchor: top; y: -130q; width: 100vw; height: 260q; tint: #ffffff90; }
+.morning-low { anchor: bottom; y: 130q; width: 100vw; height: 260q; }
+.morning-title-box { anchor: top; y: -74q; width: 98vw; height: 64q; }
+.morning-title { font-size: min(50q, 10.4vw); line-height: 58q; color: #ffd84a; }
+.screen-morning.on > .morning-title-box { animation: sway 2600ms ease-in-out infinite; }
+.morning-tally { anchor: top; y: -124q; width: 116q; height: 36q; background: #2b2f6ecc; border-radius: 13q; }
+.morning-tally-star { position: absolute; x: -36q; y: 0q; width: 26q; height: 26q; }
+.morning-stars { x: 13q; font-size: 19q; line-height: 24q; }
+.morning-line-box { anchor: bottom; y: 154q; width: min(460q, 90vw); height: 52q; }
+.morning-line { font-size: 19q; line-height: 24q; }
+.morning-on { anchor: bottom; y: 98q; }
+.morning-out { anchor: bottom; y: 40q; }
 
 /* --- Paused, and the end ---------------------------------------------------- */
 

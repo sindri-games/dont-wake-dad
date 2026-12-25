@@ -19,10 +19,11 @@ KEY = (0, 255, 0)
 FACES = {
     "face-agnes": (["agnes-head"], "#ff9cc0"), "face-amund": (["amund-head"], "#7db7ff"), "face-alma": (["alma-head"], "#ffd766"),
     "face-mom": (["mom-head-wary"], "#ffb347"), "face-dad": (["dad-head-oh"], "#ff6b5e"),
-    "face-dad-asleep": (["dad-head-sleep"], "#7c8cf0"), "face-dad-awake": (["dad-head-wary"], "#ffb347"),
+    "face-santa": (["santa-head-wary"], "#5fb86a"), "face-dad-asleep": (["dad-head-sleep"], "#7c8cf0"), "face-dad-awake": (["dad-head-wary"], "#ffb347"),
     # What is behind each door.
     "night-17": (["dad-head-sleep"], "#7c8cf0"), "night-18": (["mom-head-wary"], "#ffb347"), "night-19": (["duck"], "#6fc3ff"),
     "night-20": (["dustin", "dustin-hat"], "#5b6fd6", (0, 0, -26)), "night-21": (["nan-head"], "#d9b3ff"), "night-22": (["rabbit-on"], "#4d9a6e", (0, 90, 0)),
+    "night-24": (["santa-head-happy"], "#5fb86a"),
 }
 
 

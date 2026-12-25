@@ -35,9 +35,9 @@ fn tell(name: &str, skill: house::Skill, n: usize, kid: u8, seed: u64) {
             next += 0.5;
             let (g, [x, z]) = (|n: &str| night.get(n), night.child());
             lines.push(format!(
-                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  nan {} {:.2}  noticed {}  dustin {:4.1},{:4.1}  has {} at {} part {:.1} opened {}",
+                "{:5.1}  me {x:4.1},{z:4.1} push {:+.1},{:+.1} for {:2} hid {}  mom {:4.1},{:4.1} looks {:4.0} mode {} to {:4.1},{:4.1} sure {:.2} sees {}  dad up {} wake {:.2} snores {} sure {:.2}  nan {} {:.2}  santa {:4.1},{:4.1} mode {} sure {:.2}  noticed {}  dustin {:4.1},{:4.1}  has {} at {} part {:.1} opened {}",
                 night.time, bot.steer[0], bot.steer[1], bot.goal as i64, g("Night.hidden"), g("Mom.x"), g("Mom.z"), g("Mom.yaw"), g("Mom.mode"), g("Mom.to_x"), g("Mom.to_z"),
-                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Nan.awake"), g("Nan.sure"), g("Night.noticed"), g("Dustin.x"), g("Dustin.z"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
+                g("Mom.sure"), g("Mom.sees"), g("Night.dad_up"), g("Night.wake"), g("Night.snoring"), g("Dad.sure"), g("Nan.awake"), g("Nan.sure"), g("Santa.x"), g("Santa.z"), g("Santa.mode"), g("Santa.sure"), g("Night.noticed"), g("Dustin.x"), g("Dustin.z"), g("Night.got"), g("Night.at"), g("Night.part"), bot.opened.iter().map(|o| if *o { '#' } else { '.' }).collect::<String>()
             ));
         }
         night.step();
@@ -97,7 +97,7 @@ fn main() {
     let done = done.into_inner().expect("no panic");
     let played: f32 = done.iter().map(|d| d.time).sum();
     println!("{} nights, {:.0} s of play in {:.0} s", done.len(), played, started.elapsed().as_secs_f32());
-    println!("day player    home  Agnes Amund Alma   by Mom Dad  morning  presents  unnoticed  phews  seconds");
+    println!("day player    home  Agnes Amund Alma   by Mom Dad Santa  morning  presents  unnoticed  phews  seconds");
     for n in 0..house::house().nights.len() {
         for (name, _) in players {
             let these: Vec<_> = done.iter().filter(|d| d.name == name && d.n == n).collect();
@@ -108,9 +108,9 @@ fn main() {
             let mean = |f: &dyn Fn(&Played) -> f32| these.iter().map(|d| f(d)).sum::<f32>() / these.len() as f32;
             let as_kid = |kid: u8| count(&|d| d.kid == kid && d.ending == Ending::Home);
             println!(
-                "{:3} {name:7} {:3}/{:<3} {:4} {:5} {:4} {:9} {:3} {:8} {:9.1} {:9} {:7.1} {:8.0}",
+                "{:3} {name:7} {:3}/{:<3} {:4} {:5} {:4} {:9} {:3} {:5} {:8} {:9.1} {:9} {:7.1} {:8.0}",
                 17 + n, count(&|d| d.ending == Ending::Home), these.len(), as_kid(0), as_kid(1), as_kid(2),
-                count(&|d| d.ending == Ending::Mom), count(&|d| d.ending == Ending::Dad), count(&|d| d.ending == Ending::Morning),
+                count(&|d| d.ending == Ending::Mom), count(&|d| d.ending == Ending::Dad), count(&|d| d.ending == Ending::Santa), count(&|d| d.ending == Ending::Morning),
                 mean(&|d| d.got), count(&|d| d.ending == Ending::Home && !d.noticed), mean(&|d| d.phews), mean(&|d| d.time)
             );
         }

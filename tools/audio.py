@@ -244,6 +244,67 @@ def fuses():
     save("click", np.sin(2 * np.pi * 2300 * t) * fall(t, 160) + 0.5 * np.roll(np.sin(2 * np.pi * 1500 * t) * fall(t, 200), int(0.02 * RATE)), 0.5)
 
 
+def yule():
+    # Santa, who asks as he laughs, and hums at his work; bells on his socks;
+    # what comes down a chimney; presents picked up, and presents from nowhere.
+    out = np.zeros(int(0.62 * RATE))
+    for at, n, f, up in ((0, 0.2, 118, -0.1), (0.25, 0.34, 128, 0.42)):
+        k = secs(n)
+        place(out, at, voice(k, f * (1 + up * (k / n) ** 1.5), 950, (430, 760)) * np.sin(np.pi * k / n) ** 0.5 + 0.25 * low(hiss(k), 700) * fall(k, 30))
+    save("santa-ho", out, 0.8)
+    out = np.zeros(int(1.9 * RATE))
+    for at, n, m in ((0, 0.24, 52), (0.26, 0.24, 52), (0.52, 0.5, 52), (1.06, 0.2, 55), (1.28, 0.2, 48), (1.5, 0.36, 50)):
+        k = secs(n)
+        place(out, at, voice(k, hz(m) * (1 + 0.008 * np.sin(2 * np.pi * 5 * k)), 380, (300, 620)) * np.sin(np.pi * k / n) ** 0.4)
+    save("santa-hum", low(out, 800), 0.6)
+    out = np.zeros(int(0.42 * RATE))
+    for i, f in enumerate((5200, 6350, 5750, 7100, 6000)):
+        k = secs(0.2)
+        place(out, i * 0.024 + rng.uniform(0, 0.012), sum(np.sin(2 * np.pi * f * r * k) for r in (1, 1.51, 2.09)) * fall(k, 30) * rng.uniform(0.4, 1))
+    save("bells", out, 0.34)
+    # A scrape, a rumble, a thump, and soot settling.
+    t = secs(2.0)
+    scrape = low(hiss(t), 900) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (17 + 9 * t) * t))) * np.clip(t * 3, 0, 1) * np.where(t < 0.86, 1, 0)
+    thump = np.zeros(len(t))
+    k = secs(0.6)
+    place(thump, 0.86, 1.8 * glide(k, 120, 36, 9) * fall(k, 7) + 0.9 * low(hiss(k), 1100) * fall(k, 9))
+    k = secs(0.5)
+    for i in range(6):
+        place(thump, 1.1 + i * 0.09 + rng.uniform(0, 0.04), 0.25 * high(low(hiss(secs(0.05)), 4000), 1200) * fall(secs(0.05), 70))
+    save("chimney", np.tanh(1.4 * (scrape * 0.7 + thump)), 0.85)
+    save("pick", chime((72, 79), 0.055, 0.25, 11), 0.5)
+    out = np.zeros(int(1.5 * RATE))
+    for i, n in enumerate((79, 83, 86, 91, 95, 98, 103)):
+        k = secs(1.0)
+        place(out, i * 0.05, bell(k, hz(n), 5) * rise(k, 0.002) * (1 - i * 0.07))
+    save("magic", out, 0.5)
+
+
+def morning():
+    """We wish you a merry Christmas, on a music box, with everybody awake."""
+    s = Song(152, 16)
+    beat3 = [(48, 0), (53, 0), (50, 0), (55, 0), (52, 1), (57, 1), (53, 0), (48, 0), (48, 0), (55, 0), (50, 0), (55, 0), (48, 0), (53, 0), (55, 0), (48, 0)]
+    line = [(67, 1), (72, 1), (72, .5), (74, .5), (72, .5), (71, .5), (69, 1), (69, 1), (69, 1), (74, 1), (74, .5), (76, .5), (74, .5), (72, .5), (71, 1), (67, 1), (67, 1),
+            (76, 1), (76, .5), (77, .5), (76, .5), (74, .5), (72, 1), (69, 1), (67, .5), (67, .5), (69, 1), (74, 1), (71, 1), (72, 2), (67, 1),
+            (72, 1), (72, 1), (72, 1), (71, 2), (71, 1), (72, 1), (71, 1), (69, 1), (67, 2), (74, 1), (76, 1), (74, 1), (72, 1), (79, 1), (67, 1), (67, .5), (67, .5), (69, 1), (74, 1), (71, 1), (72, 3)]
+    # In three, a bar at a time, with a beat before the first.
+    bars = [48, 53, 50, 55, 52, 57, 55, 48, 48, 55, 50, 55, 48, 55, 53, 48]
+    for bar, root in enumerate(bars):
+        b = 1 + bar * 3
+        s.put(b, bass(root, 0.9 * s.beat * 2), 0.3)
+        minor = root in (52, 57, 50)
+        for q in (1, 2):
+            for n in triad(root + 12, minor):
+                s.put(b + q, pluck(n, 0.3) * fall(secs(0.3), 7), 0.11, 0.3 if q == 1 else -0.3)
+    at = 0.0
+    for n, long in line:
+        k = max(0.8, long * s.beat * 1.6)
+        s.put(at, bell(secs(k), hz(n + 12), 4) * rise(secs(k), 0.002), 0.24, 0.12)
+        s.put(at, pluck(n, k), 0.26, -0.12)
+        at += long
+    s.save("morning")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses()
+    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses(), yule(), morning()

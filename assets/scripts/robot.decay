@@ -63,6 +63,14 @@ script Robot {
         place();
     }
 
+    // Under the tree, with everybody.
+    on Dawn() {
+        Dustin.on = false;
+        World.set_active(body, true); World.set_active(hat, true); World.set_active(ring, false);
+        Dustin.x = 13.4; Dustin.z = 4.72; Dustin.yaw = -100.0;
+        place();
+    }
+
     fn place() {
         body.transform.position = Vec3(Dustin.x, 0.0, Dustin.z);
         body.transform.rotation = turned(sin(clock * 31.0) * 0.6 * min(1.0, speed * 3.0), Dustin.yaw, 0.0);
@@ -73,6 +81,8 @@ script Robot {
     fn says(words: String, hold: number) { Say.emit(DUSTIN, words, hold); Audio.play("audio/robot.wav", clamp(1.0 - far() * 0.1, 0.1, 0.6)); }
 
     fn update(dt: number) {
+        // As proud as a vacuum cleaner can be.
+        if Morning.on { clock += dt; if Morning.hats > 1.0 { Dustin.yaw += dt * 60.0; } place(); return; }
         if !Dustin.on || Night.paused { if night_charging(Night.n) { charge(dt); } return; }
         let before = clock;
         clock += dt;

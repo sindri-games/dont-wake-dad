@@ -1,12 +1,14 @@
 // Over the house at night, over the child who is up in it.
 
-enum View { Title, Opening, Night, Caught, Bed }
+enum View { Title, Opening, Night, Caught, Bed, Morning }
 
 state Shot {
     var view = View.Title;
     var cut: bool = true;
     var x: number = 0.0;
     var z: number = 0.0;
+    // How much of the picture is theirs, in the morning.
+    var close: number = 0.0;
     // Where the camera is, and how far down it looks, in degrees.
     var at_x: number = 0.0;
     var at_y: number = 0.0;
@@ -82,6 +84,14 @@ script CameraRig {
                 if since < 1.8 { rate = 1.6 + 3.4 * since / 1.8; }
             }
             View.Caught => { tx = Shot.x; ty = 0.7; tz = Shot.z; tf = max(6.4, 3.4 * across); tp = -42.0; rate = 5.0; }
+            // Everybody by the tree, or whoever has something to say.
+            View.Morning => {
+                let k = Shot.close;
+                tx = 12.64 + (Shot.x - 12.64) * k + sin(clock * 0.24) * 0.08; ty = 0.85; tz = 3.35 + (Shot.z - 3.35) * k;
+                tf = max(7.0 - 1.6 * k, (4.35 - 1.6 * k) * across);
+                tp = -30.0 + 4.0 * k;
+                rate = 2.6;
+            }
             View.Bed => { tx = Shot.x; ty = 0.6; tz = 1.3; tf = max(5.6, 3.2 * across); tp = -40.0; rate = 4.0; }
         }
         var k = 1.0 - exp(-dt * rate);
@@ -111,6 +121,7 @@ script CameraRig {
         // Never so far that the child leaves the middle of the picture.
         if Mom.up { gx += clamp((Mom.x - Night.x) * 0.3, -1.2, 1.2) * Mom.near; }
         if Dad.up { gx += clamp((Dad.x - Night.x) * 0.3, -1.2, 1.2) * Dad.near; }
+        if Santa.up { gx += clamp((Santa.x - Night.x) * 0.3, -1.2, 1.2) * Santa.near; }
         gx = clamp(gx, -half * 0.45, half * 0.45);
         let k = 1.0 - exp(-dt * 2.2);
         lead_x += (gx - lead_x) * k;
