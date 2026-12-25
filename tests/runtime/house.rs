@@ -320,6 +320,17 @@ impl Night {
         self.step();
     }
 
+    /// Whether a thing is there to be seen.
+    pub fn shows(&self, id: &str) -> bool {
+        self.run.world.is_active(self.run.entity(id).expect("it exists"))
+    }
+
+    /// Where a thing is.
+    pub fn place(&self, id: &str) -> [f32; 3] {
+        let entity = self.run.entity(id).expect("it exists");
+        self.run.world.get(entity).and_then(|thing| thing.transform_3d).expect("it is somewhere").position
+    }
+
     pub fn child(&self) -> [f32; 2] {
         [self.get("Night.x"), self.get("Night.z")]
     }

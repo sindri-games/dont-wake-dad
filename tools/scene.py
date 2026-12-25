@@ -9,6 +9,7 @@ from PIL import Image
 
 import decals
 import family
+import hats
 import house
 import nights
 import poses
@@ -85,6 +86,9 @@ JOINTS = {
 LENSES = (2.4, 4.8, 8.0, 13.0)
 
 
+KIDS = ("agnes", "amund", "alma")
+
+
 def person(who, at, off=False):
     j, p, e = JOINTS[who], pose("Stand"), []
     add = lambda *a, **k: e.append(entity(*a, **k))
@@ -97,6 +101,13 @@ def person(who, at, off=False):
         add(f"{who}-{part}-shape", model(f"{who}-{part}"), parent=f"{who}-{part}")
     for m in family.moods(who):
         add(f"{who}-head{m}", model(f"{who}-head{m}"), (0, j["neck"], 0), parent=f"{who}-body", off=bool(m))
+    if who in KIDS:
+        # It turns as the head does, whichever of them that is.
+        add(f"{who}-top", {}, (0, j["neck"], 0), parent=f"{who}-body")
+        for i in range(len(hats.HATS)):
+            add(f"{who}-hat-{i + 1}", model(f"hat-{i + 1}"), parent=f"{who}-top", off=True)
+        if who == "agnes":
+            add("agnes-knot", model("agnes-knot"), parent="agnes-top")
     for side, s in (("l", -1), ("r", 1)):
         x, y, z = j["shoulder"]
         add(f"{who}-arm-{side}", model(f"{who}-arm"), (x, y, z * s), parent=f"{who}-body")
@@ -160,6 +171,8 @@ def scene():
     for i in range(nights.DUCKS + 1):
         e.append(entity(f"duck-{i}", model("duck"), (0, 0, 0), (0, i * 71, 0), off=True))
     e.append(decal("target", "spot", 2.6, [0.3, 1, 1, 1], layer=3))
+    # New hats, for the foot of a bed.
+    e += [entity(f"prize-{i + 1}", model(f"hat-{i + 1}"), off=True) for i in range(len(hats.HATS))]
     for i, who in enumerate(("agnes", "amund", "alma")):
         e += person(who, (1.35 + i * 1.15, 0, 2.75)) + extras(who)
     for who, x, z in (("mom", 9.0, 2.3), ("dad", 11.85, 4.9)):
@@ -210,7 +223,7 @@ def scene():
     e += [decal("dial", "spot", 2.6, [0.42, 1, 0, 1], layer=3), decal("goal", "spot", 2.6, [0.75, 1, 1, 2], layer=3)]
     for i in range(3):
         e.append(entity(f"zed-{i}", model("zed"), (12, 1.6, 4.9), off=True))
-    for id, name, source in (("sneak", "Sneak", "sneak"), ("ducks", "Ducks", "ducks"), ("lights", "Lights", "power"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
+    for id, name, source in (("sneak", "Sneak", "sneak"), ("ducks", "Ducks", "ducks"), ("hats", "Hats", "hats"), ("lights", "Lights", "power"), ("effects", "Effects", "effects"), ("director", "Director", "director"), ("overlay", "Overlay", "overlay"), ("talk", "Talk", "talk")):
         e.append(entity(id, script(name, source)))
     e += ui.screens()
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}
@@ -220,7 +233,7 @@ def main():
     assets = ROOT / "assets"
     house.check(), nights.check()
     made = {name: (toy, rooms.PAINT, shade) for name, (toy, shade) in rooms.models().items()} | {name: (toy, family.PAINT, None) for name, toy in family.models().items()}
-    made |= {name: (toy, yule.PAINT, shade) for name, (toy, shade) in yule.models().items()}
+    made |= {name: (toy, yule.PAINT, shade) for name, (toy, shade) in yule.models().items()} | {name: (toy, hats.PAINT, None) for name, toy in hats.models().items()}
     for old in (assets / "models").glob("*.glb"):
         if old.stem not in made:
             old.unlink()

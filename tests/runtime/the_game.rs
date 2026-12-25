@@ -278,6 +278,84 @@ fn a_night_won_opens_the_next_door() {
     assert_eq!(night.get("Night.n"), 1.0);
 }
 
+#[test]
+fn whoever_was_up_the_night_before_is_back_in_bed() {
+    let mut night = Night::begin(1, 1);
+    night.set("Won.doors", 8.0);
+    night.play(4.0);
+    night.press(Key::Escape);
+    night.tap("pause-out");
+    night.play(0.5);
+    night.press(Key::Enter);
+    night.set("Night.n", 0.0);
+    night.play(0.2);
+    night.press(Key::Enter);
+    night.play(5.0);
+    assert!(night.is("Night.live") && !night.is("Mom.up"));
+    let [x, y, z] = night.place("mom");
+    assert!((1.0..3.0).contains(&x) && y > 0.3 && z > 9.0, "Mom sleeps at {x} {y} {z}");
+}
+
+/// Everything, unnoticed, in no time at all.
+fn win(night: &mut Night) {
+    night.put_child(3.7, 5.2);
+    night.play(0.1);
+    night.set("Night.got", 7.0);
+    night.set("Night.noticed", 0.0);
+    night.put_child(0.9 + night.get("Night.kid") * 1.6, 2.6);
+    night.play(4.4);
+    assert_eq!((night.ending(), night.get("Won.stars")), (Ending::Home, 7.0));
+}
+
+fn hat_on(night: &Night, who: &str) -> usize {
+    let on: Vec<_> = (1..6).filter(|i| night.shows(&format!("{who}-hat-{i}"))).collect();
+    assert!(on.len() < 2, "{on:?} on top of each other");
+    on.first().copied().unwrap_or(0)
+}
+
+#[test]
+fn stars_are_worth_a_hat() {
+    let worth = |stars: usize| [5, 10, 15, 20, 24].iter().filter(|&&s| stars >= s).count();
+    let mut night = Night::open([412.0, 892.0]);
+    night.press(Key::H);
+    assert_eq!(hat_on(&night, "amund"), 0, "a hat for nothing");
+    night.press(Key::ArrowLeft);
+    night.press(Key::Enter);
+    night.play(0.5);
+    for n in 0..8 {
+        night.press(Key::Enter);
+        night.play(0.4);
+        assert_eq!(night.get("Night.n"), n as f32);
+        // Whatever she had so far, she has on.
+        let (had, have) = (worth(3 * n), worth(3 * n + 3));
+        assert_eq!(hat_on(&night, "agnes"), had);
+        assert_eq!(night.shows("agnes-knot"), [0, 2, 5].contains(&had));
+        win(&mut night);
+        // A new one lies on the bed, and an old one does not. Nobody sleeps in it.
+        for i in 1..6 {
+            assert_eq!(night.shows(&format!("prize-{i}")), i == have && have > had, "hat {i} on night {n}");
+        }
+        assert_eq!(hat_on(&night, "agnes"), 0);
+        if n < 7 {
+            night.press(Key::Enter);
+            night.play(0.5);
+        }
+    }
+    // They can be changed for one another, by each child for itself.
+    night.press(Key::Escape);
+    night.play(0.3);
+    night.press(Key::Escape);
+    night.play(0.3);
+    assert!(!night.shows("prize-5"));
+    for hat in [5, 0, 1, 2, 3, 4, 5, 0, 1] {
+        assert_eq!(hat_on(&night, "agnes"), hat);
+        night.press(Key::H);
+    }
+    night.press(Key::ArrowRight);
+    night.press(Key::H);
+    assert_eq!((hat_on(&night, "agnes"), hat_on(&night, "amund"), hat_on(&night, "alma")), (2, 1, 0));
+}
+
 /// The 20th, with Mom out of the way and Dustin right beside whoever is up.
 fn beside_dustin(x: f32, z: f32) -> Night {
     let mut night = Night::begin(3, 1);

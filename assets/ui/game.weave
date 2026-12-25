@@ -44,7 +44,8 @@
 .kid-line-box { anchor: bottom; y: 19.167vh; width: min(63.889vh, 92vw); height: 5.5556vh; }
 .kid-line { font-size: 2.2222vh; line-height: 2.7778vh; }
 .go { anchor: bottom; y: 10.833vh; }
-.sound { anchor: bottom; y: 3.6111vh; }
+.hat { anchor: bottom; x: -9.1667vh; y: 3.6111vh; width: 17.222vh; }
+.sound { anchor: bottom; x: 9.1667vh; y: 3.6111vh; width: 17.222vh; }
 
 /* --- The calendar ---------------------------------------------------------- */
 
@@ -81,6 +82,8 @@
 .calendar-tally { anchor: top_right; x: -6.3889vh; y: -3.6111vh; width: 10.833vh; height: 4.4444vh; background: #2b2f6ecc; border-radius: 1.6667vh; }
 .calendar-tally-star { position: absolute; x: -3.4722vh; y: 0vh; width: 3.0556vh; height: 3.0556vh; }
 .calendar-stars { x: 1.5278vh; font-size: 2.0833vh; line-height: 2.6389vh; }
+.calendar-hat-box { anchor: top_right; x: -9.1667vh; y: -7.2222vh; width: 16.389vh; height: 2.5vh; }
+.calendar-hat { font-size: 1.5972vh; line-height: 2.0833vh; color: #aebcf5; text-align: right; }
 .calendar-line-box { anchor: bottom; y: 3.0556vh; width: 27.778vh; height: 5.2778vh; x: 6.3889vh; }
 .calendar-line { font-size: 2.0833vh; line-height: 2.5vh; color: #2a1a5e; }
 .calendar-back { anchor: bottom_left; x: 8.0556vh; y: 3.0556vh; }

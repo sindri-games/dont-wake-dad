@@ -68,6 +68,7 @@ script Director {
                 if key("ArrowLeft") || key("A") { choose((Night.kid + 2.0) % 3.0); }
                 if key("ArrowRight") || key("D") { choose((Night.kid + 1.0) % 3.0); }
                 if pressed("sound") || key("M") { sound = !sound; Save.set_flag("sound", sound); volume(); }
+                if pressed("hat") || key("H") { next_hat(); }
                 if pressed("go") || enter() {
                     Audio.play("audio/confirm.wav", 0.6);
                     // Nobody needs a calendar with one door in it.
@@ -134,6 +135,7 @@ script Director {
         World.set_active(e("screen-result"), to == Screen.Result);
         World.set_active(e("screen-morning"), to == Screen.Morning); Ui.set_class(e("screen-morning"), "on", to == Screen.Morning);
         World.set_active(e("screen-pause"), false);
+        if to != Screen.Result { Hats.on(e("hats")).put_away(); }
     }
 
     fn music(name: String, volume: number) { Audio.stop_all(); Audio.loop_on("music", name, volume); }
@@ -171,6 +173,30 @@ script Director {
         }
         let lines = ["Tiny and quiet. Gets away with it once.", "Always has a duck to throw.", "Fast, and slides in her socks."];
         Ui.set_text(e("kid-line"), lines[Night.kid]);
+        hatted();
+    }
+
+    // --- Hats ---------------------------------------------------------------------
+
+    fn all_stars() -> number {
+        var all = 0.0;
+        for i in 0..NIGHTS { let stars = stars_of(i); for k in 0..3 { if marked(stars, k) { all += 1.0; } } }
+        return all;
+    }
+
+    fn hat_of(kid: number) -> number { return clamp(Save.number("hat-" + kid, 0.0), 0.0, hats_for(all_stars())); }
+
+    fn hatted() {
+        for i in 0..3 { Person.on(e(kid_name(i))).hat = hat_of(i); }
+        Ui.set_text(e("hat-word"), hat_name(hat_of(Night.kid)));
+    }
+
+    fn next_hat() {
+        let have = hats_for(all_stars());
+        if have == 0.0 { Audio.play("audio/move.wav", 0.5); Ui.set_text(e("kid-line"), "Five stars, and there is a hat in it for you."); return; }
+        Save.set_number("hat-" + Night.kid, (hat_of(Night.kid) + 1.0) % (have + 1.0));
+        Audio.play("audio/hide.wav", 0.5);
+        hatted();
     }
 
     // --- The calendar -----------------------------------------------------------
@@ -194,6 +220,8 @@ script Director {
             }
         }
         Ui.set_text(e("calendar-stars"), all + " / " + NIGHTS * 3.0);
+        let have = hats_for(all);
+        if have < HATS { Ui.set_text(e("calendar-hat"), "NEXT HAT AT " + hat_stars(have + 1.0)); } else { Ui.set_text(e("calendar-hat"), "EVERY HAT THERE IS"); }
         pick(Night.n);
     }
 
@@ -475,6 +503,7 @@ script Director {
     fn result() {
         let got = Night.got;
         let all = got >= Night.many;
+        let before = hats_for(all_stars());
         var stars = 0.0;
         if won {
             stars = 1.0;
@@ -504,6 +533,13 @@ script Director {
             if night_giving(Night.n) { Ui.set_text(e("result-line"), all_given(got, Night.many)); } else { Ui.set_text(e("result-line"), got_home(got, Night.many)); }
             if Night.n + 1.0 < NIGHTS { Ui.set_text(e("again-word"), "NEXT NIGHT"); } else { Ui.set_text(e("again-word"), "WAKE UP!"); }
             Ui.set_text(e("once-word"), "ONCE MORE");
+            let have = hats_for(all_stars());
+            if have > before {
+                Save.set_number("hat-" + Night.kid, have);
+                hatted();
+                Ui.set_text(e("result-line"), hat_words(have));
+                Prize.emit(have, Shot.x);
+            }
         } else {
             Ui.set_text(e("result-title"), "BACK TO BED!");
             Ui.set_text(e("result-line"), carried_back(who, got));
@@ -530,8 +566,7 @@ script Director {
         carded = true;
         clock = 0.0;
         for name in cards { World.set_active(e(name), true); }
-        var all = 0.0;
-        for i in 0..NIGHTS { let stars = stars_of(i); for k in 0..3 { if marked(stars, k) { all += 1.0; } } }
+        let all = all_stars();
         Ui.set_text(e("morning-stars"), all + " / " + NIGHTS * 3.0);
         if all >= NIGHTS * 3.0 { Ui.set_text(e("morning-line"), "Every star there is. You may sleep in tomorrow."); }
         else { Ui.set_text(e("morning-line"), one_of(["And nobody knew a thing. Almost nobody.", "To all a good night. ALL of it, this time.", "Three hundred and sixty-five sleeps to go."])); }

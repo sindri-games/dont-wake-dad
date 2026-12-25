@@ -1,0 +1,55 @@
+// What the stars are for: a hat for every handful of them. A new one turns up on
+// the quilt of whoever earned it.
+
+shared const HATS: number = 5.0;
+shared fn hat_name(i: number) -> String { return ["NO HAT", "SANTA HAT", "ANTLERS", "ELF HAT", "CHRISTMAS TREE", "CROWN"][i]; }
+shared fn hat_stars(i: number) -> number { return [0.0, 5.0, 10.0, 15.0, 20.0, 24.0][i]; }
+shared fn hat_words(i: number) -> String {
+    return ["", "FIVE STARS!\nThat is worth a hat.", "TEN STARS!\nGrow yourself some antlers.", "FIFTEEN STARS!\nYou are practically an elf.",
+            "TWENTY STARS!\nNobody looks twice at a tree.", "EVERY STAR THERE IS!\nYour crown, your majesty."][i];
+}
+
+// How many there are, for so many stars.
+shared fn hats_for(stars: number) -> number {
+    var have = 0.0;
+    for i in 1..HATS + 1.0 { if stars >= hat_stars(i) { have = i; } }
+    return have;
+}
+
+// A new one, on the bed at x.
+event Prize(which: number, x: number);
+
+script Hats {
+    var up: number = 0.0;
+    var clock: number = 0.0;
+    var x: number = 0.0;
+    var hats: List<Entity> = [];
+
+    fn start() { for i in 1..HATS + 1.0 { hats.push(World.find("prize-" + i)); } }
+
+    on Prize(which, at_x) { up = which; x = at_x; clock = -0.9; }
+
+    // Gone as soon as anything else begins.
+    fn put_away() {
+        up = 0.0;
+        for hat in hats { World.set_active(hat, false); }
+    }
+
+    fn update(dt: number) {
+        if up == 0.0 { return; }
+        let was = clock;
+        clock += dt;
+        if clock < 0.0 { return; }
+        let hat = hats[up - 1.0];
+        World.set_active(hat, true);
+        // Down it comes, and bounces.
+        var y = 0.0;
+        if clock < 0.45 { let k = clock / 0.45; y = 2.2 * (1.0 - k * k); }
+        else { let t = clock - 0.45; y = 0.42 * exp(-t * 3.4) * abs(sin(t * 7.5)); }
+        if was < 0.45 && clock >= 0.45 { Audio.play("audio/hide.wav", 0.7); Audio.play("audio/win.wav", 0.5); }
+        let s = 1.25;
+        hat.transform.position = Vec3(x, 0.8 - 0.42 * s + y, 1.5);
+        hat.transform.rotation = turned(sin(clock * 5.0) * 9.0 * exp(-max(0.0, clock - 0.45) * 1.5), -90.0 + clock * 70.0, 0.0);
+        hat.transform.scale = Vec3(s, s, s);
+    }
+}

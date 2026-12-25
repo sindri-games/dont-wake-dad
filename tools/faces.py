@@ -17,11 +17,11 @@ KEY = (0, 255, 0)
 # Portrait: its models, the colour of its disc, and how they are turned, who
 # face right if they are not.
 FACES = {
-    "face-agnes": (["agnes-head"], "#ff9cc0"), "face-amund": (["amund-head"], "#7db7ff"), "face-alma": (["alma-head"], "#ffd766"),
+    "face-agnes": (["agnes-head", "agnes-knot"], "#ff9cc0"), "face-amund": (["amund-head"], "#7db7ff"), "face-alma": (["alma-head"], "#ffd766"),
     "face-mom": (["mom-head-wary"], "#ffb347"), "face-dad": (["dad-head-oh"], "#ff6b5e"),
     "face-santa": (["santa-head-wary"], "#5fb86a"), "face-dad-asleep": (["dad-head-sleep"], "#7c8cf0"), "face-dad-awake": (["dad-head-wary"], "#ffb347"),
     # The best argument there is, and the one after that; rather larger.
-    "plea-please": (["agnes-head-please"], "#ff9cc0"), "plea-sly": (["agnes-head-sly"], "#ffd766"),
+    "plea-please": (["agnes-head-please", "agnes-knot"], "#ff9cc0"), "plea-sly": (["agnes-head-sly", "agnes-knot"], "#ffd766"),
     # What is behind each door.
     "night-17": (["dad-head-sleep"], "#7c8cf0"), "night-18": (["mom-head-wary"], "#ffb347"), "night-19": (["duck"], "#6fc3ff"),
     "night-20": (["dustin", "dustin-hat"], "#5b6fd6", (0, 0, -26)), "night-21": (["nan-head"], "#d9b3ff"), "night-22": (["rabbit-on"], "#4d9a6e", (0, 90, 0)),

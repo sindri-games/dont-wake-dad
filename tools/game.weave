@@ -47,7 +47,8 @@
 .kid-line-box { anchor: bottom; y: 138q; width: min(460q, 92vw); height: 40q; }
 .kid-line { font-size: 16q; line-height: 20q; }
 .go { anchor: bottom; y: 78q; }
-.sound { anchor: bottom; y: 26q; }
+.hat { anchor: bottom; x: -66q; y: 26q; width: 124q; }
+.sound { anchor: bottom; x: 66q; y: 26q; width: 124q; }
 
 /* --- The calendar ---------------------------------------------------------- */
 
@@ -76,6 +77,8 @@
 .calendar-tally { anchor: top_right; x: -46q; y: -26q; width: 78q; height: 32q; background: #2b2f6ecc; border-radius: 12q; }
 .calendar-tally-star { position: absolute; x: -25q; y: 0q; width: 22q; height: 22q; }
 .calendar-stars { x: 11q; font-size: 15q; line-height: 19q; }
+.calendar-hat-box { anchor: top_right; x: -66q; y: -52q; width: 118q; height: 18q; }
+.calendar-hat { font-size: 11.5q; line-height: 15q; color: #aebcf5; text-align: right; }
 .calendar-line-box { anchor: bottom; y: 22q; width: 200q; height: 38q; x: 46q; }
 .calendar-line { font-size: 15q; line-height: 18q; color: #2a1a5e; }
 .calendar-back { anchor: bottom_left; x: 58q; y: 22q; }

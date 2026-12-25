@@ -132,8 +132,8 @@ def agnes(mood):
     if not mood:
         # An open, delighted mouth with one tooth showing.
         h.ball("lip", (0.266, 0.122, 0), (0.03, 0.03, 0.06), n=2), h.soft("white", (0.272, 0.168, 0), (0.025, 0.025, 0.06), 0.01)
-    # A soft cap of hair, a fringe swept to one side, feathery ends that flick
-    # out at the neck, and the topknot.
+    # A soft cap of hair, a fringe swept to one side, and feathery ends that
+    # flick out at the neck.
     cap(h, "blond", (-0.045, 0.325, 0), (0.6, 0.53, 0.64), lambda y: 0.1 + max(0, y) * 0.62, 0.8)
     for z, y, w, tilt, shade in ((0.2, 0.42, 0.24, -38, "blond"), (0.06, 0.475, 0.3, -14, "blond-l"), (-0.14, 0.445, 0.28, 26, "blond")):
         h.ball(shade, (0.185, y, z), (0.17, 0.085, w), turn=(tilt, 0, -32), n=3)
@@ -143,6 +143,12 @@ def agnes(mood):
         h.tube(("blond", "blond-l")[k % 2], [(x * 0.86 - 0.02, 0.2, z * 0.9), (x * out - 0.02, 0.055 + 0.03 * (k % 2), z * out)], [0.075, 0.008], n=6)
     for s in (-1, 1):
         h.tube("blond-l", [(0.06, 0.33, s * 0.285), (0.085, 0.16, s * 0.312)], [0.04, 0.006], n=5)
+    return h
+
+
+def knot():
+    """What her hair does at the top, unless there is a hat on it."""
+    h = Toy()
     h.ball("pink", (-0.03, 0.6, 0), (0.13, 0.07, 0.13), n=2)
     for a in range(6):
         t = math.tau * a / 5 + 0.3
@@ -620,7 +626,7 @@ def glass():
 
 
 def models():
-    out = {"glass": glass()}
+    out = {"glass": glass(), "agnes-knot": knot()}
     for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD), "nan": nightgown(), "santa": suit()}).items():
         out |= {f"{who}-{name}": part for name, part in parts.items()}
         out |= {f"{who}-head{mood}": HEADS[who](mood) for mood in moods(who)}

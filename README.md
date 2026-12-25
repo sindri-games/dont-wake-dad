@@ -26,8 +26,12 @@ And there are three of you:
 - **Amund** always has a rubber duck to throw. Wherever it lands, somebody will come and see. He picks up ducks on tiptoe, his own and everybody else's.
 - **Alma** is fast and loud, but slides in her socks: let go of a run, and she glides on without a sound, over the boards that creak as well.
 
+Every night has three stars: one for getting home, one for every present and one
+for not being noticed. Five, ten, fifteen, twenty and all twenty-four of them are
+worth a hat.
+
 Keys: arrows or `WASD` to tiptoe, with `Shift` to run, and `Space` or `E` to
-throw a duck. `Esc` pauses. On a phone the duck has a button: tap it to throw one
+throw a duck. `Esc` pauses, and `H` on the title changes hats. On a phone the duck has a button: tap it to throw one
 ahead, or pull it to where the duck should go.
 
 ## Building it
@@ -41,13 +45,13 @@ The tools need Python with Pillow and numpy.
 | `tools/nights.py` | Every night: where the presents and the ducks are, who is about, and where they go |
 | `tools/scene.py` | Writes the scene, every model, the floor's shaders, the stylesheet, `house.decay`, `nights.decay` and `poses.decay`. Run it after changing anything in `tools/` |
 | `tools/rooms.py`, `tools/floors.py` | What the house and the things in it look like; its floors are painted, shadows and all |
-| `tools/family.py`, `tools/poses.py` | The people and their faces; how they stand |
+| `tools/family.py`, `tools/hats.py`, `tools/poses.py` | The people and their faces; what they get to wear; how they stand |
 | `tools/yule.py` | What only turns up at Christmas: the child's own presents, and what everybody makes of them |
 | `tools/toy.py`, `tools/cloth.py`, `tools/glb.py` | Rounded shapes, printed cloth, and one mesh with one picture out of all of it |
 | `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
 | `tools/ui_art.py`, `tools/calendar_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; the calendar; portraits, taken in the engine; every sound and song |
-| `assets/scripts/` | The game: `sneak` (the child), `ducks`, `grownup` (Mom, Dad and Santa), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `yule` (Christmas Eve and the morning after), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
+| `assets/scripts/` | The game: `sneak` (the child), `ducks`, `grownup` (Mom, Dad and Santa), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `yule` (Christmas Eve and the morning after), `director` (the evenings), `hats`, `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
 A frame is drawn on a phone up to three times over, once for each light that
 casts shadows, so every model is one mesh with one material and only what can be

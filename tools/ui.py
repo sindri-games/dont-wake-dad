@@ -89,7 +89,7 @@ def screens():
         s.text(f"kid-word-{i}", name, f"kid-{i}", ("kid-word",), 152)
     s.box("kid-line-box", root), s.text("kid-line", "", "kid-line-box", font=BODY, outline=0.003)
     s.button("go", "SNEAK OUT", root)
-    s.button("sound", "SOUND ON", root, ("small",))
+    s.button("hat", "NO HAT", root, ("small",)), s.button("sound", "SOUND ON", root, ("small",))
 
     root = s.screen("calendar")
     s.box("calendar-sky", root, layer=90), s.box("calendar-snow", root, layer=91), s.image("calendar-house", "calendar", root, layer=92)
@@ -103,6 +103,7 @@ def screens():
     s.box("calendar-title-box", root, layer=106), s.text("calendar-title", "DECEMBER", "calendar-title-box", layer=108, outline=0.008)
     s.box("calendar-line-box", root, layer=106), s.text("calendar-line", "", "calendar-line-box", font=BODY, layer=108)
     s.box("calendar-tally", root, layer=106), s.image("calendar-tally-star", "star-on", "calendar-tally", layer=107), s.text("calendar-stars", "", "calendar-tally", layer=108)
+    s.box("calendar-hat-box", root, layer=106), s.text("calendar-hat", "", "calendar-hat-box", layer=108)
     s.button("calendar-back", "BACK", root, ("small",))
 
     root = s.screen("opening")

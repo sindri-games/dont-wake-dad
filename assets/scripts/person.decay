@@ -81,6 +81,14 @@ script Person {
     var limbs: List<Entity> = [];
     var hips: Entity;
     var chest: Entity;
+    // Which hat, as in hats.decay, or none, and which one is on; what hats hang
+    // from, which only children have, and what the smallest has instead of one.
+    var hat: number = 0.0;
+    var worn: number = -9.0;
+    var abed: bool = false;
+    var tops: List<Entity> = [];
+    var hats: List<Entity> = [];
+    var knots: List<Entity> = [];
 
     fn start() {
         held = pose;
@@ -89,13 +97,29 @@ script Person {
         hips = World.find(who + "-hips");
         chest = World.find(who + "-body");
         for mood in ["", "-oh", "-sleep", "-wary", "-happy", "-blink"] { heads.push(World.find(who + "-head" + mood)); }
-        if who == "agnes" { heads.push(World.find("agnes-head-please")); heads.push(World.find("agnes-head-sly")); }
+        if who == "agnes" { heads.push(World.find("agnes-head-please")); heads.push(World.find("agnes-head-sly")); knots.push(World.find("agnes-knot")); }
+        if who == "agnes" || who == "amund" || who == "alma" {
+            tops.push(World.find(who + "-top"));
+            for i in 1..HATS + 1.0 { hats.push(World.find(who + "-hat-" + i)); }
+        }
         for part in ["arm-r", "hand-r", "arm-l", "hand-l", "thigh-r", "foot-r", "thigh-l", "foot-l", "hips-shape", "body-shape"] { limbs.push(World.find(who + "-" + part)); }
         clock = hip * 10.0;
     }
 
     // Under a quilt only the head shows, so only the head is drawn.
-    fn lying(on: bool) { veiled = false; for limb in limbs { World.set_active(limb, !on); } }
+    fn lying(on: bool) { veiled = false; abed = on; for limb in limbs { World.set_active(limb, !on); } }
+
+    // Nobody sleeps with a hat on.
+    fn dress() {
+        var on = hat;
+        if abed { on = 0.0; }
+        if veiled { on = -1.0; }
+        if on == worn { return; }
+        worn = on;
+        for i in 0..hats.length { World.set_active(hats[i], i + 1.0 == on); }
+        // It fits between antlers, and sticks out of a crown.
+        for knot in knots { World.set_active(knot, on == 0.0 || on == 2.0 || on == 5.0); }
+    }
 
     fn update(dt: number) {
         clock += dt;
@@ -109,6 +133,7 @@ script Person {
             if veiled || shown == -2.0 { for i in [0, 1, 2, 3, 8, 9] { World.set_active(limbs[i], !veiled); } }
             shown = up;
         }
+        if hats.length > 0.0 { dress(); }
 
         if pose != held { held = pose; rest = pose_of(pose); settling = 8.0 / ease_rate; limber = false; }
         var ease = 1.0 - exp(-dt * ease_rate);
@@ -197,6 +222,9 @@ script Person {
             hips.transform.rotation = tipped(now[18] - now[1]);
         }
         chest.transform.rotation = bowed(twist, -body);
-        if up >= 0.0 { heads[up].transform.rotation = bowed(now[5] + looking, -now[4]); }
+        if up < 0.0 { return; }
+        let nod = bowed(now[5] + looking, -now[4]);
+        heads[up].transform.rotation = nod;
+        for top in tops { top.transform.rotation = nod; }
     }
 }
