@@ -106,6 +106,8 @@
 .opening-title { font-size: min(38q, 11vw); line-height: min(42q, 12vw); color: #ffd84a; }
 .opening-line-box { anchor: bottom; y: 70q; width: min(460q, 90vw); height: 52q; }
 .opening-line { font-size: 20q; line-height: 25q; }
+/* On one line, and whoever has something to say below it. */
+@media (orientation: landscape) { .opening-day-box { y: -32q; } .opening-title-box { y: -66q; width: 96vw; height: 44q; } }
 
 /* --- The night ---------------------------------------------------------------- */
 

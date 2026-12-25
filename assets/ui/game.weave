@@ -109,6 +109,8 @@
 .opening-title { font-size: min(max(5.2778vh, 3.5977vw), 11vw); line-height: min(max(5.8333vh, 3.9764vw), 12vw); color: #ffd84a; }
 .opening-line-box { anchor: bottom; y: max(9.7222vh, 6.6273vw); width: min(max(63.889vh, 43.551vw), 90vw); height: max(7.2222vh, 4.9231vw); }
 .opening-line { font-size: max(2.7778vh, 1.8935vw); line-height: max(3.4722vh, 2.3669vw); }
+/* On one line, and whoever has something to say below it. */
+@media (orientation: landscape) { .opening-day-box { y: min(-4.4444vh, -3.0296vw); } .opening-title-box { y: min(-9.1667vh, -6.2486vw); width: 96vw; height: max(6.1111vh, 4.1657vw); } }
 
 /* --- The night ---------------------------------------------------------------- */
 

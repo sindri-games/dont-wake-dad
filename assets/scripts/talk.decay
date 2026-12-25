@@ -120,7 +120,7 @@ script Talk {
     }
 
     // Below whatever is written across the top.
-    fn roof() -> number { if Morning.on { return 0.88; } if Viewport.aspect > 1.0 { return 0.72; } return 0.56; }
+    fn roof() -> number { if Morning.on { return 0.88; } if Viewport.aspect > 1.0 { if Night.opening { return 0.5; } return 0.72; } return 0.56; }
 
     // Not over what somebody else is still saying: above it, or below it where
     // there is no room.
