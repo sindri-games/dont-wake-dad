@@ -57,6 +57,9 @@ SOFT = [(0, 0, 5, 4.5), (0, 6.5, 5, 11), (4.8, 5.1, 9.2, 5.9), (5.8, 7.7, 9.2, 1
 # Pools of light, where a child can be seen from any distance: x, z, radius.
 LIT = [(5.6, 5.55, 1.15), (6.0, 1.6, 0.95)]
 
+# Between the big bed and the wall, behind the wardrobe: nobody gets there.
+CUT_OFF = (0.0, 8.7, 1.0, DEEP)
+
 # Where adults walk.
 NODES = [(6.0, 3.5), (7.5, 3.8), (9.0, 2.3), (8.6, 1.35), (7.5, 5.5), (3.7, 5.5), (1.6, 5.5), (9.3, 5.5), (3.7, 4.0),
          (3.7, 7.2), (3.9, 8.3), (7.5, 7.3), (9.3, 7.6), (9.2, 9.0), (7.5, 10.1), (10.75, 5.5), (10.8, 2.3), (11.9, 2.9),
@@ -137,6 +140,12 @@ def check():
     for x, z, by, *_ in HIDES:
         check_reach([(x, z)], by - 0.1, "hiding place")
     check_reach(CREAKS, 0.15, "board")
+    # Nor is there anywhere else that only a duck could get to.
+    there, boxes, b = {(round(x * 10), round(z * 10)) for x, z in floor()}, solids(False), CUT_OFF
+    for i in range(2, round(WIDE * 10) - 1):
+        for j in range(2, round(DEEP * 10) - 1):
+            x, z = i * 0.1, j * 0.1
+            assert (i, j) in there or b[0] < x < b[2] and b[1] < z < b[3] or any(s[0] - 0.2 < x < s[2] + 0.2 and s[1] - 0.2 < z < s[3] + 0.2 for s in boxes), f"nobody gets to {x, z}"
 
 
 def nearby(boxes, line, x="x", z="z", most=5, margin=0.55):
@@ -172,7 +181,13 @@ def decay():
     reach = ["    let west = min(ax, bx);", "    let east = max(ax, bx);", "    let north = min(az, bz);", "    let south = max(az, bz);"]
     blocked = lambda b: f"    if east >= {f(b[0])} && west <= {f(b[2])} && south >= {f(b[1])} && north <= {f(b[3])} && cuts(ax, az, bx, bz, {', '.join(f(v) for v in b)}) {{ return false; }}"
     out += reach + [blocked(b) for b in walls()]
-    out += ["    return true;", "}", "", "// Whether an adult can walk straight there.",
+    out += ["    return true;", "}", "", "// Whether that is inside the house, and as far from its outer walls: no look gets",
+            "// that far, so nothing else asks about them. Nor behind the big bed, where nobody",
+            "// could follow.",
+            "shared fn indoors(x: number, z: number, r: number) -> bool {",
+            f"    if x < {f(CUT_OFF[2])} && z > {f(CUT_OFF[1])} {{ return false; }}",
+            f"    return x > r && x < {f(WIDE)} - r && z > r && z < {f(DEEP)} - r;", "}",
+            "", "// Whether an adult can walk straight there.",
             "shared fn can_walk(ax: number, az: number, bx: number, bz: number) -> bool {"]
     out += reach + [blocked((b[0] - .2, b[1] - .2, b[2] + .2, b[3] + .2)) for b in solids(True)]
     out += ["    return true;", "}", "", "// Whether a child, or a dog, would be inside something.",

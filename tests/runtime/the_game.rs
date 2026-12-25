@@ -869,3 +869,70 @@ macro_rules! nights_can_be_won {
 }
 
 nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5, the_23rd_can_be_won: 6, the_24th_can_be_won: 7);
+
+/// As on a phone: on the way somewhere, and then the other thumb.
+#[test]
+fn a_duck_can_be_thrown_without_standing_still() {
+    let mut night = night();
+    night.put_child(6.0, 5.5);
+    night.see();
+    let button = night.run.entity("throw").expect("it exists");
+    let at = night.run.on_screen(button).expect("it is on the screen");
+    night.down(1, [120.0, 600.0]);
+    for i in 1..=6 {
+        night.slide(1, [120.0 + 7.0 * i as f32, 600.0]);
+    }
+    night.down(2, at);
+    for i in 1..=10 {
+        night.slide(2, [at[0] - 7.0 * i as f32, at[1]]);
+    }
+    let target = night.run.entity("target").expect("it exists");
+    assert!(night.run.world.is_active(target), "nobody can see where it goes");
+    night.lift(2);
+    night.see();
+    assert_eq!(night.get("Duck.held"), 0.0, "it stays in his hand");
+    assert!(night.get("Night.vx") > 0.6, "he stopped for it");
+}
+
+#[test]
+fn a_duck_stays_in_the_house_and_can_be_fetched_again() {
+    let mut night = Night::begin(0, 1);
+    let mut thrown = 0;
+    for [x, z] in [[2.2, 4.1], [9.4, 3.9], [14.4, 3.2], [0.6, 5.5], [3.7, 7.2], [9.4, 10.4], [14.5, 10.4]] {
+        for turn in 0..10 {
+            let (sin, cos) = (turn as f32 * std::f32::consts::TAU / 10.0).sin_cos();
+            night.put_child(x, z);
+            night.see();
+            let button = night.run.entity("throw").expect("it exists");
+            let at = night.run.on_screen(button).expect("it is on the screen");
+            night.down(1, at);
+            for i in 1..=10 {
+                night.slide(1, [at[0] + 12.0 * i as f32 * cos, at[1] + 12.0 * i as f32 * sin]);
+            }
+            night.lift(1);
+            night.set("Night.wake", 0.0);
+            night.play(1.2);
+            if night.get("Duck.held") > 0.0 {
+                continue;
+            }
+            thrown += 1;
+            let duck = night.run.entity("duck-6").expect("it exists");
+            let lies = night.run.world.get(duck).and_then(|d| d.transform_3d).expect("it is somewhere").position;
+            assert!((0.2..14.8).contains(&lies[0]) && (0.2..10.8).contains(&lies[2]), "from {x} {z} to {lies:?}");
+            // From half a metre off, on tiptoe, whichever way is free: to a hand's
+            // breadth from it, or less.
+            let near = (0..25).map(|i| [lies[0] + (i % 5) as f32 * 0.05 - 0.1, lies[2] + (i / 5) as f32 * 0.05 - 0.1]);
+            let ways = near.flat_map(|to| (0..24).map(move |i| (to, (i as f32 * 0.2618).sin_cos())));
+            let free = |&([x, z], (sin, cos)): &([f32; 2], (f32, f32))| (0..=9).all(|i| !house().is_solid([x + sin * i as f32 * 0.06, z + cos * i as f32 * 0.06], 0.2));
+            let ([to_x, to_z], (sin, cos)) = ways.into_iter().find(free).unwrap_or_else(|| panic!("no way to {lies:?}"));
+            night.put_child(to_x + sin * 0.54, to_z + cos * 0.54);
+            night.play(0.2);
+            night.push(-sin * 0.6, -cos * 0.6);
+            night.play(0.7);
+            night.push(0.0, 0.0);
+            night.play(0.2);
+            assert_eq!(night.get("Duck.held"), 1.0, "nobody can get at {lies:?}");
+        }
+    }
+    assert!(thrown > 40, "only {thrown} were thrown");
+}

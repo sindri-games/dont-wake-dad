@@ -160,7 +160,7 @@ script Ducks {
         for i in 6..floor(far / 0.1) + 1.0 {
             let px = Night.x + way.x * i * 0.1;
             let pz = Night.z + way.y * i * 0.1;
-            if !in_view(Night.x, Night.z, px, pz) { break; }
+            if !indoors(px, pz, 0.25) || !in_view(Night.x, Night.z, px, pz) { break; }
             if !bumps(px, pz, 0.15) { best = i * 0.1; }
         }
         return best;

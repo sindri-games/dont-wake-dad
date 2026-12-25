@@ -39,6 +39,14 @@ shared fn in_view(ax: number, az: number, bx: number, bz: number) -> bool {
     return true;
 }
 
+// Whether that is inside the house, and as far from its outer walls: no look gets
+// that far, so nothing else asks about them. Nor behind the big bed, where nobody
+// could follow.
+shared fn indoors(x: number, z: number, r: number) -> bool {
+    if x < 1.0 && z > 8.7 { return false; }
+    return x > r && x < 15.0 - r && z > r && z < 11.0 - r;
+}
+
 // Whether an adult can walk straight there.
 shared fn can_walk(ax: number, az: number, bx: number, bz: number) -> bool {
     let west = min(ax, bx);
