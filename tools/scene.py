@@ -142,7 +142,7 @@ def lights():
     e = [entity("environment", {"sindri.environment": {
         "background": [0.012, 0.012, 0.045, 1.0], "ambient_color": [0.6, 0.66, 1.0], "ambient_intensity": 0.36,
         "ambient_occlusion": {"enabled": True, "strength": 0.6},
-        "shadows": {"enabled": True, "distance": 11.0, "map_size": 1024, "bias": 0.0015},
+        "shadows": {"enabled": True, "distance": 9.0, "map_size": 1024, "bias": 0.0015},
         "post_process": {"exposure": 0.15, "contrast": 1.06, "saturation": 1.0, "tone_mapping": "aces", "vignette": 0.34},
         "bloom": {"enabled": True, "threshold": 0.9, "knee": 0.25, "intensity": 0.55, "passes": 4}}})]
     e[0].pop("transform_3d")
@@ -162,7 +162,7 @@ def scene():
     e.append(entity("camera-rig", script("CameraRig", "camera"), (2.5, 4, 8), (-34, 0, 0)))
     for i, near in enumerate(LENSES):
         e.append(entity(f"lens-{i}", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 30, "near": near, "far": 80}}, parent="camera-rig", off=i > 0))
-    e += [entity(f"room-{name}", model(f"room-{name}")) for name in house.ROOMS] + [entity(name, model(name)) for name in ("yard", "caps", "carrot")] + [entity("yard-day", model("yard-day"), off=True)]
+    e += [entity(f"room-{name}", model(f"room-{name}")) for name in house.ROOMS] + [entity(name, model(name)) for name in ("yard", "carrot")] + [entity("yard-day", model("yard-day"), off=True)]
     e += [upright("snowfall", "snowfall", (34, 9), [0.866, 1, 0, 0], (7.5, 4.3, -0.55)), upright("panes", "panes", (13.4, 1.0), [1, 0, 0, 0], (8.35, 1.6, 0.152))]
     for i in range(3):
         b = house.LOW[f"bed-{i}"]

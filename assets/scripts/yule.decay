@@ -101,7 +101,7 @@ script Yule {
     on Heap() {
         World.set_active(heap, true);
         grown = 0.0;
-        Audio.play("audio/magic.wav", clamp(1.1 - away(13.6, 1.5, Night.x, Night.z) * 0.09, 0.15, 0.7));
+        Audio.play("audio/magic.mp3", clamp(1.1 - away(13.6, 1.5, Night.x, Night.z) * 0.09, 0.15, 0.7));
     }
 
     fn update(dt: number) {
@@ -232,7 +232,7 @@ script Yule {
     fn say(b: number) {
         said = 2.1;
         let mom = who("mom"); let dad = who("dad"); let nan = who("nan"); let me = kid();
-        if b == 0.0 { said = 1.9; Say.emit(0.0, "PRESENTS!!!", 1.6); Audio.play("audio/giggle.wav", 0.7); return; }
+        if b == 0.0 { said = 1.9; Say.emit(0.0, "PRESENTS!!!", 1.6); Audio.play("audio/giggle.mp3", 0.7); return; }
         if b != 7.0 { settle(); }
         if b == 1.0 { look_at(12.3, 2.9, 0.8); Say.emit(MOM, "I have known\nsince the 17th.", 1.9); mom.yaw = -58.0; me.face = Face.Oh; me.pose = Pose.Oops; me.yaw = -120.0; }
         if b == 2.0 { look_at(11.8, 2.8, 0.9); said = 1.6; Say.emit(DAD, "Known WHAT?", 1.4); dad.face = Face.Wary; dad.yaw = -40.0; me.face = Face.Oh; me.look = 30.0; }
@@ -247,7 +247,7 @@ script Yule {
         if b == 3.0 { look_at(12.3, 3.7, 0.55); Say.emit(NAN, "And who ate all\nthe cookies?", 1.9); nan.face = Face.Wary; children(Pose.Stand, Face.Awake, -90.0); for i in 0..3 { who(kid_name(i)).look = 40.0 - i * 40.0; } mom.face = Face.Wary; mom.look = -40.0; dad.face = Face.Wary; dad.look = 40.0; }
         if b == 4.0 { look_at(12.8, 3.9, 0.45); Say.emit(DUSTIN, "I HAVE FOOTAGE.", 1.9); Audio.play("audio/robot.wav", 0.6); children(Pose.Oops, Face.Oh, -80.0); mom.face = Face.Oh; mom.pose = Pose.Stand; dad.face = Face.Oh; nan.face = Face.Oh; }
         if b == 5.0 { look_at(12.5, 3.1, 0.6); Say.emit(MOM, "Same time\nnext year?", 1.8); mom.yaw = -58.0; children(Pose.Cheer, Face.Happy, -90.0); }
-        if b == 6.0 { look_at(11.9, 2.8, 0.85); said = 2.4; Night.snoring = true; Audio.play("audio/snore.wav", 0.7); Say.emit(DAD, "...zzz...", 2.0); dad.face = Face.Asleep; dad.pose = Pose.Slump; mom.look = -60.0; me.look = -50.0; }
+        if b == 6.0 { look_at(11.9, 2.8, 0.85); said = 2.4; Night.snoring = true; Audio.play("audio/snore.mp3", 0.7); Say.emit(DAD, "...zzz...", 2.0); dad.face = Face.Asleep; dad.pose = Pose.Slump; mom.look = -60.0; me.look = -50.0; }
         if b == 7.0 { look_at(12.6, 3.3, 0.0); said = 2.6; Say.emit(0.0, "Shhh!\nDon't wake Dad.", 2.4); children(Pose.Sneak, Face.Happy, -90.0); mom.look = 0.0; }
     }
 
@@ -272,7 +272,7 @@ script Yule {
         if flight < 1.0 { return; }
         tossed = -1.0;
         World.set_active(mine[i], false);
-        Audio.play("audio/peek.wav", 0.6);
+        Audio.play("audio/peek.mp3", 0.6);
         opened(i);
     }
 
@@ -284,7 +284,7 @@ script Yule {
         if i == 1.0 { put_on("dad"); dad.pose = Pose.Akimbo; dad.face = Face.Happy; Say.emit(DAD, "It is PERFECT.", 1.9); }
         if i == 2.0 { put_on("nan"); put_on("trail"); nan.pose = Pose.Kiss; Say.emit(NAN, "It goes round\nTWICE!", 1.9); }
         if i == 3.0 { put_on("dustin"); World.set_active(World.find("dustin-hat"), false); Morning.hats = 1.1; Audio.play("audio/robot.wav", 0.6); Say.emit(DUSTIN, "FIVE HATS.\nI AM ALL HEAD.", 2.0); }
-        if i == 4.0 { put_on("dog"); Audio.play("audio/dog-happy.wav", 0.6); Say.emit(0.0, "He LOVES it!", 1.8); me.yaw = -90.0; me.pose = Pose.Cheer; }
+        if i == 4.0 { put_on("dog"); Audio.play("audio/dog-happy.mp3", 0.6); Say.emit(0.0, "He LOVES it!", 1.8); me.yaw = -90.0; me.pose = Pose.Cheer; }
         if i == 5.0 {
             // Who else would it be.
             said = 2.3;

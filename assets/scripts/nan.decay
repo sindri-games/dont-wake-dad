@@ -79,7 +79,7 @@ script Grandma {
         paint(dt);
     }
 
-    fn snore() { if Night.live { Say.emit(NAN, "zzz...", NAPS - 0.3); Audio.play("audio/nan-snore.wav", near() * 0.7); } }
+    fn snore() { if Night.live { Say.emit(NAN, "zzz...", NAPS - 0.3); Audio.play("audio/nan-snore.mp3", near() * 0.7); } }
 
     // Knitting, and looking up from it.
     fn knit(dt: number) {
@@ -127,7 +127,7 @@ script Grandma {
             called = false;
             let me = Person.on(body);
             me.pose = Pose.Kiss; me.face = Face.Happy;
-            Audio.play("audio/nan-oh.wav", 0.8);
+            Audio.play("audio/nan-oh.mp3", 0.8);
             // It takes her a moment to find the right one.
             Say.emit(NAN, nan_names(Night.kid), 1.1);
         }
@@ -140,7 +140,7 @@ script Grandma {
         if !called && Nan.left < 1.35 {
             called = true;
             Say.emit(NAN, one_of(["Come give Grandma\na KISS!", "KISSES!\nCome here!", "Look how you've\nGROWN!"]), 1.9);
-            Audio.play("audio/nan-kiss.wav", 0.8);
+            Audio.play("audio/nan-kiss.mp3", 0.8);
             Noise.emit(Nan.x, Nan.z, 8.5, 5.0);
         }
         if Nan.left <= 0.0 {

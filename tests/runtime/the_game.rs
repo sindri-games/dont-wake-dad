@@ -389,8 +389,8 @@ fn tired_parents_yawn_and_see_nothing() {
 #[test]
 fn being_caught_again_and_again_makes_it_easier() {
     let mut night = Night::begin(1, 1);
-    for tired in [0.0, 0.0, 0.5, 1.0, 1.0] {
-        assert_eq!(night.get("Night.tired"), tired);
+    for tired in [0.0, 0.0, 0.5, 1.0, 1.5, 1.6] {
+        assert!((night.get("Night.tired") - tired).abs() < 1e-4);
         let mut waited = 0;
         while night.is("Night.live") {
             let yaw = night.get("Mom.yaw").to_radians();
@@ -448,6 +448,9 @@ fn stars_are_worth_a_hat() {
         night.press(Key::Enter);
         night.play(0.4);
         assert_eq!(night.get("Night.n"), n as f32);
+        // Out of bed, and in the picture.
+        night.press(Key::Enter);
+        night.play(2.0);
         // Whatever she had so far, she has on.
         let (had, have) = (worth(3 * n), worth(3 * n + 3));
         assert_eq!(hat_on(&night, "agnes"), had);

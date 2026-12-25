@@ -60,13 +60,24 @@ def voice(t, pitch, bright=1200, vowel=(700, 1150)):
 
 
 def save(name, x, peak=0.85, fade=True):
+    """Anything of some length is packed, except for what is played in a loop:
+    that has to end where it begins, to the sample."""
     x = x / max(1e-9, np.abs(x).max()) * peak
     tail = min(len(x), int(0.008 * RATE))
     if fade:
         x[-tail:] *= np.linspace(1, 0, tail)
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
+    plain = OUT / f"{name}.wav"
+    with wave.open(str(plain), "wb") as f:
         f.setnchannels(1), f.setsampwidth(2), f.setframerate(RATE)
         f.writeframes((x * 32767).astype("<i2").tobytes())
+    if fade and len(x) > 0.65 * RATE:
+        pack(plain, OUT / f"{name}.mp3", "libmp3lame", 4)
+        plain.unlink()
+
+
+def pack(source, target, codec, quality):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-map_metadata", "-1", "-fflags", "+bitexact",
+                    "-flags:a", "+bitexact", "-c:a", codec, "-q:a", str(quality), str(target)], check=True)
 
 
 def place(total, at, x):
@@ -105,8 +116,7 @@ class Song:
             with wave.open(f.name, "wb") as w:
                 w.setnchannels(2), w.setsampwidth(2), w.setframerate(RATE)
                 w.writeframes((x.T * 32767).astype("<i2").tobytes())
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f.name, "-map_metadata", "-1", "-fflags", "+bitexact",
-                            "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(quality), str(OUT / f"{name}.ogg")], check=True)
+            pack(f.name, OUT / f"{name}.ogg", "libvorbis", quality)
 
 
 def kick():

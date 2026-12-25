@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the game
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: dont-wake-dad
 
@@ -27,13 +27,13 @@ jobs:
         run: echo "ref=$(tr -d '\r\n' < dont-wake-dad/.sindri-engine)" >> "$GITHUB_OUTPUT"
 
       - name: Check out that Sindri
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: vardirhq/sindri-engine
           ref: ${{ steps.engine.outputs.ref }}
           path: sindri-engine
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 

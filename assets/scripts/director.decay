@@ -265,7 +265,7 @@ script Director {
         Night.live = false;
         Night.opening = true;
         Night.tries += 1.0;
-        Night.tired = clamp((Night.fails - 1.0) * 0.5, 0.0, 1.0);
+        Night.tired = clamp((Night.fails - 1.0) * 0.5, 0.0, 1.6);
         Random.seed(Night.luck + Night.tries * 131.0);
         NightFalls.emit();
         for i in 0..3 {
@@ -282,7 +282,7 @@ script Director {
         Ui.set_text(e("opening-title"), night_title(Night.n));
         if Night.tired > 0.0 { Ui.set_text(e("opening-line"), getting_tired(Night.fails)); } else { Ui.set_text(e("opening-line"), night_line(Night.n)); }
         // Carols, until something goes wrong with them.
-        if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.wav", 0.6); } else { music(tiptoe(), 0.2); }
+        if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.mp3", 0.6); } else { music(tiptoe(), 0.2); }
     }
 
     fn opening_long() -> number {
@@ -326,14 +326,14 @@ script Director {
 
     on Peeked(which) {
         count();
-        if Night.giving { Audio.play("audio/pick.wav", 0.6); } else { Audio.play("audio/peek.wav", 0.6); }
+        if Night.giving { Audio.play("audio/pick.wav", 0.6); } else { Audio.play("audio/peek.mp3", 0.6); }
         say(find_words(Night.n, which), 2.4);
         if !Night.giving && Night.got == Night.need { taught = 9.0; }
     }
 
     on Laid(which) {
         count();
-        Audio.play("audio/peek.wav", 0.5);
+        Audio.play("audio/peek.mp3", 0.5);
         if Night.got == Night.need { taught = 9.0; tip_hold = 0.0; }
     }
 
@@ -459,7 +459,7 @@ script Director {
         Shot.view = View.Caught;
         Shot.x = Night.x; Shot.z = Night.z;
         Audio.stop_all();
-        Audio.play("audio/caught.wav", 0.8);
+        Audio.play("audio/caught.mp3", 0.8);
         if by == DAD { say(dad_caught(whereabouts()), 9.0); } else if by == SANTA { say(santa_caught(whereabouts()), 9.0); } else { say(mom_caught(whereabouts()), 9.0); }
     }
 
@@ -498,7 +498,7 @@ script Director {
         Shot.view = View.Bed;
         Shot.x = Night.x;
         Audio.stop_all();
-        Audio.play("audio/win.wav", 0.7);
+        Audio.play("audio/win.mp3", 0.7);
         say("", 0.0);
     }
 
@@ -581,7 +581,7 @@ script Director {
         Ui.set_text(e("morning-stars"), all + " / " + NIGHTS * 3.0);
         if all >= NIGHTS * 3.0 { Ui.set_text(e("morning-line"), "Every star there is. You may sleep in tomorrow."); }
         else { Ui.set_text(e("morning-line"), one_of(["And nobody knew a thing. Almost nobody.", "To all a good night. ALL of it, this time.", "Three hundred and sixty-five sleeps to go."])); }
-        Audio.play("audio/win.wav", 0.6);
+        Audio.play("audio/win.mp3", 0.6);
     }
 
     fn up() { Morning.on = false; Night.live = false; NightFalls.emit(); }

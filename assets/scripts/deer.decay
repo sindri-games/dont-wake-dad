@@ -27,7 +27,7 @@ script Deer {
             Say.emit(RABBIT, "...", 1.3);
         }
         still = max(0.0, still - dt);
-        if after > 0.0 { after -= dt; if after <= 0.0 { Say.emit(RABBIT, one_of(["crunch\ncrunch", "Mff?", "It was\nLIKE this."]), 1.7); Audio.play("audio/munch.wav", 0.4); } }
+        if after > 0.0 { after -= dt; if after <= 0.0 { Say.emit(RABBIT, one_of(["crunch\ncrunch", "Mff?", "It was\nLIKE this."]), 1.7); Audio.play("audio/munch.mp3", 0.4); } }
         if still <= 0.0 { chews += dt * 9.0; }
         // Round to whoever is there, and otherwise to where it smells of cookies.
         var to = 24.0;

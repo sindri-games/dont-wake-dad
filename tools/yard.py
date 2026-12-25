@@ -221,9 +221,10 @@ def neighbour(m, x, z, wide, deep, tall, paint, rng):
 
 
 def back():
-    """The garden behind the house, which is up on the screen."""
+    """The garden behind the house, which is up on the screen, and what settled
+    on the house."""
     m, rng = Toy(), random.Random(12)
-    snow(m), fence(m, rng), snowman(m), lamp(m)
+    snow(m), fence(m, rng), snowman(m), lamp(m), caps(m)
     for x, z, tall in FIRS:
         fir(m, x, z, tall, rng)
     for one in NEIGHBOURS:
@@ -231,17 +232,16 @@ def back():
     return m
 
 
-def caps():
-    """What settled on top of the walls."""
-    m, rng = Toy(), random.Random(3)
+def caps(m):
+    """On top of the walls."""
+    rng = random.Random(3)
     for a, b, y in (((-WALL, 0), (WIDE + WALL, 0), 2.37), ((0, 0.1), (0, DEEP), 1.02), ((WIDE, 0.1), (WIDE, DEEP), 1.02), ((-WALL, DEEP), (WIDE + WALL, DEEP), 0.35)):
         long = math.dist(a, b)
         n = round(long / 0.62)
         path = [(a[0] + (b[0] - a[0]) * k / n, y - 0.01, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
         m.tube("cap", path, [0.105 + rng.uniform(-0.02, 0.035) for _ in path], n=6)
-    return m
 
 
 def models():
     yard = back()
-    return {"yard": (yard, PAINT, shade), "yard-day": (yard, MORNING, shade), "caps": (caps(), PAINT, None), "carrot": (carrot(), PAINT, None)}
+    return {"yard": (yard, PAINT, shade), "yard-day": (yard, MORNING, shade), "carrot": (carrot(), PAINT, None)}

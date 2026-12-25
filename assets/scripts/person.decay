@@ -103,6 +103,9 @@ script Person {
     var tops: List<Entity> = [];
     var hats: List<Entity> = [];
     var knots: List<Entity> = [];
+    var quilts: List<Entity> = [];
+    // Too far off to be in the picture, or for a shadow of theirs to be.
+    var gone: bool = false;
 
     fn start() {
         held = pose;
@@ -111,7 +114,9 @@ script Person {
         hips = World.find(who + "-hips");
         chest = World.find(who + "-body");
         for mood in ["", "-oh", "-sleep", "-wary", "-happy", "-blink"] { heads.push(World.find(who + "-head" + mood)); }
-        if who == "agnes" { heads.push(World.find("agnes-head-please")); heads.push(World.find("agnes-head-sly")); knots.push(World.find("agnes-knot")); }
+        if who == "agnes" { heads.push(World.find("agnes-head-please")); heads.push(World.find("agnes-head-sly")); knots.push(World.find("agnes-knot")); quilts.push(World.find("quilt-0")); }
+        if who == "amund" { quilts.push(World.find("quilt-1")); }
+        if who == "alma" { quilts.push(World.find("quilt-2")); }
         if who == "agnes" || who == "amund" || who == "alma" {
             tops.push(World.find(who + "-top"));
             for i in 1..HATS + 1.0 { hats.push(World.find(who + "-hat-" + i)); }
@@ -182,10 +187,14 @@ script Person {
             if abs(spring) < 0.0005 && abs(springing) < 0.01 { spring = 0.0; springing = 0.0; }
         }
         if bounce != 0.0 || stretched { stretched = bounce != 0.0; this.transform.scale = Vec3(1.0 - bounce * 0.5, 1.0 + bounce, 1.0 - bounce * 0.5); }
-        // Nobody sees the joints of somebody in another room.
-        if abs(x - Shot.at_x) > Shot.wide { limber = false; return; }
+        // Nobody sees somebody in another room, and everybody is drawn once more
+        // for every light with shadows.
+        let off = abs(x - Shot.at_x) > Shot.wide;
+        if off != gone { gone = off; World.set_active(hips, !gone); }
+        if gone { limber = false; return; }
 
         let breath = sin(clock * 2.4);
+        if abed { for quilt in quilts { quilt.transform.scale = Vec3(1.0, 1.02 + 0.07 * sin(clock * 1.9), 1.0); } }
         var lift = now[0];
         var body = now[2] + breath * 1.4;
         if pose == Pose.Doze || pose == Pose.Bed || pose == Pose.Nod { body += breath * 2.0; }

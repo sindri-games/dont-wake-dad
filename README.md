@@ -19,7 +19,7 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **The power** is out on the 23rd, because Dad plugged in one more string of lights. Everybody is up, and torches are all there is to see by. Dad keeps finding the fuse box: for a moment every light in the house comes on, and everybody can see right across the room.
 - **Christmas Eve** goes the other way round: fetch what you made for everybody, carry it to the tree and be back in bed. A big pile rustles. Mom counts on nobody being up; **Santa** hears nothing at all, but his lantern shines all the way round him. Whatever ends up under the tree is unwrapped in the morning.
 - Pale boards creak, ducks squeak, and rugs are quiet.
-- Being caught costs everybody sleep. After the second time on the same night the grown-ups are **tired**: slower, shorter-sighted, and whoever yawns sees nothing at all.
+- Being caught costs everybody sleep. After the second time on the same night the grown-ups are **tired**, and more so every time: slower, shorter-sighted, and whoever yawns sees nothing at all.
 
 And there are three of you:
 

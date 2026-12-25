@@ -12,6 +12,25 @@ HEAD = """  <meta name="description" content="@SAYS@">
     html, body { overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #10123a; }
   </style>
   <script>
+    // Everything moves sixty times a second. A screen that is twice as fast would
+    // only have every picture drawn twice, and a warm phone to show for it.
+    {
+      const ask = window.requestAnimationFrame.bind(window), drop = window.cancelAnimationFrame.bind(window), waiting = new Map();
+      let shown = -Infinity, count = 0;
+      window.requestAnimationFrame = (then) => {
+        const id = ++count;
+        const go = (now) => {
+          if (now !== shown && now - shown < 9.5) return void waiting.set(id, ask(go));
+          shown = now;
+          waiting.delete(id);
+          then(now);
+        };
+        waiting.set(id, ask(go));
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => { drop(waiting.get(id)); waiting.delete(id); };
+    }
+
     // How many pixels are drawn for each one that a page counts in. A phone has
     // three or four, and nobody sees more than two of this house from where they
     // hold it. Where a frame still takes too long there are fewer.

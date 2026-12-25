@@ -126,7 +126,7 @@ script Lights {
         since = 0.0;
         lamps(false);
         air();
-        Audio.play("audio/bzzt.wav", 0.8);
+        Audio.play("audio/bzzt.mp3", 0.8);
         Blackout.emit();
         fizz = 0.0;
         for i in 0..SPARKS { World.set_active(sparks[i], true); }
@@ -139,7 +139,7 @@ script Lights {
         since = 0.0;
         lamps(true);
         air();
-        Audio.play("audio/lights.wav", 0.75);
+        Audio.play("audio/lights.mp3", 0.75);
     }
 
     // From the sockets by the tree, or from the fuses.

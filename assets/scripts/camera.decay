@@ -48,6 +48,7 @@ script CameraRig {
     var lead_z: number = 0.0;
     var view = View.Title;
     var since: number = 0.0;
+    var upright: bool = false;
 
     fn start() { for i in 0..4 { lenses.push(World.find("lens-" + i)); } }
 
@@ -58,6 +59,12 @@ script CameraRig {
             // Coming from somebody at the other end of the house takes a moment.
             if Shot.view != View.Night { since = 9.0; } else { since = 0.0; }
             view = Shot.view;
+        }
+        // Less of the house fits on a screen that is held upright, so its
+        // shadows need not reach as far.
+        if upright != (Viewport.aspect < 1.0) {
+            upright = !upright;
+            if upright { Graphics.set_quality("medium"); } else { Graphics.set_quality("high"); }
         }
         // How far back to stand for a metre to fit across the lens.
         let across = 1.0 / (LENS * 2.0 * max(0.35, Viewport.aspect));

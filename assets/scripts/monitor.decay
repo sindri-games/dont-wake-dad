@@ -85,7 +85,7 @@ script Monitors {
             Night.noticed = true;
             Crackle.emit(mx[i], mz[i]);
             Say.emit(RABBIT, rabbit_says(), 2.0);
-            Audio.play("audio/krrk.wav", near(i));
+            Audio.play("audio/krrk.mp3", near(i));
         }
     }
 
@@ -98,7 +98,7 @@ script Monitors {
             Rabbits.x = mx[1]; Rabbits.z = mz[1];
             hot[1] = 1.5;
             Say.emit(RABBIT, "KRRK! Testing.\nTesting. BED.", 2.4);
-            Audio.play("audio/krrk.wav", 0.5);
+            Audio.play("audio/krrk.mp3", 0.5);
         }
         switch_off(dt);
         find();

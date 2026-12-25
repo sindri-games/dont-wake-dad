@@ -46,7 +46,7 @@ script Hats {
         var y = 0.0;
         if clock < 0.45 { let k = clock / 0.45; y = 2.2 * (1.0 - k * k); }
         else { let t = clock - 0.45; y = 0.42 * exp(-t * 3.4) * abs(sin(t * 7.5)); }
-        if was < 0.45 && clock >= 0.45 { Audio.play("audio/hide.wav", 0.7); Audio.play("audio/win.wav", 0.5); }
+        if was < 0.45 && clock >= 0.45 { Audio.play("audio/hide.wav", 0.7); Audio.play("audio/win.mp3", 0.5); }
         let s = 1.25;
         hat.transform.position = Vec3(x, 0.8 - 0.42 * s + y, 1.5);
         hat.transform.rotation = turned(sin(clock * 5.0) * 9.0 * exp(-max(0.0, clock - 0.45) * 1.5), -90.0 + clock * 70.0, 0.0);

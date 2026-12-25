@@ -455,7 +455,7 @@ script Sneak {
         // Out of a run, woollen socks go on by themselves, further on a floor
         // than on a rug, and without a sound.
         if want > 0.0 || Night.speed < 0.35 { Night.sliding = false; }
-        else if Night.kid == 2.0 && Night.speed > SLIDES && !Night.sliding { Night.sliding = true; Audio.play("audio/slide.wav", 0.45); }
+        else if Night.kid == 2.0 && Night.speed > SLIDES && !Night.sliding { Night.sliding = true; Audio.play("audio/slide.mp3", 0.45); }
         // Stopping is quicker than starting, except in socks at a run.
         var rate = grip;
         if want == 0.0 && Night.speed <= RUNS { rate = 18.0; }

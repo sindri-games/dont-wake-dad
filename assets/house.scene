@@ -27,7 +27,7 @@
      },
      "shadows": {
       "enabled": true,
-      "distance": 11.0,
+      "distance": 9.0,
       "map_size": 1024,
       "bias": 0.0015
      },
@@ -598,34 +598,6 @@
    "components": {
     "sindri.model": {
      "asset": "models/yard.glb",
-     "layer": 0
-    }
-   }
-  },
-  {
-   "id": "caps",
-   "name": "caps",
-   "transform_3d": {
-    "position": [
-     0,
-     0,
-     0
-    ],
-    "rotation": [
-     0.0,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ]
-   },
-   "components": {
-    "sindri.model": {
-     "asset": "models/caps.glb",
      "layer": 0
     }
    }

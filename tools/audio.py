@@ -37,7 +37,7 @@ def effects():
     out = np.zeros(int(2.65 * RATE))
     place(out, 0, inhale), place(out, 1.45, exhale * 0.7)
     save("snore", out, 0.8)
-    (OUT / "snore-in.wav").unlink()
+    (OUT / "snore-in.mp3").unlink()
     t = secs(0.5)
     save("stir", voice(t, 112 - 26 * t, 700, (380, 820)) * np.sin(np.pi * t / 0.5) ** 0.7, 0.6)
     # A few words from the parents, by tune alone.

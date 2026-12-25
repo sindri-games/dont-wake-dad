@@ -329,7 +329,7 @@ script Grownup {
         goal_z = to_z;
         Night.dad_up = true;
         Night.snoring = false;
-        Audio.play("audio/dad-wakes.wav", 0.9);
+        Audio.play("audio/dad-wakes.mp3", 0.9);
     }
 
     // --- Getting about --------------------------------------------------------
@@ -426,7 +426,7 @@ script Grownup {
         if d > SIGHT_LIT || off_the_hook() { return 0.0; }
         var far = far_of();
         var side = own_wide;
-        if Night.lit && !santa { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        if Night.lit && !santa { far = SIGHT_LIT * (1.0 - 0.2 * Night.tired); side = SIGHT_LIT_WIDE; }
         if d < 0.8 { side = 180.0; }
         if d > far { return 0.0; }
         let off = abs(swing(Person.on(body).facing, heading(Night.x - x, Night.z - z)));
@@ -441,9 +441,20 @@ script Grownup {
 
     fn off_the_hook() -> bool { return Night.spared > 0.0 || Night.pleading > 0.0; }
 
+    // Is any of what the torch lights up in the picture? As the light in
+    // tools/scene.py, less the last metre. The whole house is drawn once more
+    // for its shadows.
+    fn shines() -> bool {
+        if santa { return abs(x - Shot.at_x) < Shot.wide + 2.3; }
+        let a = Person.on(body).facing * PI / 180.0;
+        let ahead = cos(a) * 6.0;
+        let aside = abs(sin(a)) * 3.6;
+        return x + max(0.0, ahead + aside) > Shot.at_x - Shot.wide && x + min(0.0, ahead - aside) < Shot.at_x + Shot.wide;
+    }
+
     fn show(mark: number) {
         let up = mode != Mode.Doze && mode != Mode.Bed && mode != Mode.Away;
-        World.set_active(torch, up);
+        World.set_active(torch, up && shines());
         World.set_active(lamp, up && mode != Mode.Carry);
         World.set_active(cone, up && Night.live && !off_the_hook());
         World.set_active(ask, mark > 0.0 && mark < 1.0);
@@ -458,7 +469,7 @@ script Grownup {
     fn paint(dt: number, d: number) {
         var far = far_of();
         var side = own_wide;
-        if Night.lit && !santa { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        if Night.lit && !santa { far = SIGHT_LIT * (1.0 - 0.2 * Night.tired); side = SIGHT_LIT_WIDE; }
         let ease = 1.0 - exp(-dt * 9.0);
         reach += (far - reach) * ease;
         wide += (side - wide) * ease;
@@ -618,8 +629,8 @@ script Grownup {
             if dream > 0.0 || mode != Mode.Patrol || away(x, z, Mom.x, Mom.z) < 3.0 { return; }
             dream = Random.range(9.0, 15.0);
             let near = clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6);
-            if santa { Say.emit(SANTA, santa_mutters(), 2.0); Audio.play("audio/santa-hum.wav", near); }
-            else { Say.emit(DAD, dad_mutters(), 2.0); Audio.play("audio/dad-mumble.wav", near); }
+            if santa { Say.emit(SANTA, santa_mutters(), 2.0); Audio.play("audio/santa-hum.mp3", near); }
+            else { Say.emit(DAD, dad_mutters(), 2.0); Audio.play("audio/dad-mumble.mp3", near); }
             return;
         }
         chatted -= dt;
@@ -659,7 +670,7 @@ script Grownup {
         World.set_active(lamp, true);
         World.set_active(torch, t >= 0.95);
         World.set_active(cone, false);
-        if was <= 0.0 { Audio.play("audio/chimney.wav", 0.9); }
+        if was <= 0.0 { Audio.play("audio/chimney.mp3", 0.9); }
         // First some soot, and then all of it, and him.
         if was < 0.35 && t >= 0.35 { Soot.emit(2.0); }
         if was < 0.85 && t >= 0.85 { Soot.emit(8.0); }
@@ -714,7 +725,7 @@ script Grownup {
             excuse = Random.int(0.0, EXCUSES - 1.0);
             if dad { Say.emit(DAD, one_of(["Agnes?", "AGNES.", "It is NIGHT."]), 1.0); } else { Say.emit(MOM, one_of(["AGNES.", "And WHO is this?", "Young lady."]), 1.0); }
         }
-        if was < 1.15 && clock >= 1.15 { Night.pleading = 2.0; Say.emit(0.0, agnes_begs(excuse), 1.75); Audio.play("audio/please.wav", 0.7); }
+        if was < 1.15 && clock >= 1.15 { Night.pleading = 2.0; Say.emit(0.0, agnes_begs(excuse), 1.75); Audio.play("audio/please.mp3", 0.7); }
         if clock > 2.95 { me.pose = holds; me.face = Face.Happy; }
         if was < 3.0 && clock >= 3.0 {
             Night.pleading = 3.0;
@@ -836,7 +847,7 @@ script Grownup {
                     wait = looks[stop];
                     look_yaw = yaw;
                     stop = (stop + 1.0) % stops.length;
-                    if fuse { mode = Mode.Fuse; clock = 0.0; Power.trying = true; Say.emit(DAD, dad_fiddles(), 1.4); Audio.play("audio/fuse.wav", 0.7); }
+                    if fuse { mode = Mode.Fuse; clock = 0.0; Power.trying = true; Say.emit(DAD, dad_fiddles(), 1.4); Audio.play("audio/fuse.mp3", 0.7); }
                     else if wait > 0.0 { mode = Mode.Look; clock = 0.0; counted = false; } else { go(nx[stops[stop]], nz[stops[stop]]); }
                 }
             }
@@ -889,7 +900,7 @@ script Grownup {
         if was > 0.0 {
             if santa { Say.emit(SANTA, santa_yawns(), YAWNS); } else if dad { Say.emit(DAD, dad_yawns(), YAWNS); } else { Say.emit(MOM, mom_yawns(), YAWNS); }
             let near = clamp(1.1 - away(x, z, Night.x, Night.z) / 9.0, 0.0, 0.7);
-            if santa || dad { Audio.play("audio/dad-yawn.wav", near); } else { Audio.play("audio/mom-yawn.wav", near); }
+            if santa || dad { Audio.play("audio/dad-yawn.mp3", near); } else { Audio.play("audio/mom-yawn.mp3", near); }
         }
         me.pose = Pose.Yawn;
         me.face = Face.Asleep;
@@ -906,7 +917,7 @@ script Grownup {
         if clock > 1.0 {
             cookie = true;
             if santa { Say.emit(SANTA, santa_eats(), 1.9); World.set_active(World.find("santa-cookie"), false); } else { Say.emit(MOM, one_of(["Just one.", "One cookie.", "Nobody saw that."]), 1.7); }
-            if away(x, z, Night.x, Night.z) < 7.0 { Audio.play("audio/munch.wav", 0.5); }
+            if away(x, z, Night.x, Night.z) < 7.0 { Audio.play("audio/munch.mp3", 0.5); }
         }
     }
 
@@ -926,14 +937,14 @@ script Grownup {
         if Night.snoring && !was {
             var near = 0.75;
             if Night.live { near = clamp(1.05 - away(x, z, Night.x, Night.z) * 0.08, 0.16, 0.85); }
-            Audio.play("audio/snore.wav", near);
+            Audio.play("audio/snore.mp3", near);
         }
         // Between two snores he has a word with himself.
         dream -= dt;
         if dream <= 0.0 && Night.live && was && !Night.snoring && Night.wake < 0.4 {
             dream = Random.range(9.0, 17.0);
             Say.emit(DAD, dad_dreams(), 2.5);
-            Audio.play("audio/dad-mumble.wav", clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6));
+            Audio.play("audio/dad-mumble.mp3", clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6));
         }
         show(0.0);
     }
