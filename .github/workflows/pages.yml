@@ -1,7 +1,8 @@
 name: Web page
 
-# Puts the game on the web with every push to main, once the repository has a
-# page: Settings, Pages, Source: GitHub Actions.
+# Builds the game for browsers with every push to main, and starts it in one.
+# Once the repository has a page, it is put there as well: Settings, Pages,
+# Source: GitHub Actions.
 
 on:
   push:
@@ -31,12 +32,10 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1; then
             echo "wanted=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No web page yet. To have one, choose GitHub Actions as the source under Settings, Pages, and run this again."
+            echo "::notice::There is no web page yet, so the game is only built and tried. To have one, choose GitHub Actions as the source under Settings, Pages, and run this again."
           fi
 
   build:
-    needs: ask
-    if: needs.ask.outputs.wanted == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the game
@@ -113,6 +112,8 @@ jobs:
       - name: Start it in a browser, with WebGPU and without
         env:
           SINDRI_EXPECT_ASSETS: 1
+          SINDRI_VIEWPORT_WIDTH: 270
+          SINDRI_VIEWPORT_HEIGHT: 480
         run: |
           export SINDRI_BASE_PATH="/${GITHUB_REPOSITORY#*/}/"
           npm install --prefix sindri-engine/scripts/browser
@@ -129,19 +130,20 @@ jobs:
           path: ${{ runner.temp }}/pictures
           if-no-files-found: warn
 
-      - uses: actions/configure-pages@v6
-
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/page
 
   deploy:
-    needs: build
+    needs: [ask, build]
+    if: needs.ask.outputs.wanted == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v6
+
       - name: Put it on the web
         id: deployment
         uses: actions/deploy-pages@v5

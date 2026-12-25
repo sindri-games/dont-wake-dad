@@ -62,11 +62,11 @@ seen is awake.
 
 ## On the web
 
-`.github/workflows/pages.yml` puts the game on a page of its own with every push
-to `main`, once the repository has one: *Settings*, *Pages*, *Source: GitHub
-Actions*. It brings two players, one for browsers with WebGPU and one for those
-without. `tools/page.py` fits the exported page to a phone, and has it draw fewer
-pixels where a frame takes too long.
+`.github/workflows/pages.yml` builds the game for browsers with every push to
+`main`, starts it in one, and puts it on a page of its own once the repository has
+one: *Settings*, *Pages*, *Source: GitHub Actions*. It brings two players, one for
+browsers with WebGPU and one for those without. `tools/page.py` fits the exported
+page to a phone, and has it draw fewer pixels where a frame takes too long.
 
 ## Testing it
 
