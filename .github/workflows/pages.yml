@@ -112,8 +112,8 @@ jobs:
       - name: Start it in a browser, with WebGPU and without
         env:
           SINDRI_EXPECT_ASSETS: 1
-          SINDRI_VIEWPORT_WIDTH: 270
-          SINDRI_VIEWPORT_HEIGHT: 480
+          SINDRI_VIEWPORT_WIDTH: 360
+          SINDRI_VIEWPORT_HEIGHT: 640
         run: |
           export SINDRI_BASE_PATH="/${GITHUB_REPOSITORY#*/}/"
           npm install --prefix sindri-engine/scripts/browser
