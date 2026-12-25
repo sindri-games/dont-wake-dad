@@ -15,6 +15,7 @@ import nights
 import poses
 import rooms
 import ui
+import yard
 import yule
 from poses import pose
 
@@ -67,6 +68,11 @@ def decal(id, shader, wide, params, at=(0, 0, 0), off=True, layer=0):
     """Something painted flat on the floor."""
     return entity(id, {"sindri.sprite": {"texture": "textures/white.png", "shader": f"shaders/{shader}.wgsl", "shader_params": params,
                                          "size": [wide, wide], "layer": layer, "unlit": True}}, at, (-90, 0, 0), off=off)
+
+
+def upright(id, shader, size, params, at, layer=0):
+    """Something painted on the air, facing the camera."""
+    return entity(id, {"sindri.sprite": {"texture": "textures/white.png", "shader": f"shaders/{shader}.wgsl", "shader_params": params, "size": list(size), "layer": layer, "unlit": True}}, at)
 
 
 # Where each joint sits in the part above it: Family Fighter's.
@@ -156,7 +162,8 @@ def scene():
     e.append(entity("camera-rig", script("CameraRig", "camera"), (2.5, 4, 8), (-34, 0, 0)))
     for i, near in enumerate(LENSES):
         e.append(entity(f"lens-{i}", {"sindri.camera": {"projection": "perspective", "vertical_fov_degrees": 30, "near": near, "far": 80}}, parent="camera-rig", off=i > 0))
-    e += [entity(f"room-{name}", model(f"room-{name}")) for name in house.ROOMS]
+    e += [entity(f"room-{name}", model(f"room-{name}")) for name in house.ROOMS] + [entity(name, model(name)) for name in ("yard", "caps", "carrot")] + [entity("yard-day", model("yard-day"), off=True)]
+    e += [upright("snowfall", "snowfall", (34, 9), [0.866, 1, 0, 0], (7.5, 4.3, -0.55)), upright("panes", "panes", (13.4, 1.0), [1, 0, 0, 0], (8.35, 1.6, 0.152))]
     for i in range(3):
         b = house.LOW[f"bed-{i}"]
         e.append(entity(f"quilt-{i}", model(f"quilt-{i}"), ((b[0] + b[2]) / 2, 0.4, 1.38)))
@@ -191,6 +198,8 @@ def scene():
     e += [entity(f"mine-{i}", model(f"mine-{i}"), off=True) for i in range(len(yule.HIGH))]
     e += [entity("santa-cookie", model("cookie"), (8.9, 0.875, 0.5), off=True), entity("heap", model("heap"), (14.36, 0, 0.78), (0, -14, 0), off=True)]
     e += [entity(f"soot-{i}", model("soot"), off=True) for i in range(8)]
+    # Who waits outside, and does not.
+    e += [entity("ajar", model("ajar"), off=True), entity("deer", model("deer") | script("Deer", "deer"), (house.WINDOWS[2], 1.4, 0.2), (0, -90, 0), 1.25, off=True), entity("deer-jaw", model("deer-jaw"), parent="deer")]
     # The morning after: what everybody got, on them.
     for name, joint, at, turn in (("mom", "mom-hand-l", (0.1, -0.3, 0.0), (0, 0, 0)), ("dad", "dad-body", (0.36, 0.2, 0), (0, 0, -4)), ("nan", "nan-body", (0.02, 0.6, 0), (0, 0, 0)), ("trail", "nan", (0, 0, 0), (0, 0, 0)),
                                   ("dustin", "dustin", (-0.05, 0.125, 0), (0, 0, 0)), ("dog", "dog-head", (0.24, -0.06, 0), (0, 0, 0))):
@@ -229,11 +238,29 @@ def scene():
     return {"format_version": 10, "metadata": {"name": "Don't Wake Dad"}, "entities": e}
 
 
+# How much wider than high a window is before a q grows with its width: as in
+# talk.decay.
+WIDE = 1.467
+
+
+def unit(m):
+    high = float(m[1]) / 7.2
+    if m[2] == "Q" or not high:
+        return f"{high:.5g}vh"
+    return f"{'max' if high > 0 else 'min'}({high:.5g}vh, {high / WIDE:.5g}vw)"
+
+
+def units(rules):
+    """In a sum, what is taken away is a length like any other."""
+    return re.sub(r"(-?[\d.]+)([qQ])\b", unit, rules)
+
+
 def main():
     assets = ROOT / "assets"
     house.check(), nights.check()
     made = {name: (toy, rooms.PAINT, shade) for name, (toy, shade) in rooms.models().items()} | {name: (toy, family.PAINT, None) for name, toy in family.models().items()}
     made |= {name: (toy, yule.PAINT, shade) for name, (toy, shade) in yule.models().items()} | {name: (toy, hats.PAINT, None) for name, toy in hats.models().items()}
+    made |= yard.models()
     for old in (assets / "models").glob("*.glb"):
         if old.stem not in made:
             old.unlink()
@@ -248,7 +275,7 @@ def main():
     w, h = Image.open(assets / "textures" / "logo.png").size
     sheet = (ROOT / "tools" / "game.weave").read_text().replace("LOGOVvw", f"{92 * h / w:.4g}vw").replace("LOGOq", f"{330 * h / w:.4g}q")
     head, rules = sheet.replace("/* PLACES */\n", ui.places()).split("*/\n", 1)
-    rules = re.sub(r"(-?[\d.]+)q\b", lambda m: f"{float(m[1]) / 7.2:.5g}vh", rules)
+    rules = units(rules)
     (assets / "ui" / "game.weave").write_text("/* Written by tools/scene.py from tools/game.weave; change it there. */\n" + rules)
     sounds = sorted(p.name for p in (assets / "audio").iterdir())
     include = ["ui/game.weave", *(f"audio/{n}" for n in sounds)]

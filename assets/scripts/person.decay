@@ -41,6 +41,14 @@ shared fn swing(from: number, to: number) -> number {
     return d;
 }
 
+// What becoming somebody does to the spring: up with a start, or down into it.
+fn starts(pose: Pose) -> number {
+    return match pose {
+        Pose.Oops => 3.4, Pose.Point => 2.4, Pose.Cheer => 2.2, Pose.Wave => 1.6, Pose.Toss => 2.0, Pose.Stir => 1.6, Pose.Run => 1.2,
+        Pose.Hide => -2.0, Pose.Peek => -1.7, Pose.Plead => -1.8, Pose.Ride => -2.4, Pose.Slide => -1.4, Pose.Load => -1.6, _ => 0.0
+    };
+}
+
 script Person {
     @export let who: String;
     @export let hip: number;
@@ -74,6 +82,12 @@ script Person {
     var now: List<number> = [];
     var settling: number = 0.0;
     var blink: number = 1.0;
+    // Everybody has a spring in them: how far it is stretched, and how fast that
+    // changes. A step sets it off, and so does a fright.
+    var spring: number = 0.0;
+    var springing: number = 0.0;
+    var stretched: bool = false;
+    var mood = Face.Awake;
     // Whether the limbs are where they should be, and which head is on.
     var limber: bool = false;
     var shown: number = -1.0;
@@ -135,9 +149,10 @@ script Person {
         }
         if hats.length > 0.0 { dress(); }
 
-        if pose != held { held = pose; rest = pose_of(pose); settling = 8.0 / ease_rate; limber = false; }
+        if pose != held { held = pose; rest = pose_of(pose); settling = 8.0 / ease_rate; limber = false; springing += starts(pose); }
+        if face != mood { mood = face; if face == Face.Oh { springing += 1.6; } else if face == Face.Wary { springing += 1.1; } }
         var ease = 1.0 - exp(-dt * ease_rate);
-        if snap { ease = 1.0; facing = yaw; snap = false; settling = 0.001; limber = false; }
+        if snap { spring = 0.0; springing = 0.0; ease = 1.0; facing = yaw; snap = false; settling = 0.001; limber = false; }
         if settling > 0.0 {
             settling -= dt;
             for i in 0..19 { now[i] += (rest[i] - now[i]) * ease; }
@@ -148,8 +163,25 @@ script Person {
         if speed > 0.05 { walk = 1.0; stride += dt * speed * (3.0 / hip); }
         gait += (walk - gait) * ease;
 
+        // From one foot to the other, over whichever is on the floor.
+        var rocks = 0.0;
+        var bounce = spring;
+        if gait > 0.01 {
+            var much = 3.2;
+            var soft = 0.02;
+            if pose == Pose.Sneak || pose == Pose.Load || pose == Pose.Creep { much = 6.0; soft = 0.035; } else if pose == Pose.Run { much = 4.0; soft = 0.055; }
+            rocks = -cos(stride) * gait * much;
+            bounce -= cos(stride * 2.0) * gait * soft;
+        }
         this.transform.position = Vec3(x, y, z);
-        this.transform.rotation = turned(0.0, facing, 0.0);
+        this.transform.rotation = turned(rocks, facing, 0.0);
+        if spring != 0.0 || springing != 0.0 {
+            let h = min(dt, 0.034);
+            springing += (-spring * 430.0 - springing * 15.0) * h;
+            spring = clamp(spring + springing * h, -0.16, 0.24);
+            if abs(spring) < 0.0005 && abs(springing) < 0.01 { spring = 0.0; springing = 0.0; }
+        }
+        if bounce != 0.0 || stretched { stretched = bounce != 0.0; this.transform.scale = Vec3(1.0 - bounce * 0.5, 1.0 + bounce, 1.0 - bounce * 0.5); }
         // Nobody sees the joints of somebody in another room.
         if abs(x - Shot.at_x) > Shot.wide { limber = false; return; }
 
@@ -185,8 +217,8 @@ script Person {
                 } else if pose == Pose.Sneak {
                     // Sneaking lifts the knees far too high.
                     reach = 25.0; knee = 54.0;
-                    arm_r += c * 9.0; arm_l -= c * 9.0;
-                    lift += abs(c) * 5.0;
+                    arm_r += c * 17.0; arm_l -= c * 17.0; hand_r -= c * 14.0; hand_l += c * 14.0;
+                    lift += abs(c) * 8.0;
                 } else { arm_l += s * 16.0; lift += abs(c) * 3.0; }
                 thigh_r += s * reach + max(0.0, c) * knee * 0.45;
                 thigh_l += max(0.0, -c) * knee * 0.45 - s * reach;
@@ -223,7 +255,10 @@ script Person {
         }
         chest.transform.rotation = bowed(twist, -body);
         if up < 0.0 { return; }
-        let nod = bowed(now[5] + looking, -now[4]);
+        // The head turns first, and nods along.
+        var first = clamp(swing(facing, yaw), -48.0, 48.0) * 0.55;
+        if lift < -60.0 { first = 0.0; }
+        let nod = bowed(now[5] + looking + first, -now[4] + sin(stride * 2.0) * gait * 3.5);
         heads[up].transform.rotation = nod;
         for top in tops { top.transform.rotation = nod; }
     }

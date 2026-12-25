@@ -49,7 +49,7 @@ class Screens:
         for id, parts in ((f"bubble-tail-{i}", {"sindri.ui.shape": {"kind": "polygon", "count": 3, "fill": fill, "stroke": edge, "stroke_width": 0.0, "anchor": "center", "layer": 84}}),
                           (f"bubble-{i}", {"sindri.ui.shape": {"kind": "rect", "corner_radius": 0.46, "fill": fill, "stroke": edge, "stroke_width": 0.0, "anchor": "center", "layer": 85}}),
                           (f"bubble-words-{i}", {"sindri.ui.text": {"text": "", "font": DISPLAY, "font_size": 0.054, "line_height": 0.061, "color": INK, "anchor": "center", "layer": 86,
-                                                                       "bounds": [1.2, 0.0], "wrap": "word", "line_align": "center"}})):
+                                                                       "bounds": [1.2, 0.0], "wrap": "word", "line_align": "center"}, "weave.style": {"classes": ["bubble-words"]}})):
             turned = [0, 0, 1, 0] if "tail" in id else [0, 0, 0, 1]
             self.entities.append({"id": id, "name": id, "disabled": True, "transform_3d": {"position": [0, 0, 0], "rotation": turned, "scale": [1, 1, 1]}, "components": parts})
 
@@ -72,9 +72,9 @@ class Screens:
 
 def places():
     """Where `calendar_art.py` drew the doors."""
-    out = [f".calendar-house {{ anchor: center; y: {calendar_art.MID}q; width: {calendar_art.WIDE}q; height: {calendar_art.HIGH}q; }}"]
+    out = [f".calendar-house {{ anchor: center; y: {calendar_art.MID}Q; width: {calendar_art.WIDE}Q; height: {calendar_art.HIGH}Q; }}"]
     for i, (x, y, w, h) in enumerate(calendar_art.PLACES):
-        out.append(f".door-{i} {{ x: {x}q; y: {y}q; width: {w}q; height: {h}q; }}")
+        out.append(f".door-{i} {{ x: {x}Q; y: {y}Q; width: {w}Q; height: {h}Q; }}")
     return "\n".join(out) + "\n"
 
 

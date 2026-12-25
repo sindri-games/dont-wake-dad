@@ -1,0 +1,147 @@
+name: Web page
+
+# Puts the game on the web with every push to main, once the repository has a
+# page: Settings, Pages, Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    outputs:
+      wanted: ${{ steps.page.outputs.wanted }}
+    steps:
+      - name: See whether there is a page to put it on
+        id: page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1; then
+            echo "wanted=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No web page yet. To have one, choose GitHub Actions as the source under Settings, Pages, and run this again."
+          fi
+
+  build:
+    needs: ask
+    if: needs.ask.outputs.wanted == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the game
+        uses: actions/checkout@v4
+        with:
+          path: dont-wake-dad
+
+      - name: Read which Sindri it is made for
+        id: engine
+        run: echo "ref=$(tr -d '\r\n' < dont-wake-dad/.sindri-engine)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out that Sindri
+        uses: actions/checkout@v4
+        with:
+          repository: vardirhq/sindri-engine
+          ref: ${{ steps.engine.outputs.ref }}
+          path: sindri-engine
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install what Sindri and a browser without a screen need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev pkg-config libvulkan1 mesa-vulkan-drivers
+
+      # Both players: with WebGPU, and with WebGL2 for browsers that have none,
+      # which many phones do not.
+      - name: Look for players built before
+        id: players
+        uses: actions/cache@v4
+        with:
+          path: sindri-engine/crates/sindri-player/pkg
+          key: players-${{ runner.os }}-${{ steps.engine.outputs.ref }}-1
+
+      - name: Install wasm-pack
+        if: steps.players.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.13.1
+
+      - name: Build the players
+        if: steps.players.outputs.cache-hit != 'true'
+        working-directory: sindri-engine
+        env:
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+        run: |
+          wasm-pack build crates/sindri-player --target web --release --out-dir pkg
+          wasm-pack build crates/sindri-player --target web --release --out-dir pkg/webgl -- --features webgl
+
+      - name: Keep what has been built
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sindri-engine -> target
+          key: dont-wake-dad-pages-${{ steps.engine.outputs.ref }}
+
+      - name: Export the game
+        working-directory: sindri-engine
+        run: |
+          cargo run --release --quiet --package sindri-export --bin sindri-export -- ../dont-wake-dad "$RUNNER_TEMP/page" --base "/${GITHUB_REPOSITORY#*/}/" --build-id "${GITHUB_SHA:0:7}"
+          mkdir -p "$RUNNER_TEMP/page/pkg"
+          cp -R crates/sindri-player/pkg/. "$RUNNER_TEMP/page/pkg/"
+          python3 ../dont-wake-dad/tools/page.py "$RUNNER_TEMP/page"
+          touch "$RUNNER_TEMP/page/.nojekyll"
+          du -sh "$RUNNER_TEMP/page" "$RUNNER_TEMP/page/pkg"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+
+      - name: Start it in a browser, with WebGPU and without
+        env:
+          SINDRI_EXPECT_ASSETS: 1
+        run: |
+          export SINDRI_BASE_PATH="/${GITHUB_REPOSITORY#*/}/"
+          npm install --prefix sindri-engine/scripts/browser
+          npx --prefix sindri-engine/scripts/browser playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/pictures"
+          node sindri-engine/scripts/browser/smoke.mjs "$RUNNER_TEMP/page" "$RUNNER_TEMP/pictures/webgpu.png"
+          SINDRI_WEBGL2=1 node sindri-engine/scripts/browser/smoke.mjs "$RUNNER_TEMP/page" "$RUNNER_TEMP/pictures/webgl2.png"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: warn
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/page
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Put it on the web
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -12,6 +12,10 @@ const LINE: number = 0.061;
 const PAPER: number = 0.036;
 const TAIL: number = 0.03;
 
+// How much larger everything on the screen is on a phone held sideways, as in
+// tools/scene.py.
+shared fn larger() -> number { return max(1.0, Viewport.aspect / 1.467); }
+
 script Talk {
     var sheets: List<Entity> = [];
     var words: List<Entity> = [];
@@ -79,7 +83,7 @@ script Talk {
         else if i == DAD { x = Dad.x; z = Dad.z; y = 2.55; if !Dad.up { y = 2.2; heard = false; } }
         else if i == SANTA { x = Santa.x; z = Santa.z; y = 2.85; }
         else if i == NAN { x = 12.2; z = 7.85; y = 2.15; heard = Nan.awake || Nan.sure >= 1.0; }
-        else if i == RABBIT { x = Rabbits.x; z = Rabbits.z; y = 1.0; }
+        else if i == RABBIT { x = Rabbits.x; z = Rabbits.z; y = 1.0; if night_santa(Night.n) { y = 2.5; } }
         else if i == DUSTIN { x = Dustin.x; z = Dustin.z; y = 0.4; heard = false; if Night.riding { y = 1.5 + Night.kid * 0.13; } }
         if Morning.on {
             // Seen more from the side, so further up; and she is in his chair,
@@ -100,21 +104,23 @@ script Talk {
         // Popping out, and gone as quickly.
         let grow = min(1.0, age[i] / 0.14);
         let s = max(0.01, (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0));
-        let half = wide[i] * 0.5;
+        let k = larger();
+        let half = wide[i] * k * 0.5;
+        let tall = high[i] * k;
         let px = clamp(at.x, min(0.0, half + 0.02 - side), max(0.0, side - half - 0.02));
-        let py = clear(i, px, clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, roof()));
+        let py = clear(i, px, clamp(at.y + TAIL * k + tall * 0.5 + min(age[i], 3.0) * 0.006, -0.9, roof()));
         xs[i] = px; ys[i] = py;
         show(i, true, s > 0.8);
         sheets[i].transform.position = Vec3(px, py, 0.0);
-        sheets[i].transform.scale = Vec3(wide[i] * s, high[i] * s, 1.0);
+        sheets[i].transform.scale = Vec3(wide[i] * k * s, tall * s, 1.0);
         words[i].transform.position = Vec3(px, py, 0.0);
-        let to = clamp(at.x, px - half + 0.06, px + half - 0.06);
-        tails[i].transform.position = Vec3(to, py - (high[i] * 0.5 + TAIL * 0.12) * s, 0.0);
-        tails[i].transform.scale = Vec3(0.07 * s, 0.07 * s, 1.0);
+        let to = clamp(at.x, px - half + 0.06 * k, px + half - 0.06 * k);
+        tails[i].transform.position = Vec3(to, py - (tall * 0.5 + TAIL * 0.12 * k) * s, 0.0);
+        tails[i].transform.scale = Vec3(0.07 * k * s, 0.07 * k * s, 1.0);
     }
 
     // Below whatever is written across the top.
-    fn roof() -> number { if Morning.on { return 0.88; } return 0.56; }
+    fn roof() -> number { if Morning.on { return 0.88; } if Viewport.aspect > 1.0 { return 0.72; } return 0.56; }
 
     // Not over what somebody else is still saying: above it, or below it where
     // there is no room.
@@ -122,8 +128,8 @@ script Talk {
         var py = wanted;
         for j in 0..SPEAKERS {
             if j == i || left[j] <= 0.0 || age[j] < age[i] || age[j] == age[i] && j > i { continue; }
-            let gap = (high[i] + high[j]) * 0.5 + 0.02;
-            if abs(px - xs[j]) > (wide[i] + wide[j]) * 0.5 || abs(py - ys[j]) > gap { continue; }
+            let gap = (high[i] + high[j]) * 0.5 * larger() + 0.02;
+            if abs(px - xs[j]) > (wide[i] + wide[j]) * 0.5 * larger() || abs(py - ys[j]) > gap { continue; }
             py = ys[j] + gap;
             if py > roof() { py = ys[j] - gap; }
         }

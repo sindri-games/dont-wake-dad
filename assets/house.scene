@@ -575,6 +575,199 @@
    }
   },
   {
+   "id": "yard",
+   "name": "yard",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/yard.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "caps",
+   "name": "caps",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/caps.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "carrot",
+   "name": "carrot",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/carrot.glb",
+     "layer": 0
+    }
+   }
+  },
+  {
+   "id": "yard-day",
+   "name": "yard-day",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/yard-day.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "snowfall",
+   "name": "snowfall",
+   "transform_3d": {
+    "position": [
+     7.5,
+     4.3,
+     -0.55
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.sprite": {
+     "texture": "textures/white.png",
+     "shader": "shaders/snowfall.wgsl",
+     "shader_params": [
+      0.866,
+      1,
+      0,
+      0
+     ],
+     "size": [
+      34,
+      9
+     ],
+     "layer": 0,
+     "unlit": true
+    }
+   }
+  },
+  {
+   "id": "panes",
+   "name": "panes",
+   "transform_3d": {
+    "position": [
+     8.35,
+     1.6,
+     0.152
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.sprite": {
+     "texture": "textures/white.png",
+     "shader": "shaders/panes.wgsl",
+     "shader_params": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "size": [
+      13.4,
+      1.0
+     ],
+     "layer": 0,
+     "unlit": true
+    }
+   }
+  },
+  {
    "id": "quilt-0",
    "name": "quilt-0",
    "transform_3d": {
@@ -6577,6 +6770,97 @@
     }
    },
    "disabled": true
+  },
+  {
+   "id": "ajar",
+   "name": "ajar",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/ajar.glb",
+     "layer": 0
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "deer",
+   "name": "deer",
+   "transform_3d": {
+    "position": [
+     14.2,
+     1.4,
+     0.2
+    ],
+    "rotation": [
+     0.0,
+     -0.707107,
+     0.0,
+     0.707107
+    ],
+    "scale": [
+     1.25,
+     1.25,
+     1.25
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/deer.glb",
+     "layer": 0
+    },
+    "sindri.script": {
+     "script": "Deer",
+     "source": "scripts/deer.decay"
+    }
+   },
+   "disabled": true
+  },
+  {
+   "id": "deer-jaw",
+   "name": "deer-jaw",
+   "parent": "deer",
+   "transform_3d": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "components": {
+    "sindri.model": {
+     "asset": "models/deer-jaw.glb",
+     "layer": 0
+    }
+   }
   },
   {
    "id": "got-mom",
@@ -14107,6 +14391,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14240,6 +14529,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14373,6 +14667,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14506,6 +14805,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14639,6 +14943,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14772,6 +15081,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },
@@ -14905,6 +15219,11 @@
      ],
      "wrap": "word",
      "line_align": "center"
+    },
+    "weave.style": {
+     "classes": [
+      "bubble-words"
+     ]
     }
    }
   },

@@ -46,8 +46,13 @@ script Lights {
     // How used to the dark everybody's eyes are, 0 to 1.
     var eyes: number = 1.0;
     var fizz: number = 9.0;
+    // What comes down outside.
+    var flakes: Entity;
+    var yard: Entity;
+    var yard_day: Entity;
 
     fn start() {
+        flakes = World.find("snowfall"); yard = World.find("yard"); yard_day = World.find("yard-day");
         world = World.find("environment"); moon = World.find("moonlight"); fire = World.find("fire-light");
         for name in ["tree-light", "lamp-light", "fridge-light", "night-light", "lit-lamp", "lit-fridge", "lit-star"] { bright.push(World.find(name)); }
         for i in 0..2 { tree.push(World.find("lit-tree-" + i)); more.push(World.find("lit-strings-" + i)); }
@@ -92,14 +97,17 @@ script Lights {
         // The moon by night, and on one morning the sun, from the other side.
         day = Morning.on;
         World.set_active(World.find("lit-day"), day);
+        World.set_active(yard_day, day); World.set_active(yard, !day);
         if day {
             world.environment.background = Color(0.42, 0.62, 0.95, 1.0);
             moon.light.color = Color(1.0, 0.86, 0.66, 1.0);
             moon.transform.rotation = turned(-44.0, -32.0, 0.0);
+            flakes.sprite.shader_params.z = 1.0;
         } else {
             world.environment.background = Color(0.012, 0.012, 0.045, 1.0);
             moon.light.color = Color(0.5, 0.62, 1.0, 1.0);
             moon.transform.rotation = turned(-52.0, 148.0, 0.0);
+            flakes.sprite.shader_params.z = 0.0;
         }
     }
 
@@ -151,6 +159,9 @@ script Lights {
     }
 
     fn update(dt: number) {
+        // Round flakes, however steeply they are looked down at, which is at the
+        // top of the picture.
+        flakes.sprite.shader_params.x = cos((Shot.pitch + 13.0) * PI / 180.0);
         if Night.paused { return; }
         clock += dt;
         since += dt;

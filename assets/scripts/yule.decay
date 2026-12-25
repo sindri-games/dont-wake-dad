@@ -54,6 +54,8 @@ script Yule {
     on NightFalls() {
         clock = 0.0;
         World.set_active(cookie, night_santa(Night.n));
+        for name in ["deer", "ajar"] { World.set_active(World.find(name), night_santa(Night.n)); }
+        World.set_active(World.find("carrot"), !night_santa(Night.n));
         World.set_active(heap, false);
         for i in 0..PUFFS { age[i] = -1.0; World.set_active(puffs[i], false); }
         for name in ["mom", "dad", "nan", "trail", "dustin", "dog"] { World.set_active(World.find("got-" + name), false); }

@@ -74,16 +74,22 @@ fn rows<const N: usize>(value: &serde_json::Value) -> Vec<[f32; N]> {
 
 /// Where the game is: this one, or the copy that `GAME` says.
 fn game() -> PathBuf {
-    std::env::var_os("GAME").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), PathBuf::from)
+    std::env::var_os("GAME").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        PathBuf::from,
+    )
 }
 
 impl House {
     fn read() -> Self {
-        let text = std::fs::read_to_string(game().join("tests/runtime/house.json")).expect("the house is written down");
+        let text = std::fs::read_to_string(game().join("tests/runtime/house.json"))
+            .expect("the house is written down");
         let v: serde_json::Value = serde_json::from_str(&text).expect("house.json reads");
         let list = |v: &serde_json::Value| -> Vec<f32> {
             let numbers = v.as_array().expect("a list").iter();
-            numbers.map(|n| n.as_f64().expect("a number") as f32).collect()
+            numbers
+                .map(|n| n.as_f64().expect("a number") as f32)
+                .collect()
         };
         Self {
             wide: v["wide"].as_f64().expect("a width") as f32,
@@ -94,24 +100,36 @@ impl House {
             creaks: rows(&v["creaks"]),
             lit: rows(&v["lit"]),
             nodes: rows(&v["nodes"]),
-            nights: v["nights"].as_array().expect("nights").iter().map(|n| {
-                let round = |who: &str| n["rounds"].get(who).map_or_else(Round::default, |r| Round {
-                    stops: list(&r["stops"]).iter().map(|s| *s as usize).collect(),
-                    looks: list(&r["looks"]),
-                });
-                Tonight {
-                    need: n["need"].as_f64().expect("a number") as usize,
-                    treats: rows(&n["treats"]),
-                    ducks: rows(&n["ducks"]),
-                    monitors: rows(&n["monitors"]),
-                    dark: n["dark"].as_bool().expect("a yes or no"),
-                    giving: n["giving"].as_bool().expect("a yes or no"),
-                    rounds: WALKERS.map(|who| round(&who.to_lowercase())),
-                }
-            }).collect(),
+            nights: v["nights"]
+                .as_array()
+                .expect("nights")
+                .iter()
+                .map(|n| {
+                    let round = |who: &str| {
+                        n["rounds"].get(who).map_or_else(Round::default, |r| Round {
+                            stops: list(&r["stops"]).iter().map(|s| *s as usize).collect(),
+                            looks: list(&r["looks"]),
+                        })
+                    };
+                    Tonight {
+                        need: n["need"].as_f64().expect("a number") as usize,
+                        treats: rows(&n["treats"]),
+                        ducks: rows(&n["ducks"]),
+                        monitors: rows(&n["monitors"]),
+                        dark: n["dark"].as_bool().expect("a yes or no"),
+                        giving: n["giving"].as_bool().expect("a yes or no"),
+                        rounds: WALKERS.map(|who| round(&who.to_lowercase())),
+                    }
+                })
+                .collect(),
             fuse: v["fuse"].as_u64().expect("a node") as usize,
             give: std::array::from_fn(|i| v["give"][i].as_f64().expect("a number") as f32),
-            routes: v["routes"].as_array().expect("rows").iter().map(|r| list(r).iter().map(|n| *n as usize).collect()).collect(),
+            routes: v["routes"]
+                .as_array()
+                .expect("rows")
+                .iter()
+                .map(|r| list(r).iter().map(|n| *n as usize).collect())
+                .collect(),
         }
     }
 
@@ -188,7 +206,12 @@ impl Night {
     /// The game, just opened, on its title.
     pub fn open(size: [f32; 2]) -> Self {
         let run = ProjectRun::open(&game(), size).expect("the game opens");
-        let mut night = Self { run, dt: STEP, time: 0.0, n: 0 };
+        let mut night = Self {
+            run,
+            dt: STEP,
+            time: 0.0,
+            n: 0,
+        };
         night.run.connect(0);
         night.play(0.2);
         night
@@ -208,8 +231,14 @@ impl Night {
 
     /// The same, on an evening when the dice fall another way.
     pub fn begin_with(n: usize, kid: u8, luck: u64) -> Self {
+        Self::begin_after(0, n, kid, luck)
+    }
+
+    /// And after having been carried back that many times.
+    pub fn begin_after(fails: u8, n: usize, kid: u8, luck: u64) -> Self {
         let mut night = Self::open([412.0, 892.0]);
         night.set("Night.tries", luck as f32);
+        night.set("Night.fails", f32::from(fails));
         night.set("Night.kid", f32::from(kid));
         night.set("Night.n", n as f32);
         night.n = n;
@@ -274,10 +303,21 @@ impl Night {
     fn can_be_drawn(&self) {
         let world = &self.run.world;
         for (entity, thing) in world.entities() {
-            let Some(at) = thing.transform_3d else { continue };
-            let known = at.position.iter().chain(&at.rotation).chain(&at.scale).all(|v| v.is_finite());
+            let Some(at) = thing.transform_3d else {
+                continue;
+            };
+            let known = at
+                .position
+                .iter()
+                .chain(&at.rotation)
+                .chain(&at.scale)
+                .all(|v| v.is_finite());
             let fine = known && at.scale.iter().product::<f32>().abs() > 1e-9;
-            assert!(fine || !world.is_active(entity), "{:?} cannot be drawn: {at:?}", thing.name);
+            assert!(
+                fine || !world.is_active(entity),
+                "{:?} cannot be drawn: {at:?}",
+                thing.name
+            );
         }
     }
 
@@ -310,7 +350,9 @@ impl Night {
         self.run.present().expect("it lays out");
         let entity = self.run.entity(id).expect("it exists");
         let [x, y] = self.run.on_screen(entity).expect("it is on the screen");
-        self.run.input.apply(InputEvent::TouchStarted { id: 1, x, y });
+        self.run
+            .input
+            .apply(InputEvent::TouchStarted { id: 1, x, y });
         for _ in 0..6 {
             self.step();
             self.run.present().expect("it lays out");
@@ -322,13 +364,18 @@ impl Night {
 
     /// Whether a thing is there to be seen.
     pub fn shows(&self, id: &str) -> bool {
-        self.run.world.is_active(self.run.entity(id).expect("it exists"))
+        self.run
+            .world
+            .is_active(self.run.entity(id).expect("it exists"))
     }
 
-    /// Where a thing is.
+    /// Where a thing is in the house, whatever it is a part of.
     pub fn place(&self, id: &str) -> [f32; 3] {
-        let entity = self.run.entity(id).expect("it exists");
-        self.run.world.get(entity).and_then(|thing| thing.transform_3d).expect("it is somewhere").position
+        self.run
+            .world
+            .world_transform(self.run.entity(id).expect("it exists"))
+            .expect("it is somewhere")
+            .position
     }
 
     pub fn child(&self) -> [f32; 2] {
@@ -366,11 +413,34 @@ pub struct Skill {
     pub greed: usize,
     /// How far from the edge of her sight they like to be, in metres.
     pub wary: f32,
+    /// How long it takes them to think of standing still for the dog.
+    pub shy: f32,
 }
 
-pub const EXPERT: Skill = Skill { delay: 0.15, knows_round: true, minds_snore: true, greed: 7, wary: 0.5 };
-pub const GOOD: Skill = Skill { delay: 0.3, knows_round: true, minds_snore: true, greed: 1, wary: 0.5 };
-pub const NEW: Skill = Skill { delay: 0.45, knows_round: false, minds_snore: false, greed: 0, wary: 0.2 };
+pub const EXPERT: Skill = Skill {
+    delay: 0.15,
+    knows_round: true,
+    minds_snore: true,
+    greed: 7,
+    wary: 0.5,
+    shy: 0.3,
+};
+pub const GOOD: Skill = Skill {
+    delay: 0.3,
+    knows_round: true,
+    minds_snore: true,
+    greed: 1,
+    wary: 0.5,
+    shy: 0.6,
+};
+pub const NEW: Skill = Skill {
+    delay: 0.45,
+    knows_round: false,
+    minds_snore: false,
+    greed: 0,
+    wary: 0.2,
+    shy: 2.5,
+};
 
 const CELL: f32 = 0.3;
 /// How long one square takes, on tiptoe and at a run.
@@ -462,7 +532,10 @@ struct Floor {
 
 impl Floor {
     fn at(&self, i: usize) -> [f32; 2] {
-        [((i % self.across) as f32 + 0.5) * CELL, ((i / self.across) as f32 + 0.5) * CELL]
+        [
+            ((i % self.across) as f32 + 0.5) * CELL,
+            ((i / self.across) as f32 + 0.5) * CELL,
+        ]
     }
 
     fn square(&self, p: [f32; 2]) -> usize {
@@ -492,13 +565,26 @@ impl Floor {
         let h = house();
         let (across, down) = ((h.wide / CELL) as usize, (h.deep / CELL) as usize + 1);
         let n = across * down;
-        let mut floor = Self { across, down, free: vec![false; n], cover: vec![false; n], noisy: vec![vec![0.0; n]; h.nights.len()], heard: vec![vec![0; n]; h.nights.len()], sees: vec![0; n * n / 64 + 1], ways: vec![vec![]; n] };
+        let mut floor = Self {
+            across,
+            down,
+            free: vec![false; n],
+            cover: vec![false; n],
+            noisy: vec![vec![0.0; n]; h.nights.len()],
+            heard: vec![vec![0; n]; h.nights.len()],
+            sees: vec![0; n * n / 64 + 1],
+            ways: vec![vec![]; n],
+        };
         for i in 0..n {
             let p = floor.at(i);
             floor.free[i] = !h.is_solid(p, 0.2);
-            floor.cover[i] = h.hides.iter().any(|s| apart(p, [s[0], s[1]]) < s[2] - 0.12) || p[0] < 4.85 && p[1] < 2.95;
+            floor.cover[i] = h.hides.iter().any(|s| apart(p, [s[0], s[1]]) < s[2] - 0.12)
+                || p[0] < 4.85 && p[1] < 2.95;
             for (noisy, night) in floor.noisy.iter_mut().zip(&h.nights) {
-                if h.creaks.iter().any(|c| (p[0] - c[0]).abs() < 0.5 && (p[1] - c[1]).abs() < 0.34) {
+                if h.creaks
+                    .iter()
+                    .any(|c| (p[0] - c[0]).abs() < 0.5 && (p[1] - c[1]).abs() < 0.34)
+                {
                     noisy[i] = 1.0;
                 }
                 if night.ducks.iter().any(|t| apart(p, *t) < 0.4) {
@@ -526,13 +612,25 @@ impl Floor {
                 continue;
             }
             let (x, z) = ((i % across) as i32, (i / across) as i32);
-            for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+            for (dx, dz) in [
+                (1, 0),
+                (-1, 0),
+                (0, 1),
+                (0, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 1),
+                (-1, -1),
+            ] {
                 let (nx, nz) = (x + dx, z + dz);
                 if nx < 0 || nz < 0 || nx >= across as i32 || nz >= down as i32 {
                     continue;
                 }
                 let j = nz as usize * across + nx as usize;
-                let (side, other) = (z as usize * across + nx as usize, nz as usize * across + x as usize);
+                let (side, other) = (
+                    z as usize * across + nx as usize,
+                    nz as usize * across + x as usize,
+                );
                 if floor.free[j] && floor.free[side] && floor.free[other] {
                     floor.ways[i].push(j as u32);
                 }
@@ -564,13 +662,35 @@ pub struct Bot {
     dice: u64,
     /// Not everybody sets off at once.
     wait: f32,
+    /// How long the dog has been at it, and how long they have kept still.
+    dog: f32,
+    petted: f32,
     pub opened: Vec<bool>,
 }
 
 impl Bot {
     pub fn new(n: usize, skill: Skill, seed: u64) -> Self {
         let dice = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
-        let mut bot = Self { skill, n, past: vec![], steer: [0.0; 2], think: 0.0, goal: usize::MAX, far: vec![], nearest: f32::MAX, waited: 0.0, dice, wait: 0.0, opened: house().nights[n].treats.iter().map(|t| t[0] < 0.0).collect() };
+        let mut bot = Self {
+            skill,
+            n,
+            past: vec![],
+            steer: [0.0; 2],
+            think: 0.0,
+            goal: usize::MAX,
+            far: vec![],
+            nearest: f32::MAX,
+            waited: 0.0,
+            dice,
+            wait: 0.0,
+            dog: 0.0,
+            petted: 0.0,
+            opened: house().nights[n]
+                .treats
+                .iter()
+                .map(|t| t[0] < 0.0)
+                .collect(),
+        };
         bot.roll();
         bot.wait = bot.roll() * 6.0;
         bot
@@ -604,28 +724,70 @@ impl Bot {
 
     fn look(&mut self, night: &Night) {
         let read = |who: &str| Grownup {
-            at: [night.get(&format!("{who}.x")), night.get(&format!("{who}.z"))],
+            at: [
+                night.get(&format!("{who}.x")),
+                night.get(&format!("{who}.z")),
+            ],
             yaw: night.get(&format!("{who}.yaw")),
-            to: [night.get(&format!("{who}.to_x")), night.get(&format!("{who}.to_z"))],
-            goal: [night.get(&format!("{who}.goal_x")), night.get(&format!("{who}.goal_z"))],
+            to: [
+                night.get(&format!("{who}.to_x")),
+                night.get(&format!("{who}.to_z")),
+            ],
+            goal: [
+                night.get(&format!("{who}.goal_x")),
+                night.get(&format!("{who}.goal_z")),
+            ],
             pace: night.get(&format!("{who}.pace")),
             up: night.is(&format!("{who}.up")),
             mode: night.get(&format!("{who}.mode")) as u8,
             stop: night.get(&format!("{who}.stop")) as usize,
         };
-        let nan = Nan { on: night.is("Nan.on"), awake: night.is("Nan.awake"), left: night.get("Nan.left"), clock: night.get("Nan.clock") };
-        let rabbits = (0..4).map(|k| u8::from(night.is(&format!("Rabbits.on_{k}"))) << k).sum();
-        let blaze = if night.is("Power.blaze") { night.get("Power.left") } else { 0.0 };
-        let fuse = if night.is("Power.trying") { (night.get("Power.soon") - 0.88) / 0.12 * FUMBLES } else { FUMBLES + BLAZE - blaze };
-        self.past.push(Seen { who: WALKERS.map(read), nan, rabbits, fuse, blaze });
+        let nan = Nan {
+            on: night.is("Nan.on"),
+            awake: night.is("Nan.awake"),
+            left: night.get("Nan.left"),
+            clock: night.get("Nan.clock"),
+        };
+        let rabbits = (0..4)
+            .map(|k| u8::from(night.is(&format!("Rabbits.on_{k}"))) << k)
+            .sum();
+        let blaze = if night.is("Power.blaze") {
+            night.get("Power.left")
+        } else {
+            0.0
+        };
+        let fuse = if night.is("Power.trying") {
+            (night.get("Power.soon") - 0.88) / 0.12 * FUMBLES
+        } else {
+            FUMBLES + BLAZE - blaze
+        };
+        self.past.push(Seen {
+            who: WALKERS.map(read),
+            nan,
+            rabbits,
+            fuse,
+            blaze,
+        });
     }
 
     /// Where somebody will be and look, slice by slice, as far as can be told,
     /// and in which of them they will have the lights on.
-    fn guess(&self, which: usize, who: Grownup, round_of: &Round, slice: f32, fuse: f32, blaze: &mut [bool]) -> Vec<Look> {
+    fn guess(
+        &self,
+        which: usize,
+        who: Grownup,
+        round_of: &Round,
+        slice: f32,
+        fuse: f32,
+        blaze: &mut [bool],
+    ) -> Vec<Look> {
         let h = house();
         // A torch, or a lantern that shines all round.
-        let (far, wide) = if which == SANTA { (2.7, 180.0) } else { (4.8, 31.0) };
+        let (far, wide) = if which == SANTA {
+            (2.7, 180.0)
+        } else {
+            (4.8, 31.0)
+        };
         let pools = which != SANTA && !h.nights[self.n].dark;
         let (mut at, mut yaw, mut to, mut goal) = (who.at, who.yaw, who.to, who.goal);
         let mut stop = who.stop;
@@ -649,13 +811,26 @@ impl Bot {
             goal = h.nodes[round_of.stops[stop]];
             to = goal;
         }
-        let node = |p: [f32; 2]| (0..h.nodes.len()).min_by(|a, b| apart(h.nodes[*a], p).total_cmp(&apart(h.nodes[*b], p))).expect("a node");
+        let node = |p: [f32; 2]| {
+            (0..h.nodes.len())
+                .min_by(|a, b| apart(h.nodes[*a], p).total_cmp(&apart(h.nodes[*b], p)))
+                .expect("a node")
+        };
         let mut out = vec![];
         let mut before = yaw;
         for lights in blaze.iter_mut().take(SLICES) {
             // Whoever turns sweeps a torch across everything in between.
             let turn = swing(before, yaw);
-            out.push(Look { from: floor().square(at), at, yaw: before + turn / 2.0, spread: spread.max(turn.abs() / 2.0), far, wide, pools, worth: 1.0 });
+            out.push(Look {
+                from: floor().square(at),
+                at,
+                yaw: before + turn / 2.0,
+                spread: spread.max(turn.abs() / 2.0),
+                far,
+                wide,
+                pools,
+                worth: 1.0,
+            });
             before = yaw;
             let mut left = slice;
             // Never more than a few turns in one slice.
@@ -665,7 +840,9 @@ impl Bot {
                 }
                 if let Some(since) = fuse {
                     // Fumbling, then lights, then none, and he gets over it.
-                    let next = [FUMBLES, FUMBLES + BLAZE, FUMBLES + BLAZE + SULKS].into_iter().find(|t| *t > since + 0.001);
+                    let next = [FUMBLES, FUMBLES + BLAZE, FUMBLES + BLAZE + SULKS]
+                        .into_iter()
+                        .find(|t| *t > since + 0.001);
                     let Some(next) = next else {
                         fuse = None;
                         continue;
@@ -690,14 +867,21 @@ impl Bot {
                     spread = 0.0;
                     yaw = heading(at, to);
                     let some = (who.pace.max(0.5) * left).min(d);
-                    at = [at[0] + (to[0] - at[0]) / d * some, at[1] + (to[1] - at[1]) / d * some];
+                    at = [
+                        at[0] + (to[0] - at[0]) / d * some,
+                        at[1] + (to[1] - at[1]) / d * some,
+                    ];
                     left -= some / who.pace.max(0.5);
                     continue;
                 }
                 if apart(at, goal) > 0.1 {
                     // Another corner on the way there.
                     let (here, last) = (node(at), node(goal));
-                    to = if here == last { goal } else { h.nodes[h.routes[here][last]] };
+                    to = if here == last {
+                        goal
+                    } else {
+                        h.nodes[h.routes[here][last]]
+                    };
                     continue;
                 }
                 if !round {
@@ -736,8 +920,16 @@ impl Bot {
         }
         // Letting go of a run is a slide in Alma's socks. Whoever would rather
         // stop takes a few steps first.
-        let (vx, vz, speed) = (night.get("Night.vx"), night.get("Night.vz"), night.get("Night.speed"));
-        if self.steer == [0.0, 0.0] && night.get("Night.kid") == 2.0 && speed > 1.3 && !night.is("Night.sliding") {
+        let (vx, vz, speed) = (
+            night.get("Night.vx"),
+            night.get("Night.vz"),
+            night.get("Night.speed"),
+        );
+        if self.steer == [0.0, 0.0]
+            && night.get("Night.kid") == 2.0
+            && speed > 1.3
+            && !night.is("Night.sliding")
+        {
             night.push(vx / speed * 0.3, vz / speed * 0.3);
             return;
         }
@@ -766,7 +958,8 @@ impl Bot {
             }
             for j in &f.ways[i] {
                 let j = *j as usize;
-                let cost = d + apart(f.at(i), f.at(j)) / (TIPTOE * SLICE) + f.noisy[self.n][i] * 8.0;
+                let cost =
+                    d + apart(f.at(i), f.at(j)) / (TIPTOE * SLICE) + f.noisy[self.n][i] * 8.0;
                 if cost < self.far[j] {
                     self.far[j] = cost;
                     heap.push((std::cmp::Reverse((cost * 1000.0) as u32), j));
@@ -784,17 +977,31 @@ impl Bot {
         let here = f.nearest(me);
 
         // What next: the nearest present, or bed.
-        let near = |i: usize| (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), tonight.treats[i]) < 0.7).collect::<Vec<_>>();
+        let near = |i: usize| {
+            (0..f.free.len())
+                .filter(|s| f.free[*s] && apart(f.at(*s), tonight.treats[i]) < 0.7)
+                .collect::<Vec<_>>()
+        };
         let shaking = night.get("Night.at");
-        let (want, load) = ((tonight.need + self.skill.greed).min(tonight.many()), night.get("Night.load") as usize);
+        let (want, load) = (
+            (tonight.need + self.skill.greed).min(tonight.many()),
+            night.get("Night.load") as usize,
+        );
         if load > 0 && (got + load >= want || load >= ARMFUL || self.goal == TREE) {
             let [x, z, near] = house().give;
-            let tree: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), [x, z]) < near - 0.15).collect();
+            let tree: Vec<usize> = (0..f.free.len())
+                .filter(|s| f.free[*s] && apart(f.at(*s), [x, z]) < near - 0.15)
+                .collect();
             self.aim(TREE, &tree);
         } else if got >= want {
-            let bed: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && f.at(*s)[0] < 4.6 && f.at(*s)[1] < 2.8).collect();
+            let bed: Vec<usize> = (0..f.free.len())
+                .filter(|s| f.free[*s] && f.at(*s)[0] < 4.6 && f.at(*s)[1] < 2.8)
+                .collect();
             self.aim(BED, &bed);
-        } else if self.goal >= RABBITS && self.goal < usize::MAX && seen.rabbits >> (self.goal - RABBITS) & 1 == 1 {
+        } else if self.goal >= RABBITS
+            && self.goal < usize::MAX
+            && seen.rabbits >> (self.goal - RABBITS) & 1 == 1
+        {
             // Still listening.
         } else if self.goal >= BED || self.opened[self.goal] {
             let mut best = (f32::MAX, 0);
@@ -814,8 +1021,12 @@ impl Bot {
         if self.goal < BED {
             let treat = tonight.treats[self.goal];
             let by = |m: &[f32; 2]| apart(*m, treat) < LISTENS + 0.1 && house().in_view(*m, treat);
-            if let Some(k) = (0..tonight.monitors.len()).find(|k| seen.rabbits >> k & 1 == 1 && by(&tonight.monitors[*k])) {
-                let beside: Vec<usize> = (0..f.free.len()).filter(|s| f.free[*s] && apart(f.at(*s), tonight.monitors[k]) < 0.6).collect();
+            if let Some(k) = (0..tonight.monitors.len())
+                .find(|k| seen.rabbits >> k & 1 == 1 && by(&tonight.monitors[*k]))
+            {
+                let beside: Vec<usize> = (0..f.free.len())
+                    .filter(|s| f.free[*s] && apart(f.at(*s), tonight.monitors[k]) < 0.6)
+                    .collect();
                 self.aim(RABBITS + k, &beside);
             }
         }
@@ -827,8 +1038,25 @@ impl Bot {
         self.waited += 0.15;
         let treat = self.goal < BED;
         let there = self.far[here] <= 0.01;
+        // With a dog about there is no sneaking anywhere, so it comes first.
+        if night.is("Pup.up") {
+            self.dog += 0.15;
+            let by = apart(me, [night.get("Pup.x"), night.get("Pup.z")]) < 1.6;
+            if by && self.dog > self.skill.shy && self.petted < 3.0 && !self.danger_soon(seen, here)
+            {
+                self.petted += 0.15;
+                return [0.0, 0.0];
+            }
+        } else {
+            (self.dog, self.petted) = (0.0, 0.0);
+        }
         // On the right square, and still half a step off.
-        if treat && there && shaking < 0.0 && night.get("Night.speed") < 0.3 && !self.danger_soon(seen, here) {
+        if treat
+            && there
+            && shaking < 0.0
+            && night.get("Night.speed") < 0.3
+            && !self.danger_soon(seen, here)
+        {
             let [x, z] = tonight.treats[self.goal];
             let d = apart(me, [x, z]);
             if d > 0.74 {
@@ -837,12 +1065,27 @@ impl Bot {
         }
 
         // A noise now is a noise he hears, or not.
-        if treat && !tonight.giving && there && shaking as usize == self.goal && self.skill.minds_snore && !seen.who[DAD].up {
-            let d = apart(tonight.treats[self.goal], [11.85, 4.9]) * if tonight.treats[self.goal][0] < 10.0 { 1.4 } else { 1.0 };
+        if treat
+            && !tonight.giving
+            && there
+            && shaking as usize == self.goal
+            && self.skill.minds_snore
+            && !seen.who[DAD].up
+        {
+            let d = apart(tonight.treats[self.goal], [11.85, 4.9])
+                * if tonight.treats[self.goal][0] < 10.0 {
+                    1.4
+                } else {
+                    1.0
+                };
             let quiet = night.is("Night.snoring");
             let wake = night.get("Night.wake");
             // Whoever is after every star leaves nothing to be heard.
-            if d < 2.5 && !quiet && (wake > 0.15 || self.skill.greed > 2) && night.get("Night.part") < 0.99 {
+            if d < 2.5
+                && !quiet
+                && (wake > 0.15 || self.skill.greed > 2)
+                && night.get("Night.part") < 0.99
+            {
                 // Shuffle on the spot, so that nothing rattles.
                 if !self.danger_soon(seen, here) {
                     let a = night.time * 9.0;
@@ -854,15 +1097,24 @@ impl Bot {
     }
 
     fn danger_soon(&self, seen: Seen, here: usize) -> bool {
-        self.ways(seen, SLICE).iter().any(|w| w.iter().take(6).any(|w| self.seen_from(*w, here) > 0.0))
+        self.ways(seen, SLICE)
+            .iter()
+            .any(|w| w.iter().take(6).any(|w| self.seen_from(*w, here) > 0.0))
     }
 
     /// Where everybody who is up will be, slice by slice.
     fn ways(&self, seen: Seen, slice: f32) -> Vec<Vec<Look>> {
         let tonight = &house().nights[self.n];
-        let up = seen.who.iter().zip(&tonight.rounds).enumerate().filter(|(_, (g, _))| g.up);
+        let up = seen
+            .who
+            .iter()
+            .zip(&tonight.rounds)
+            .enumerate()
+            .filter(|(_, (g, _))| g.up);
         let mut blaze: Vec<bool> = (0..SLICES).map(|t| t as f32 * slice < seen.blaze).collect();
-        let mut out: Vec<_> = up.map(|(which, (g, round))| self.guess(which, *g, round, slice, seen.fuse, &mut blaze)).collect();
+        let mut out: Vec<_> = up
+            .map(|(which, (g, round))| self.guess(which, *g, round, slice, seen.fuse, &mut blaze))
+            .collect();
         // With the lights on, everybody sees far and wide.
         for looks in &mut out {
             for (look, _) in looks.iter_mut().zip(&blaze).filter(|(_, lights)| **lights) {
@@ -884,7 +1136,16 @@ impl Bot {
         (0..SLICES)
             .map(|_| {
                 let yaw = 90.0 + (clock * 1.05).sin() * 40.0;
-                let look = Look { from, at, yaw, spread: 0.0, far: if awake { 5.6 } else { 0.0 }, wide: 29.0, pools: false, worth: 1.0 };
+                let look = Look {
+                    from,
+                    at,
+                    yaw,
+                    spread: 0.0,
+                    far: if awake { 5.6 } else { 0.0 },
+                    wide: 29.0,
+                    pools: false,
+                    worth: 1.0,
+                };
                 left -= slice;
                 if awake {
                     clock += slice;
@@ -906,8 +1167,14 @@ impl Bot {
         if look.far <= 0.0 {
             return 0.0;
         }
-        let lit = look.pools && look.far < 5.0 && house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
-        let (reach, wide) = if lit { (8.0, 55.0) } else { (look.far, look.wide) };
+        let lit = look.pools
+            && look.far < 5.0
+            && house().lit.iter().any(|l| apart(p, [l[0], l[1]]) < l[2]);
+        let (reach, wide) = if lit {
+            (8.0, 55.0)
+        } else {
+            (look.far, look.wide)
+        };
         if d > reach + self.skill.wary || !f.in_view(look.from, i) {
             return if d < 0.9 { 30.0 * look.worth } else { 0.0 };
         }
@@ -928,7 +1195,13 @@ impl Bot {
         let n = f.free.len();
         let nerve = (1.0 - (self.waited - 6.0).max(0.0) * 0.04).clamp(0.25, 1.0);
         // Somebody after them, and near: this is what running is for.
-        let hunted = seen.who.iter().any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0) || ["Mom.sure", "Dad.sure", "Santa.sure", "Nan.sure"].iter().any(|n| night.get(n) > 0.3);
+        let hunted = seen
+            .who
+            .iter()
+            .any(|g| g.up && (4..=5).contains(&g.mode) && apart(g.at, me) < 6.0)
+            || ["Mom.sure", "Dad.sure", "Santa.sure", "Nan.sure"]
+                .iter()
+                .any(|n| night.get(n) > 0.3);
         // And so is a moment when nobody minds them, unless it wakes him.
         let free = night.get("Night.spared") > 0.4;
         let hunted = hunted && !free || free && (seen.who[DAD].up || apart(me, [11.85, 4.9]) > 3.6);
@@ -940,9 +1213,22 @@ impl Bot {
         cost[here] = 0.0;
         let hears = |i: usize, loud: f32| {
             let p = f.at(i);
-            let far = |g: &Grownup| apart(g.at, p) * if f.in_view(f.square(g.at), i) { 1.0 } else { 1.4 };
+            let far = |g: &Grownup| {
+                apart(g.at, p)
+                    * if f.in_view(f.square(g.at), i) {
+                        1.0
+                    } else {
+                        1.4
+                    }
+            };
             // He hears asleep as well, if less, and Santa hears nothing.
-            seen.who.iter().take(SANTA).enumerate().any(|(who, g)| if who == DAD && !g.up { far(g) * 1.5 < loud } else { g.up && far(g) < loud })
+            seen.who.iter().take(SANTA).enumerate().any(|(who, g)| {
+                if who == DAD && !g.up {
+                    far(g) * 1.5 < loud
+                } else {
+                    g.up && far(g) < loud
+                }
+            })
         };
         // What a pile sounds like at every step.
         let rustle = (night.get("Night.load") - 2.0).max(0.0) * 0.45;
@@ -956,7 +1242,11 @@ impl Bot {
             let mut bad = bad;
             let mut danger = |i: usize| {
                 if bad[i] < 0.0 {
-                    bad[i] = nerve * ways.iter().map(|w| self.seen_from(w[(t + 1).min(SLICES - 1)], i)).sum::<f32>();
+                    bad[i] = nerve
+                        * ways
+                            .iter()
+                            .map(|w| self.seen_from(w[(t + 1).min(SLICES - 1)], i))
+                            .sum::<f32>();
                 }
                 bad[i]
             };
@@ -982,7 +1272,11 @@ impl Bot {
                     let long = apart(f.at(i), f.at(j)) / (TIPTOE * SLICE);
                     let mut noise = 0.0;
                     if noisy[j] > 0.0 && noisy[i] < noisy[j] {
-                        noise = if tells(j) || hears(j, if noisy[j] > 1.5 { 5.4 } else { 3.6 }) { 14.0 } else { 1.5 };
+                        noise = if tells(j) || hears(j, if noisy[j] > 1.5 { 5.4 } else { 3.6 }) {
+                            14.0
+                        } else {
+                            1.5
+                        };
                     }
                     if rustle > 0.0 && hears(j, rustle) {
                         noise += 4.0;
@@ -1006,7 +1300,9 @@ impl Bot {
         }
         let best = reach
             .into_iter()
-            .min_by(|a, b| (cost[*a] + self.far[*a] * 1.02).total_cmp(&(cost[*b] + self.far[*b] * 1.02)))
+            .min_by(|a, b| {
+                (cost[*a] + self.far[*a] * 1.02).total_cmp(&(cost[*b] + self.far[*b] * 1.02))
+            })
             .expect("somewhere to be");
         let (to, moves) = first[best];
         if !moves {
@@ -1016,7 +1312,11 @@ impl Bot {
         let to = f.at(to as usize);
         let d = apart(me, to);
         let push = if hunted { 1.0 } else { 0.6 };
-        if d < 0.05 { [0.0, 0.0] } else { [(to[0] - me[0]) / d * push, (to[1] - me[1]) / d * push] }
+        if d < 0.05 {
+            [0.0, 0.0]
+        } else {
+            [(to[0] - me[0]) / d * push, (to[1] - me[1]) / d * push]
+        }
     }
 
     fn note_opened(&mut self, night: &Night) {

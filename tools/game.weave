@@ -1,9 +1,13 @@
 /* Don't Wake Dad's screens. `tools/scene.py` writes this out as
    `assets/ui/game.weave`, turning `q` into a real unit: a 720th of the
-   window's height. An anchored element is placed by its middle; `y` counts
-   upwards. Everything fits a phone held upright, 324q across. */
+   window's height, and more on a phone held sideways, which is not high at all
+   but is held just as near: half as much again, so nothing may need more than
+   480q. `Q` is always a 720th. An anchored element is placed by its middle; `y`
+   counts upwards. Everything fits a phone held upright, 324q across. */
 
 .screen { width: 100vw; height: 100vh; }
+/* As large as talk.decay counts on. */
+.bubble-words { font-size: 19.44q; line-height: 21.96q; }
 .words { position: absolute; x: 0q; y: 0q; color: #fffaf0; text-align: center; width: 100%; height: 100%; font-size: 20q; line-height: 26q; }
 
 @keyframes breathe { 50% { width: min(262q, 82vw); height: 62q; } }
@@ -50,26 +54,35 @@
 .hat { anchor: bottom; x: -66q; y: 26q; width: 124q; }
 .sound { anchor: bottom; x: 66q; y: 26q; width: 124q; }
 
+/* Beside the children rather than over them. */
+@media (orientation: landscape) {
+    .title-top { anchor: center; x: -25vw; y: 0q; width: 50vw; height: 100vh; background: linear-gradient(to right, #16123ad0, #16123a90 50%, #16123a00); }
+    .title-low { background: #16123a00; }
+    .logo, .kids, .kid-line-box, .go { x: -27vw; }
+    .hat { x: calc(-27vw - 66q); }
+    .sound { x: calc(-27vw + 66q); }
+}
+
 /* --- The calendar ---------------------------------------------------------- */
 
 .calendar-sky { anchor: center; width: 100vw; height: 100vh; background: #0f1240; }
-.calendar-snow { anchor: bottom; y: 33q; width: 100vw; height: 66q; background: #ecf1ff; }
+.calendar-snow { anchor: bottom; y: 33Q; width: 100vw; height: 66Q; background: #ecf1ff; }
 /* PLACES */
-.door { position: absolute; anchor: center; border-radius: 8q; background: #1b1d52; }
-.door-round { border-radius: 40q; }
+.door { position: absolute; anchor: center; border-radius: 8Q; background: #1b1d52; }
+.door-round { border-radius: 40Q; }
 .door.open { background: #ffcf6e; }
 .door.open:hover { background: #ffe09a; }
 .screen-calendar.on > .door.open.on { animation: beckon 1100ms ease-in-out infinite; }
-.door-face { position: absolute; x: 0q; y: 3q; width: 62q; height: 62q; tint: #ffffff00; }
-.door-round > .door-face { width: 52q; height: 52q; }
+.door-face { position: absolute; x: 0Q; y: 3Q; width: 62Q; height: 62Q; tint: #ffffff00; }
+.door-round > .door-face { width: 52Q; height: 52Q; }
 .door.open > .door-face { tint: #ffffff; }
-.door-word { font-size: 30q; line-height: 36q; color: #7c86d8; }
-.door.open > .door-word { x: -24q; y: 26q; width: 30q; height: 24q; font-size: 17q; line-height: 21q; color: #ffffff; }
-.door-0.open > .door-word { x: -19q; y: 30q; }
-.door-round.open > .door-word { x: 0q; y: 23q; }
-.door-stars { position: absolute; x: 0q; y: -29q; width: 60q; height: 18q; direction: row; gap: 1q; align-items: center; justify-content: center; }
-.door-round > .door-stars { y: -21q; }
-.door-star { width: 17q; height: 17q; tint: #ffffff00; }
+.door-word { font-size: 30Q; line-height: 36Q; color: #7c86d8; }
+.door.open > .door-word { x: -24Q; y: 26Q; width: 30Q; height: 24Q; font-size: 17Q; line-height: 21Q; color: #ffffff; }
+.door-0.open > .door-word { x: -19Q; y: 30Q; }
+.door-round.open > .door-word { x: 0Q; y: 23Q; }
+.door-stars { position: absolute; x: 0Q; y: -29Q; width: 60Q; height: 18Q; direction: row; gap: 1Q; align-items: center; justify-content: center; }
+.door-round > .door-stars { y: -21Q; }
+.door-star { width: 17Q; height: 17Q; tint: #ffffff00; }
 .door.open > .door-stars > .door-star { tint: #3a2a5ec0; }
 .door.open > .door-stars > .door-star.on { tint: #ffffff; }
 .calendar-title-box { anchor: top_left; x: 94q; y: -26q; width: 176q; height: 40q; }
@@ -116,6 +129,8 @@
 .tip-box { anchor: top; y: -112q; width: min(430q, 90vw); height: 52q; background: #14163fd8; border-radius: 16q; }
 .tip { font-size: 17q; line-height: 21q; width: 94%; height: 46q; }
 .tip-box.hot { background: #d8344ef0; }
+/* There is room for it between the corners. */
+@media (orientation: landscape) { .tip-box { y: -36q; } }
 .hidden { anchor: bottom; y: 44q; width: 118q; height: 34q; background: #2f8f9ae0; border-radius: 12q; }
 .hidden-word { font-size: 18q; line-height: 22q; height: 24q; }
 
@@ -173,3 +188,12 @@
 .again { anchor: bottom; y: 108q; }
 .once { anchor: bottom; x: -64q; y: 46q; }
 .change { anchor: bottom; x: 64q; y: 46q; }
+
+@media (orientation: landscape) {
+    .result-top { anchor: center; x: -25vw; y: 0q; width: 50vw; height: 100vh; background: linear-gradient(to right, #16123ad0, #16123a90 50%, #16123a00); }
+    .result-low { background: #16123a00; }
+    .result-title-box, .result-line-box { x: -27vw; width: 42vw; }
+    .stars, .again { x: -27vw; }
+    .once { x: calc(-27vw - 64q); }
+    .change { x: calc(-27vw + 64q); }
+}

@@ -64,6 +64,10 @@ state Night {
     // What the dice go by, and how often somebody has set out tonight.
     var luck: number = 0.0;
     var tries: number = 0.0;
+    // How often in a row this night went wrong, and how tired that has made
+    // everybody who had to carry them back, 0 to 1.
+    var fails: number = 0.0;
+    var tired: number = 0.0;
 }
 
 // How far the thumb is pulled, -1 to 1, right and down, and from where.
@@ -100,6 +104,9 @@ const SLIDES: number = 1.9;
 // A full pull of the thumb, where the screen is two high, and how much of it
 // is still a tiptoe.
 shared const THUMB_REACH: number = 0.2;
+// The same way on a phone held sideways, where the screen is as much less high
+// as it is wider.
+shared fn thumb_reach() -> number { return THUMB_REACH * max(1.0, Viewport.aspect); }
 shared const THUMB_SOFT: number = 0.66;
 const ROUND: number = 0.19;
 
@@ -269,7 +276,7 @@ script Sneak {
         me.z = Night.z;
         me.speed = Night.speed;
         if Night.riding { me.y = 0.1; me.speed = 0.0; me.pose = Pose.Ride; me.yaw = Dustin.yaw - 62.0; me.look = 40.0; }
-        else { me.look = 0.0; }
+        else { me.look = minds(me); }
         if Night.riding { }
         else if Night.peek > 0.0 { me.pose = Pose.Peek; }
         else if Rabbits.part > 0.0 { me.pose = Pose.Peek; me.yaw = heading(Rabbits.at_x - Night.x, Rabbits.at_z - Night.z); }
@@ -298,6 +305,19 @@ script Sneak {
         // Home again, with something to tell.
         if Night.z > 4.6 || Night.x > 5.1 { left = true; }
         if left && Night.got >= Night.need && Night.x < 4.9 && Night.z < 3.0 { Home.emit(); }
+    }
+
+    // An eye on whoever is close by; and, with nobody there, one on everything.
+    fn minds(me: Person) -> number {
+        if spot >= 0.0 && Night.hidden || Night.peek > 0.0 { return 0.0; }
+        if Nerves.danger > 0.2 {
+            var at = Vec2(Mom.x, Mom.z);
+            if Dad.near > Mom.near { at = Vec2(Dad.x, Dad.z); }
+            if Santa.near > max(Mom.near, Dad.near) { at = Vec2(Santa.x, Santa.z); }
+            return clamp(swing(me.facing, heading(at.x - Night.x, at.y - Night.z)), -66.0, 66.0);
+        }
+        if Night.still > 0.8 { return sin((Night.still - 0.8) * 1.3) * 42.0; }
+        return 0.0;
     }
 
     // "I was thirsty." Turned a little our way, or nobody would see that face.
@@ -393,14 +413,15 @@ script Sneak {
             thumb = thumb_now();
             var pull = thumb - Vec2(Thumb.from_x, Thumb.from_y);
             let far = pull.length;
-            if far > THUMB_REACH {
-                let over = pull * (1.0 - THUMB_REACH / far);
+            let reach = thumb_reach();
+            if far > reach {
+                let over = pull * (1.0 - reach / far);
                 Thumb.from_x += over.x; Thumb.from_y += over.y;
                 pull = pull - over;
             }
-            push = min(1.0, far / THUMB_REACH);
+            push = min(1.0, far / reach);
             ix = pull.x; iz = -pull.y;
-            Thumb.x = pull.x / THUMB_REACH; Thumb.y = -pull.y / THUMB_REACH;
+            Thumb.x = pull.x / reach; Thumb.y = -pull.y / reach;
         }
         Thumb.held = Stick.held;
         let n = sqrt(ix * ix + iz * iz);

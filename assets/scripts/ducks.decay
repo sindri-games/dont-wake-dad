@@ -130,9 +130,10 @@ script Ducks {
         if !down && !let_go && !pressed || pocket.length == 0.0 || flying >= 0.0 { World.set_active(target, false); return; }
         var way = Vec2(Night.ask_x, Night.ask_z);
         var far = THROW;
-        if !pressed && pull.length > 0.03 {
+        let pulled = pull.length / max(1.0, Viewport.aspect);
+        if !pressed && pulled > 0.03 {
             way = Vec2(pull.x, -pull.y) * (1.0 / pull.length);
-            far = 1.2 + (FURTHEST - 1.2) * min(1.0, (pull.length - 0.03) / (PULL - 0.03));
+            far = 1.2 + (FURTHEST - 1.2) * min(1.0, (pulled - 0.03) / (PULL - 0.03));
         }
         if way.length < 0.5 { way = Vec2(0.0, 1.0); }
         let d = lands(way, far);

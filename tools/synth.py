@@ -98,7 +98,7 @@ class Song:
         for side, g in ((0, 1 - max(0, pan)), (1, 1 + min(0, pan))):
             np.add.at(self.sides[side], i % self.n, x * gain * g)
 
-    def save(self, name):
+    def save(self, name, quality=4):
         x = np.tanh(self.sides / np.abs(self.sides).max() * 1.5)
         x = x / np.abs(x).max() * 0.8
         with tempfile.NamedTemporaryFile(suffix=".wav") as f:
@@ -106,7 +106,7 @@ class Song:
                 w.setnchannels(2), w.setsampwidth(2), w.setframerate(RATE)
                 w.writeframes((x.T * 32767).astype("<i2").tobytes())
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f.name, "-map_metadata", "-1", "-fflags", "+bitexact",
-                            "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "4", str(OUT / f"{name}.ogg")], check=True)
+                            "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(quality), str(OUT / f"{name}.ogg")], check=True)
 
 
 def kick():

@@ -2,6 +2,12 @@
 // still beside it for a moment and it is content. It follows whoever it sees,
 // and gives up on whoever it does not.
 
+state Pup {
+    var up: bool = false;
+    var x: number = 0.0;
+    var z: number = 0.0;
+}
+
 script Dog {
     var x: number = 8.85;
     var z: number = 5.05;
@@ -53,7 +59,10 @@ script Dog {
         drowsy = max(0.0, drowsy - dt);
         var moving = 0.0;
         // Some nights it has been waiting for somebody to play with.
-        if !up && Night.live && drowsy <= 0.0 && dog_eager(Night.n) && away(x, z, Night.x, Night.z) < 4.2 { wake(); }
+        if !up && Night.live && drowsy <= 0.0 && dog_eager(Night.n) {
+            let d = away(x, z, Night.x, Night.z);
+            if d < 2.0 || d < 4.2 && in_view(x, z, Night.x, Night.z) { wake(); }
+        }
         if up && Night.live {
             let d = away(x, z, Night.x, Night.z);
             if d < 1.0 || d < 6.0 && in_view(x, z, Night.x, Night.z) { to_x = Night.x; to_z = Night.z; lost = 0.0; } else { lost += dt; }
@@ -78,24 +87,44 @@ script Dog {
                 up = false;
                 drowsy = 9.0;
                 if fuss > 1.3 {
+                    // Having been petted lasts for a good while.
+                    drowsy = 30.0;
                     Audio.play("audio/dog-happy.wav", 0.5);
                     // A lick, and not everybody can keep quiet for that.
                     if Night.live { Say.emit(0.0, one_of(["Hihi! Stop it!", "Good dog. Shhh.", "Eww! Hihi!"]), 1.4); Audio.play("audio/giggle.wav", 0.4); }
                 }
             }
         }
+        Pup.up = up; Pup.x = x; Pup.z = z;
         for i in 0..4 { if World.is_active(legs[i]) != up { World.set_active(legs[i], up); } }
         var h = 0.17;
         if up { h = 0.34; }
         y += (h - y) * (1.0 - exp(-dt * 10.0));
-        gait += dt * moving * 16.0;
-        this.transform.position = Vec3(x, y + abs(sin(gait)) * 0.03 * moving, z);
-        this.transform.rotation = turned(0.0, yaw, 0.0);
+        gait += dt * moving * 14.0;
         if up {
-            tail.transform.rotation = turned(sin(clock * 22.0) * 40.0, 0.0, 10.0);
-            head.transform.rotation = turned(sin(clock * 6.0) * 10.0, 0.0, 14.0);
-            for i in 0..4 { legs[i].transform.rotation = turned(0.0, 0.0, sin(gait + (i % 3.0) * 1.57) * 34.0 * moving); }
+            // It bounds along, front and back, and whatever is behind the collar
+            // wags. Right beside somebody there is only hopping up and down.
+            let wag = sin(clock * 22.0);
+            let near = Night.live && away(x, z, Night.x, Night.z) < 1.1;
+            var hop = 0.0;
+            if near { hop = max(0.0, sin(clock * 11.0)); }
+            let rock = sin(gait) * 11.0 * moving + hop * 9.0;
+            this.transform.position = Vec3(x, y + abs(cos(gait)) * 0.055 * moving + hop * 0.07, z);
+            this.transform.rotation = turned(wag * 3.0, yaw + wag * 5.0, rock);
+            this.transform.scale = Vec3(1.0, 1.0, 1.0);
+            tail.transform.rotation = turned(wag * 46.0, 0.0, 10.0);
+            head.transform.rotation = turned(sin(clock * 6.0) * 10.0, -wag * 5.0, 14.0 - rock * 0.7);
+            for i in 0..4 {
+                var kick = sin(gait + 1.2);
+                if i > 1.0 { kick = -sin(gait + 0.5); }
+                legs[i].transform.rotation = turned(0.0, 0.0, kick * 42.0 * moving - hop * 20.0);
+            }
         } else {
+            // Asleep, it breathes.
+            let breath = sin(clock * 2.0) * 0.025;
+            this.transform.position = Vec3(x, y, z);
+            this.transform.rotation = turned(0.0, yaw, 0.0);
+            this.transform.scale = Vec3(1.0, 1.0 + breath, 1.0 + breath);
             tail.transform.rotation = turned(0.0, 0.0, 70.0);
             head.transform.rotation = turned(0.0, 0.0, -34.0 + sin(clock * 2.0) * 3.0);
         }

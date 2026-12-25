@@ -1,0 +1,41 @@
+// Santa has to leave it somewhere. It has put its head in at the window, and it
+// has found the snowman's nose.
+
+script Deer {
+    var jaw: Entity;
+    var chews: number = 0.0;
+    var look: number = 0.0;
+    // How much longer it does nothing at all, and whether it has seen you.
+    var still: number = 0.0;
+    var seen: bool = false;
+    var after: number = -1.0;
+
+    fn start() { jaw = World.find("deer-jaw"); }
+
+    // It borrows the rabbits' voice: there are none of them about that night.
+    on NightFalls() { seen = false; still = 0.0; after = -1.0; chews = 0.0; Rabbits.x = 14.2; Rabbits.z = 0.5; }
+
+    fn update(dt: number) {
+        if Night.paused { return; }
+        let at = this.transform.position;
+        let far = away(at.x, at.z + 0.6, Night.x, Night.z);
+        // Caught, with its mouth full.
+        if Night.live && !seen && far < 3.6 {
+            seen = true;
+            still = 1.5;
+            after = 1.5;
+            Say.emit(RABBIT, "...", 1.3);
+        }
+        still = max(0.0, still - dt);
+        if after > 0.0 { after -= dt; if after <= 0.0 { Say.emit(RABBIT, one_of(["crunch\ncrunch", "Mff?", "It was\nLIKE this."]), 1.7); Audio.play("audio/munch.wav", 0.4); } }
+        if still <= 0.0 { chews += dt * 9.0; }
+        // Round to whoever is there, and otherwise to where it smells of cookies.
+        var to = 24.0;
+        if far < 6.0 || Morning.on { to = clamp(heading(Night.x - at.x, Night.z - at.z) + 90.0, -46.0, 46.0); }
+        look += (to - look) * (1.0 - exp(-dt * 5.0));
+        let bob = sin(chews * 0.5);
+        this.transform.rotation = turned(bob * 3.0, look - 90.0, sin(chews) * 1.6 - still * 3.0);
+        this.transform.position = Vec3(at.x, 1.4 + abs(bob) * 0.012, at.z);
+        jaw.transform.rotation = turned(bob * 5.0, bob * 4.0, -5.0 - sin(chews) * 5.0);
+    }
+}

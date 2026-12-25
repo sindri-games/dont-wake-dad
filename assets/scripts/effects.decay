@@ -32,6 +32,8 @@ script Effects {
     var clock: number = 0.0;
     var beat: number = 0.0;
     var tick: number = 0.0;
+    // How much there is to worry about, as it is heard.
+    var worry: number = 0.0;
 
     fn start() {
         for i in 0..RINGS { rings.push(World.find("ring-" + i)); age.push(-1.0); goes.push(0.0); kind.push(0.0); }
@@ -48,6 +50,7 @@ script Effects {
         for i in 0..RINGS { age[i] = -1.0; World.set_active(rings[i], false); }
         Nerves.danger = 0.0;
         loud = 0.0;
+        worry = 0.0;
     }
 
     fn ring(x: number, z: number, far: number, what: number) {
@@ -165,6 +168,16 @@ script Effects {
         let d = Nerves.danger;
         world.environment.post_process.vignette = 0.34 + d * 0.3;
         if !Night.live { return; }
+        // The music tightens with every "hm?" from the armchair, and more yet with
+        // somebody close by.
+        var much = max(d * 1.15 - 0.15, Night.wake * 1.1 - 0.05);
+        if Night.dad_up && Dad.mode != Mode.Patrol { much = max(much, 0.65); }
+        if Power.trying || Power.blaze { much = 1.0; }
+        much = clamp(much, 0.0, 1.0);
+        var slow = 0.9;
+        if much > worry { slow = 3.5; }
+        worry += (much - worry) * (1.0 - exp(-dt * slow));
+        Audio.set_volume("tense", worry);
         beat -= dt;
         if beat <= 0.0 && d > 0.3 { beat = 1.05 - 0.6 * d; Audio.play("audio/heart.wav", clamp((d - 0.2) * 1.1, 0.0, 0.9)); }
         // While somebody is making them out, faster and faster.

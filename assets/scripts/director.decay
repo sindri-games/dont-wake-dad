@@ -140,6 +140,9 @@ script Director {
 
     fn music(name: String, volume: number) { Audio.stop_all(); Audio.loop_on("music", name, volume); }
 
+    // What there is to sneak to.
+    fn tiptoe() -> String { if night_santa(Night.n) { return "audio/eve.ogg"; } return "audio/sneak.ogg"; }
+
     // --- Title ----------------------------------------------------------------
 
     fn title() {
@@ -227,6 +230,7 @@ script Director {
 
 
     fn pick(n: number) {
+        if n != Night.n { Night.fails = 0.0; }
         Night.n = n;
         for i in 0..NIGHTS { Ui.set_class(e("door-" + i), "on", i == n); }
         Ui.set_text(e("calendar-line"), night_title(n));
@@ -261,6 +265,7 @@ script Director {
         Night.live = false;
         Night.opening = true;
         Night.tries += 1.0;
+        Night.tired = clamp((Night.fails - 1.0) * 0.5, 0.0, 1.0);
         Random.seed(Night.luck + Night.tries * 131.0);
         NightFalls.emit();
         for i in 0..3 {
@@ -275,9 +280,9 @@ script Director {
         Shot.x = night_look_x()[Night.n]; Shot.z = night_look_z()[Night.n];
         Ui.set_text(e("opening-day"), (FIRST_DAY + Night.n) + " DECEMBER");
         Ui.set_text(e("opening-title"), night_title(Night.n));
-        Ui.set_text(e("opening-line"), night_line(Night.n));
+        if Night.tired > 0.0 { Ui.set_text(e("opening-line"), getting_tired(Night.fails)); } else { Ui.set_text(e("opening-line"), night_line(Night.n)); }
         // Carols, until something goes wrong with them.
-        if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.wav", 0.6); } else { music("audio/sneak.ogg", 0.2); }
+        if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.wav", 0.6); } else { music(tiptoe(), 0.2); }
     }
 
     fn opening_long() -> number {
@@ -292,14 +297,18 @@ script Director {
         Night.live = true;
         Shot.view = View.Night;
         Shot.cut = false;
-        music("audio/sneak.ogg", 0.42);
+        // Under it, in step and not to be heard yet, is what effects.decay turns
+        // up as things get worse.
+        music(tiptoe(), 0.42);
+        Audio.set_volume("tense", 0.0);
+        Audio.loop_on("tense", "audio/tense.ogg", 0.55);
         if Dustin.on { Audio.set_volume("dustin", 0.0); Audio.loop_on("dustin", "audio/hum.wav", 1.0); }
         for i in 0..SLOTS {
             World.set_active(e("pip-" + i), i < Night.many);
             Ui.set_class(e("pip-" + i), "need", i < Night.need);
         }
         count();
-        say(first_words(Night.n), 5.0);
+        if Night.tired > 0.0 { say("They are TIRED now. Whoever yawns sees nothing.", 5.0); } else { say(first_words(Night.n), 5.0); }
     }
 
     fn tuck(i: number) {
@@ -439,6 +448,7 @@ script Director {
         Night.live = false;
         who = by;
         won = false;
+        Night.fails += 1.0;
         Won.x = Night.x; Won.z = Night.z; Won.time = clock;
         Won.how = 1.0 + by;
         screen = Screen.Night;
@@ -482,6 +492,7 @@ script Director {
         ending = 1.7;
         Won.x = Night.x; Won.z = Night.z; Won.time = clock; Won.how = 1.0;
         won = true;
+        Night.fails = 0.0;
         let k = Person.on(e(kid_name(Night.kid)));
         k.pose = Pose.Cheer; k.face = Face.Happy; k.speed = 0.0; k.yaw = -90.0;
         Shot.view = View.Bed;

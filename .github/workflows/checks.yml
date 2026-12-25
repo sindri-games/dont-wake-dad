@@ -1,0 +1,72 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the game
+        uses: actions/checkout@v4
+        with:
+          path: dont-wake-dad
+
+      - name: Read which Sindri it is made for
+        id: engine
+        run: echo "ref=$(tr -d '\r\n' < dont-wake-dad/.sindri-engine)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out that Sindri
+        uses: actions/checkout@v4
+        with:
+          repository: vardirhq/sindri-engine
+          ref: ${{ steps.engine.outputs.ref }}
+          path: sindri-engine
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # What the tools write is checked in. Pictures and models depend on the
+      # last digit of a sine, so only what can be read is compared.
+      - name: Check that everything written by the tools is up to date
+        working-directory: dont-wake-dad
+        run: |
+          python -m pip install --disable-pip-version-check --quiet 'pillow==13.0.0' 'numpy==2.5.3'
+          python tools/scene.py
+          git diff --exit-code -- sindri.toml assets/house.scene assets/scripts assets/shaders assets/ui
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Install what Sindri needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev pkg-config
+
+      - name: Keep what has been built
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sindri-engine -> target
+          key: dont-wake-dad-${{ steps.engine.outputs.ref }}
+
+      - name: Check scripts, scene and screens
+        working-directory: sindri-engine
+        run: cargo run --release --quiet --package sindri-cli --bin sindri -- project check ../dont-wake-dad
+
+      - name: Play the game
+        working-directory: sindri-engine
+        run: |
+          cargo fmt --manifest-path ../dont-wake-dad/tests/runtime/Cargo.toml -- --check
+          cp Cargo.lock ../dont-wake-dad/tests/runtime/Cargo.lock
+          cargo test --release --manifest-path ../dont-wake-dad/tests/runtime/Cargo.toml --target-dir target

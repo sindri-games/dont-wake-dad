@@ -40,6 +40,16 @@ the BATH.", "Too tired
 for ducks."]); }
 shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
 
+// Up for the third time tonight, and what is said about that.
+shared fn mom_yawns() -> String { return one_of(["Aaaaah...", "*yawn*", "So... tired.", "Is it MORNING?", "Bed. My BED."]); }
+shared fn dad_yawns() -> String { return one_of(["Uuuaaah...", "*yawn*", "Five... minutes.", "I am FIFTY."]); }
+shared fn santa_yawns() -> String { return one_of(["Ho... hoooaah.", "*yawn*", "What a night.", "Same time\nnext year."]); }
+shared fn getting_tired(times: number) -> String {
+    var often = times + " times";
+    if times < 3.0 { often = "twice"; }
+    return one_of(["Carried back " + often + ". Their arms are getting tired.", "They have been up all night. With YOU.", "Nobody parents at full strength at this hour.", "Good news: they are more tired than you are."]);
+}
+
 // In the dark, in search of a fuse; at the fuse box; when it works; and when it
 // does not.
 shared fn dad_mutters() -> String {

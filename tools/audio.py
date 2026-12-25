@@ -1,8 +1,8 @@
-"""Synthesises every sound and the two songs: python3 tools/audio.py (needs numpy, and ffmpeg for the songs)."""
+"""Synthesises every sound and the songs: python3 tools/audio.py (needs numpy, and ffmpeg for the songs)."""
 import numpy as np
 
 import synth
-from synth import (OUT, Song, bass, bell, chime, fall, glide, hat, hiss, high, hz, low, place, pluck, rise, rng, save, secs, triad, tune, voice, RATE)
+from synth import (OUT, Song, bass, bell, chime, fall, glide, hat, hiss, high, hz, kick, low, place, pluck, rise, rng, save, secs, triad, tune, voice, RATE)
 
 
 def effects():
@@ -329,6 +329,80 @@ def tricks():
     save("please", out, 0.5)
 
 
+# What the sneaking goes over, a bar each: the root, and whether it is minor.
+TIPTOE = [(45, 1), (45, 1), (41, 0), (40, 0), (45, 1), (50, 1), (40, 0), (45, 1)] * 2
+
+
+def bow(note, n, bright=1500):
+    """A few cellos, short, or shivering for as long as it takes."""
+    t = secs(n)
+    x = sum(2 * ((t * hz(note) * d + k * 0.37) % 1) - 1 for k, d in enumerate((0.994, 1.0, 1.006)))
+    return low(x, bright) / 3 * rise(t, 0.012) * np.minimum(1, (n - t) * 30)
+
+
+def tense():
+    """Runs in step with sneak(), twice as often, and is turned up as things get
+    worse. What matters of it is high enough for the speaker of a phone."""
+    s = Song(104, 8)
+    for bar, (root, minor) in enumerate(TIPTOE[:8]):
+        b = bar * 4
+        # Hurrying along on one note, and stumbling over the last beat.
+        for i in range(16):
+            if i % 4 == 1:
+                continue
+            up = {12: 12, 14: 13 if root == 40 else 12, 15: 11 if root == 40 else 10}.get(i, 0)
+            for n, much in ((root + up, 0.5), (root - 12 + up, 0.2)):
+                s.put(b + i / 4, bow(n, 0.13, 1500) * fall(secs(0.13), 7), much if i % 4 == 0 else 0.65 * much, -0.2)
+        # A clock, and something large, breathing.
+        for i in range(8):
+            k = secs(0.04)
+            s.put(b + i / 2, np.sin(2 * np.pi * (2300 if i % 2 else 1750) * k) * fall(k, 130), 0.16, 0.45)
+        for at, much in ((0, 1.0), (0.5, 0.6), (2, 0.8)):
+            s.put(b + at, low(kick(), 160), 0.45 * much)
+        # Half a tone too close together, and higher every other bar.
+        long = 4 * s.beat
+        t = secs(long)
+        third = root + 24 + (3 if minor else 4)
+        shiver = (0.55 + 0.45 * np.sin(2 * np.pi * 11.5 * t)) * np.minimum(1, np.minimum(t * 3, (long - t) * 6))
+        for n, pan in ((third + 12 * (bar % 4 > 1), 0.4), (third + 11 + 12 * (bar % 4 > 1), -0.4)):
+            s.put(b, bow(n, long, 2600) * shiver, 0.15, pan)
+    s.save("tense", 2)
+
+
+def eve():
+    """The same on tiptoe in the snow: a song that everybody knows, in the wrong
+    key for it, and somebody else's bells."""
+    s = Song(104, 16)
+    for bar, (root, minor) in enumerate(TIPTOE):
+        b = bar * 4
+        for at, step in ((0, 0), (1, 7), (2, 12), (3, 7)):
+            s.put(b + at, bass(root - 12 + step, 0.17), 0.5)
+        third = root + 12 + (3 if minor else 4)
+        for at in (0.5, 1.5, 2.5, 3.5):
+            for n in (third, root + 19):
+                s.put(b + at, pluck(n, 0.16) * fall(secs(0.16), 12), 0.1, -0.3)
+        for i in range(8):
+            k = secs(0.16)
+            ring = sum(np.sin(2 * np.pi * f * k + f) for f in (5150, 6420, 7300, 8230)) * fall(k, 24)
+            s.put(b + i / 2, ring, (0.035 if i % 2 else 0.06), 0.35)
+    a = [(72, 1), (72, 1), (72, 1), (0, 1), (72, 1), (72, 1), (72, 1), (0, 1), (72, 1), (77, 1), (69, 1), (71, 1), (68, 2), (0, 2),
+         (72, 1), (72, 1), (72, 1), (72, 1), (74, 1), (74, 1), (74, .5), (72, .5), (71, 1), (71, 1), (71, 1), (72, 1), (71, 1), (69, 2), (76, 1), (0, 1)]
+    tune(s, a, 0, lambda n, l: pluck(n, 0.28) * fall(secs(0.28), 5), 0.34, 0.15)
+    tune(s, a, 32, lambda n, l: pluck(n + 12, 0.5), 0.2, 0.3)
+    tune(s, a, 32, lambda n, l: pluck(n, 0.28) * fall(secs(0.28), 5), 0.24, -0.1)
+    s.save("eve", 3)
+
+
+def yawns():
+    # Hers, and his. Up, and a long way down.
+    for name, long, top, floor, vowel in (("mom", 1.5, 390, 190, (640, 1050)), ("dad", 1.7, 205, 92, (520, 900))):
+        t = secs(long)
+        k = t / long
+        pitch = floor + (top - floor) * np.sin(np.pi * np.minimum(1, k * 1.25)) ** 1.3 * (1 + 0.02 * np.sin(2 * np.pi * 6 * t))
+        air = low(hiss(t), 2200) * np.where(k < 0.25, np.sin(np.pi * np.minimum(1, k / 0.25)) ** 1.5, 0.25 * (1 - k))
+        save(f"{name}-yawn", voice(t, pitch, 1100, vowel) / 9 * np.clip((k - 0.16) * 6, 0, 1) * (1 - k) ** 0.8 + 0.3 * air, 0.6)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses(), yule(), morning(), tricks()
+    effects(), night(), sneak(), visitors(), grandma(), rabbits(), fuses(), yule(), morning(), tricks(), tense(), eve(), yawns()
