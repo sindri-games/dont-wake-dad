@@ -68,7 +68,7 @@ jobs:
       # which many phones do not.
       - name: Look for players built before
         id: players
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: sindri-engine/crates/sindri-player/pkg
           key: players-${{ runner.os }}-${{ steps.engine.outputs.ref }}-2
@@ -89,7 +89,8 @@ jobs:
           wasm-pack build crates/sindri-player --target web --release --out-dir pkg
           wasm-pack build crates/sindri-player --target web --release --out-dir pkg/webgl -- --features webgl
 
-      # A frame takes a phone's processor a fifth less time after this.
+      # Measured in Chromium on a computer, a frame takes the processor a fifth
+      # less time after this.
       - name: Make them smaller and faster
         if: steps.players.outputs.cache-hit != 'true'
         working-directory: sindri-engine/crates/sindri-player/pkg
@@ -105,7 +106,7 @@ jobs:
 
       - name: Keep the players, whatever comes of the rest
         if: steps.players.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: sindri-engine/crates/sindri-player/pkg
           key: ${{ steps.players.outputs.cache-primary-key }}
