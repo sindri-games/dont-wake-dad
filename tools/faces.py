@@ -9,6 +9,7 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+import rooms
 from scene import entity, light, model
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -26,6 +27,8 @@ FACES = {
     "night-17": (["dad-head-sleep"], "#7c8cf0"), "night-18": (["mom-head-wary"], "#ffb347"), "night-19": (["duck"], "#6fc3ff"),
     "night-20": (["dustin", "dustin-hat"], "#5b6fd6", (0, 0, -26)), "night-21": (["nan-head"], "#d9b3ff"), "night-22": (["rabbit-on"], "#4d9a6e", (0, 90, 0)),
     "night-24": (["santa-head-happy"], "#5fb86a"),
+    # Which way to go on the first evening: there, and back.
+    "mark-tree": (["tree"], "#8fd0ff", (0, 90, 0)), "mark-bed": (["bed"], "#b9a4ff", (0, 90, -46)),
 }
 
 
@@ -33,8 +36,12 @@ def photograph(sindri, name, models, turn, folder):
     """Something on plain green."""
     assets = folder / "assets"
     (assets / "models").mkdir(parents=True, exist_ok=True)
+    signposts = rooms.signposts()
     for m in models:
-        (assets / "models" / f"{m}.glb").write_bytes((ROOT / "assets" / "models" / f"{m}.glb").read_bytes())
+        if m in signposts:
+            signposts[m].write(assets / "models" / f"{m}.glb", rooms.PAINT, m, None)
+        else:
+            (assets / "models" / f"{m}.glb").write_bytes((ROOT / "assets" / "models" / f"{m}.glb").read_bytes())
     scene = {"format_version": 10, "metadata": {"name": "face"}, "entities": [
         {"id": "environment", "name": "environment", "components": {"sindri.environment": {
             "background": [0, 1, 0, 1], "ambient_color": [0.8, 0.85, 1], "ambient_intensity": 0.75, "shadows": {"enabled": False}}}},

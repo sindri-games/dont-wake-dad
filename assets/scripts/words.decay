@@ -10,6 +10,47 @@ shared fn one_of(lines: List<String>) -> String {
     return lines[i];
 }
 
+// How wide something is in the font everything but the shouting is written in,
+// where a letter is one high, by and large.
+shared fn ems(words: String) -> number {
+    var all = 0.0;
+    for i in 0..words.length {
+        let c = words.slice(i, i + 1.0);
+        if " .,'".contains(c) { all += 0.2; }
+        else if "ijl:;I!()-*".contains(c) { all += 0.3; }
+        else if "frtsJ1\"".contains(c) { all += 0.41; }
+        else if "cxzL237?".contains(c) { all += 0.5; }
+        else if "DGHNUOQ".contains(c) { all += 0.66; }
+        else if "wmWM".contains(c) { all += 0.83; }
+        else { all += 0.57; }
+    }
+    return all;
+}
+
+// On one line, where there is room for it; or on two that are much alike, the
+// first of which had best end where a sentence does.
+shared fn evenly(words: String, room: number) -> String {
+    let all = ems(words);
+    if all <= room { return words; }
+    var at = -1.0;
+    var least = 40.0;
+    var first = 0.0;
+    var before = "";
+    for i in 0..words.length {
+        let c = words.slice(i, i + 1.0);
+        if c == " " {
+            let second = all - first - 0.2;
+            var odd = abs(first - second);
+            if ".!?".contains(before) { odd -= 9.0; } else if ",:".contains(before) { odd -= 2.5; }
+            if max(first, second) <= room && odd < least { least = odd; at = i; }
+        }
+        first += ems(c);
+        before = c;
+    }
+    if at < 0.0 { return words; }
+    return words.slice(0.0, at) + "\n" + words.slice(at + 1.0, words.length);
+}
+
 // Asleep in his chair.
 shared fn dad_dreams() -> String {
     return one_of(["...five more minutes...", "...not the red tie...", "...batteries not\nincluded...", "...who ate the gravy...", "...your OTHER left...",
@@ -34,10 +75,7 @@ shared fn dad_rises(nan: bool) -> String {
 shared fn mom_shrugs() -> String {
     return one_of(["Must be the dog.", "Old house.", "The wind. Sure.", "Just the pipes.", "I need sleep.", "Too much cocoa."]);
 }
-shared fn mom_ducks() -> String { return one_of(["A duck. WHY?", "Who THROWS
-a duck?", "Ducks live in
-the BATH.", "Too tired
-for ducks."]); }
+shared fn mom_ducks() -> String { return one_of(["A duck. WHY?", "Who THROWS\na duck?", "Ducks live in\nthe BATH.", "Too tired\nfor ducks."]); }
 shared fn dad_shrugs() -> String { return one_of(["Dreamed it.", "Back to work.", "Nobody. Good.", "Where was I? Zzz."]); }
 
 // Up for the third time tonight, and what is said about that.
@@ -99,16 +137,8 @@ shared fn child_hushes() -> String { return one_of(["Nighty night, bunny.", "Shh
 
 // The best excuses there are, and what comes of each of them.
 shared const EXCUSES: number = 5.0;
-shared fn agnes_begs(i: number) -> String { return ["I was thirsty.", "I came to say
-I love you.", "There was a noise.
-It was me.", "Is it Christmas
-YET?", "My sock was lonely."][i]; }
-shared fn mom_melts(i: number) -> String { return ["...Fine.
-ONE glass.", "...I love you too.
-BED.", "...At least
-you're honest.", "...No. Shoo.
-And drink something.", "...Of course
-it was."][i]; }
+shared fn agnes_begs(i: number) -> String { return ["I was thirsty.", "I came to say\nI love you.", "There was a noise.\nIt was me.", "Is it Christmas\nYET?", "My sock was lonely."][i]; }
+shared fn mom_melts(i: number) -> String { return ["...Fine.\nONE glass.", "...I love you too.\nBED.", "...At least\nyou're honest.", "...No. Shoo.\nAnd drink something.", "...Of course\nit was."][i]; }
 shared fn dad_melts(i: number) -> String { return ["...Get me one too.", "...Don't tell Mom.", "...Same here.", "...I WISH.", "...Mine too."][i]; }
 
 shared fn child_oops(duck: bool) -> String {

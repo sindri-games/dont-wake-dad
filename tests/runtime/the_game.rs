@@ -1,7 +1,7 @@
 //! Playing the game the way a person does, and reading back what happened.
 
 use house::{Bot, EXPERT, Ending, GOOD, Night, house};
-use sindri_platform::{InputEvent, Key};
+use sindri_platform::{GamepadButton, InputEvent, Key};
 
 const MOM_CATCHES: f32 = 6.0;
 
@@ -120,6 +120,66 @@ fn every_hiding_place_hides_for_a_whole_round() {
 }
 
 #[test]
+fn whoever_is_near_is_in_the_picture_or_marked_at_its_edge() {
+    for size in [[412.0, 892.0], [892.0, 412.0], [1280.0, 720.0]] {
+        let mut night = Night::begin_on(size, 0, 1, 1, 0).slowly();
+        let side = size[0] / size[1];
+        let mut edges = [0; 2];
+        for hide in &house().hides {
+            night.put_child(hide[0], hide[1]);
+            night.play(1.5);
+            for _ in 0..600 {
+                night.step();
+                let [x, z] = [night.get("Mom.x"), night.get("Mom.z")];
+                let [right, up] = night.in_picture(x, z);
+                let out = [right.abs() > side + 0.06, up.abs() > 1.2];
+                let marked = night.shows("near-mom");
+                let near = (x - hide[0]).hypot(z - hide[1]) < 8.9;
+                if near && out.contains(&true) {
+                    assert!(marked, "{size:?}: nothing says that she is at {right} {up}");
+                }
+                if marked {
+                    let [mx, my, _] = night.place("near-mom");
+                    assert!(mx.abs() < side && my.abs() < 1.0, "{size:?}: {mx} {my}");
+                    // She is that way, and not to be seen well.
+                    if out[0] {
+                        assert!(mx * right > 0.0, "{size:?}: {mx} for {right}");
+                    } else if out[1] {
+                        assert!(my * up > 0.0, "{size:?}: {my} for {up}");
+                    }
+                    assert!(right.abs() > side || up.abs() > 1.1, "{size:?}: {right} {up}");
+                    edges[usize::from(!out[0])] += 1;
+                }
+            }
+        }
+        assert!(night.is("Night.live"));
+        // Upright she comes from the sides, and otherwise from below as well.
+        assert!(edges[usize::from(side > 1.0)] > 50, "{size:?}: {edges:?}");
+    }
+}
+
+#[test]
+fn on_the_first_evening_there_is_a_mark_for_the_tree_and_then_for_the_bed() {
+    let mut night = Night::begin(0, 1);
+    let marks = |n: &Night| [n.shows("near-tree"), n.shows("near-bed")];
+    night.play(1.0);
+    assert_eq!(marks(&night), [true, false]);
+    assert!(night.place("near-tree")[0] > 0.0, "it is to the right");
+    night.put_child(12.6, 6.0);
+    night.play(2.0);
+    assert_eq!(marks(&night), [false, false], "the tree is there to see");
+    let need = night.tonight().need as f32;
+    night.set("Night.got", need);
+    night.play(0.2);
+    assert_eq!(marks(&night), [false, true]);
+    assert!(night.place("near-bed")[0] < 0.0, "it is to the left");
+    // Nobody has to be shown the way twice.
+    let mut night = Night::begin(1, 1);
+    night.play(1.0);
+    assert_eq!(marks(&night), [false, false]);
+}
+
+#[test]
 fn hiding_in_plain_sight_fools_nobody() {
     let hide = house().hides[0];
     let mut night = night();
@@ -226,6 +286,43 @@ fn nothing_moves_while_it_is_paused() {
     night.press(Key::P);
     night.play(0.5);
     assert_ne!(before[2], night.get("Night.x"));
+}
+
+#[test]
+fn a_controller_is_all_it_takes() {
+    let mut night = Night::open([1280.0, 720.0]);
+    // Alma, by the stick; from there round to Agnes, and back.
+    night.push(1.0, 0.0);
+    night.play(0.5);
+    assert_eq!(night.get("Night.kid"), 2.0, "once, however long it is held");
+    night.push(0.0, 0.0);
+    night.press_pad(GamepadButton::DPadRight);
+    assert_eq!(night.get("Night.kid"), 0.0);
+    night.press_pad(GamepadButton::DPadLeft);
+    assert_eq!(night.get("Night.kid"), 2.0);
+    // Three doors are open: the calendar, and one door back in it.
+    night.set("Won.doors", 3.0);
+    night.set("Night.n", 2.0);
+    night.press_pad(GamepadButton::South);
+    assert!(night.shows("screen-calendar"));
+    night.play(0.3);
+    night.push(0.0, 1.0);
+    night.play(0.3);
+    night.push(0.0, 0.0);
+    assert_eq!(night.get("Night.n"), 1.0);
+    night.press_pad(GamepadButton::South);
+    assert!(night.shows("screen-opening"));
+    night.play(0.6);
+    night.press_pad(GamepadButton::South);
+    assert!(night.is("Night.live"));
+    night.press_pad(GamepadButton::Start);
+    assert!(night.is("Night.paused"));
+    night.press_pad(GamepadButton::East);
+    assert!(night.is("Night.live") && !night.is("Night.paused"));
+    let [x, _] = night.child();
+    night.push(-0.6, 0.0);
+    night.play(0.5);
+    assert!(night.child()[0] < x - 0.3);
 }
 
 #[test]

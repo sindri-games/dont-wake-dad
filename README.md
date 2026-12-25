@@ -34,7 +34,8 @@ worth a hat.
 Keys: arrows or `WASD` to tiptoe, with `Shift` to run, and `Space` or `E` to
 throw a duck. `Esc` pauses, and `H` on the title changes hats. On a phone, held
 upright or sideways, the duck has a button: tap it to throw one ahead, or pull it
-to where the duck should go.
+to where the duck should go. A controller will do as well: the left stick tiptoes
+or runs, the lower button starts, and throws, and *Start* pauses.
 
 ## Building it
 

@@ -1,16 +1,24 @@
 // What lies over the picture without being a button: the thumb's stick, where
-// the thumb came down, and a mark at the edge of the screen for a grown-up who
-// is just past it.
+// the thumb came down, and marks at the edge of the screen for a grown-up who
+// is just past it. On the first evening the way to the tree is marked as well,
+// and the way back to bed.
 
-// How high up the marks are, one that is not there being far below.
+// Where the marks are, one that is not there being far below.
 state Marks {
     var mom: number = -9.0;
     var dad: number = -9.0;
     var santa: number = -9.0;
+    var mom_x: number = 0.0;
+    var dad_x: number = 0.0;
+    var santa_x: number = 0.0;
 }
 
-// Two marks on the same side stay this far from each other.
+// How far from each other two marks on the same edge stay; and between which
+// heights there is nothing else at the sides, below that being the duck, and
+// what the top of the screen is to a mark.
 const APART: number = 0.19;
+const LOW: number = -0.62;
+const HIGH: number = 0.5;
 
 script Overlay {
     var ring: Entity;
@@ -18,19 +26,20 @@ script Overlay {
     var hot: Entity;
     var knob: Entity;
     var knob_hot: Entity;
-    // Mom, Dad and Santa: their marks, where those point, how high they are and
-    // were, and on which side.
+    // Mom, Dad, Santa, the tree and the bed: their marks, where those point, on
+    // which edge they are, 1 and -1 being the sides, 2 and -2 the top and the
+    // bottom, and 0 none; and how far along it they are and were.
     var faces: List<Entity> = [];
     var arrows: List<Entity> = [];
-    var high: List<number> = [-9.0, -9.0, -9.0];
-    var old: List<number> = [-9.0, -9.0, -9.0];
-    var side: List<number> = [0.0, 0.0, 0.0];
+    var edge: List<number> = [0.0, 0.0, 0.0, 0.0, 0.0];
+    var along: List<number> = [0.0, 0.0, 0.0, 0.0, 0.0];
+    var old: List<number> = [-9.0, -9.0, -9.0, -9.0, -9.0];
     var clock: number = 0.0;
 
     fn start() {
         ring = World.find("stick-ring"); soft = World.find("stick-soft"); hot = World.find("stick-hot");
         knob = World.find("stick-knob"); knob_hot = World.find("stick-knob-hot");
-        for name in ["mom", "dad", "santa"] { faces.push(World.find("near-" + name)); arrows.push(World.find("near-" + name + "-arrow")); }
+        for name in ["mom", "dad", "santa", "tree", "bed"] { faces.push(World.find("near-" + name)); arrows.push(World.find("near-" + name + "-arrow")); }
     }
 
     fn size(e: Entity, s: number) { e.transform.scale = Vec3(s, s, 1.0); }
@@ -53,51 +62,79 @@ script Overlay {
             // The ring is as wide as the thumb may go, and the knob in it.
             size(ring, 2.2 * reach); size(hot, 2.2 * reach); size(soft, 2.2 * reach * THUMB_SOFT); size(knob, 0.75 * reach); size(knob_hot, 0.85 * reach);
         }
-        find(0.0, Mom.up, Mom.x, Mom.z);
-        find(1.0, Dad.up, Dad.x, Dad.z);
-        find(2.0, Santa.up, Santa.x, Santa.z);
-        // Twice, as whoever is moved up may be in the way of a third.
-        for i in 0..2 { part(0.0, 1.0); part(1.0, 2.0); part(0.0, 2.0); }
-        Marks.mom = high[0]; Marks.dad = high[1]; Marks.santa = high[2];
-        mark(0.0, Mom.near);
-        mark(1.0, Dad.near);
-        mark(2.0, Santa.near);
+        let sneaking = Night.live && !Night.paused;
+        find(0.0, sneaking && Mom.up && away(Mom.x, Mom.z, Night.x, Night.z) < 9.0, Mom.x, Mom.z);
+        find(1.0, sneaking && Dad.up && away(Dad.x, Dad.z, Night.x, Night.z) < 9.0, Dad.x, Dad.z);
+        find(2.0, sneaking && Santa.up && away(Santa.x, Santa.z, Night.x, Night.z) < 9.0, Santa.x, Santa.z);
+        let first = sneaking && Night.n == 0.0;
+        find(3.0, first && Night.got < Night.need, 13.2, 1.7);
+        find(4.0, first && Night.got >= Night.need, 0.9 + Night.kid * 1.6, 1.4);
+        // Twice, as whoever is moved along may be in the way of a third.
+        for i in 0..2 { for a in 0..4 { if edge[a] != 0.0 { for b in 0..5 { if b > a && edge[b] == edge[a] { part(a, b); } } } } }
+        for i in 0..5 {
+            var near = 0.0;
+            if i == 0.0 { near = Mom.near; } else if i == 1.0 { near = Dad.near; } else if i == 2.0 { near = Santa.near; }
+            mark(i, near);
+        }
+        Marks.mom = height(0.0); Marks.dad = height(1.0); Marks.santa = height(2.0);
+        Marks.mom_x = faces[0].transform.position.x; Marks.dad_x = faces[1].transform.position.x; Marks.santa_x = faces[2].transform.position.x;
     }
 
-    // Where on the edge somebody's mark goes, if they need one.
-    fn find(i: number, up: bool, x: number, z: number) {
-        old[i] = high[i];
-        high[i] = -9.0;
-        if !up || !Night.live || Night.paused || away(x, z, Night.x, Night.z) >= 9.0 { return; }
+    fn height(i: number) -> number { if edge[i] == 0.0 { return -9.0; } return faces[i].transform.position.y; }
+
+    // On which edge a mark goes, and where on it, if one is needed.
+    fn find(i: number, wanted: bool, x: number, z: number) {
+        old[i] = -9.0;
+        if edge[i] != 0.0 { old[i] = along[i]; }
+        edge[i] = 0.0;
+        if !wanted { return; }
         let at = on_screen(x, 0.8, z);
-        if abs(at.x) < Viewport.aspect + 0.02 { return; }
-        high[i] = clamp(at.y, -0.62, 0.5);
-        side[i] = sign(at.x);
+        let side = Viewport.aspect;
+        let k = larger();
+        if abs(at.x) >= side + 0.02 { edge[i] = sign(at.x); along[i] = clamp(at.y, LOW + 0.36 * (k - 1.0), HIGH); return; }
+        // Not while there is still a head or a pair of feet to be seen.
+        if abs(at.y) < 1.14 { return; }
+        edge[i] = 2.0 * sign(at.y);
+        along[i] = clamp(at.x, 0.12 * k - side, side - 0.12 * k);
+        if at.y > 0.0 { return; }
+        // Not over the duck, nor over the word that nobody is looking.
+        along[i] = min(along[i], side - 0.47 * k);
+        if Night.hidden && abs(along[i]) < 0.37 * k { if along[i] < 0.0 { along[i] = -0.37 * k; } else { along[i] = 0.37 * k; } }
     }
 
     // Two of them, no nearer to each other than they are large.
     fn part(i: number, j: number) {
         let apart = APART * larger();
-        let gap = apart - abs(high[i] - high[j]);
-        if high[i] <= -9.0 || high[j] <= -9.0 || gap <= 0.0 || side[i] != side[j] { return; }
-        // Whoever was the higher one stays that.
+        let gap = apart - abs(along[i] - along[j]);
+        if gap <= 0.0 { return; }
+        // Whoever was further along stays that.
         var up = 1.0;
-        if old[i] > -9.0 && old[j] > -9.0 { if old[i] < old[j] { up = -1.0; } } else if high[i] < high[j] { up = -1.0; }
-        let middle = (high[i] + high[j]) * 0.5;
-        high[i] = middle + up * apart * 0.5;
-        high[j] = middle - up * apart * 0.5;
+        if old[i] > -9.0 && old[j] > -9.0 { if old[i] < old[j] { up = -1.0; } } else if along[i] < along[j] { up = -1.0; }
+        let middle = (along[i] + along[j]) * 0.5;
+        along[i] = middle + up * apart * 0.5;
+        along[j] = middle - up * apart * 0.5;
     }
 
     fn mark(i: number, near: number) {
-        let on = high[i] > -9.0;
+        let on = edge[i] != 0.0;
         show(faces[i], on); show(arrows[i], on);
         if !on { return; }
         let k = larger();
         let s = (0.13 + 0.05 * near + 0.012 * sin(clock * (5.0 + near * 9.0))) * k;
-        faces[i].transform.position = Vec3(side[i] * (Viewport.aspect - 0.1 * k), high[i], 0.0);
+        // Which way is out, and how far in from there the mark is.
+        var out = Vec2(sign(edge[i]), 0.0);
+        var at = Vec3(out.x * (Viewport.aspect - 0.1 * k), along[i], 0.0);
+        if abs(edge[i]) > 1.0 {
+            out = Vec2(0.0, sign(edge[i]));
+            at = Vec3(along[i], HIGH, 0.0);
+            if out.y < 0.0 { at.y = 0.1 * k - 1.0; }
+        }
+        faces[i].transform.position = at;
         faces[i].transform.scale = Vec3(s, s, 1.0);
-        arrows[i].transform.position = Vec3(side[i] * (Viewport.aspect - 0.018 * k), high[i], 0.0);
+        arrows[i].transform.position = Vec3(at.x + out.x * 0.082 * k, at.y + out.y * 0.082 * k, 0.0);
         arrows[i].transform.scale = Vec3(0.07 * k, 0.07 * k, 1.0);
-        arrows[i].transform.rotation_z = -side[i] * PI / 2.0;
+        var turn = -out.x * PI / 2.0;
+        if out.y < 0.0 { turn = PI; }
+        arrows[i].transform.rotation_z = turn;
     }
 }

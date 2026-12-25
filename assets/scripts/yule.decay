@@ -205,7 +205,7 @@ script Yule {
         said -= dt;
         if beat >= beats.length { return; }
         // A tap is as good as a pause.
-        let tapped = Stick.held && !held || Input.Keyboard.just_pressed("Enter") || Input.Keyboard.just_pressed("Space");
+        let tapped = Stick.held && !held || Input.Keyboard.just_pressed("Enter") || Input.Keyboard.just_pressed("Space") || Gamepad.just_pressed(0.0, "south");
         held = Stick.held;
         if beat < 0.0 && ran < 0.55 { return; }
         if said > 0.0 && !(tapped && beat > 0.0 && tossed < 0.0) { return; }

@@ -96,9 +96,9 @@ script Talk {
         var at = on_screen(x, y, z);
         let side = Viewport.aspect;
         // Out of the mark at the edge, if there is one.
-        var mark = -9.0;
-        if i == MOM { mark = Marks.mom; } else if i == DAD { mark = Marks.dad; } else if i == SANTA { mark = Marks.santa; }
-        if mark > -9.0 { at = Vec2(sign(at.x) * (side - 0.1), mark + 0.1); }
+        var mark = Vec2(0.0, -9.0);
+        if i == MOM { mark = Vec2(Marks.mom_x, Marks.mom); } else if i == DAD { mark = Vec2(Marks.dad_x, Marks.dad); } else if i == SANTA { mark = Vec2(Marks.santa_x, Marks.santa); }
+        if mark.y > -9.0 { at = Vec2(mark.x, mark.y + 0.1); }
         let past = abs(at.x) - side;
         if past > 0.12 && !(heard && Night.live && away(x, z, Night.x, Night.z) < 9.0) { show(i, false, false); return; }
         // Popping out, and gone as quickly.

@@ -136,6 +136,8 @@ def screens():
     s.disc("stick-knob", 0.15, [*pale, 0.8], [1, 1, 1, 1], 93), s.disc("stick-knob-hot", 0.17, [*warm, 0.95], [1, 0.85, 0.6, 1], 93)
     for who, ring in (("mom", [1.0, 0.72, 0.25, 1]), ("dad", [1.0, 0.4, 0.35, 1]), ("santa", [0.9, 0.12, 0.16, 1])):
         s.disc(f"near-{who}-arrow", 0.07, ring, ring, 94, kind="polygon", count=3), s.face(f"near-{who}", f"face-{who}", 0.14, 95)
+    for what, ring in (("tree", [0.3, 0.68, 1.0, 1]), ("bed", [0.5, 0.36, 1.0, 1])):
+        s.disc(f"near-{what}-arrow", 0.07, ring, ring, 90, kind="polygon", count=3), s.face(f"near-{what}", f"mark-{what}", 0.14, 91)
 
     # The child, Mom, Dad, Grandma, Santa, Dustin and the monitor.
     for i, paper in enumerate(("#ffffff", "#ffeccb", "#dfe8ff", "#f0dcff", "#ffd3cf", "#c4f4ff", "#d8f7d0")):

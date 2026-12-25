@@ -37,8 +37,14 @@ script Director {
     var plea: number = 0.0;
     // For how much longer a rabbit has just told on them.
     var told: number = 0.0;
-    // Whether there was a thumb on the screen a moment ago.
+    // Whether there was a thumb on the screen a moment ago, and whether there
+    // ever was one, or a controller, so that they are told the right thing.
     var held: bool = false;
+    var thumbs: bool = false;
+    var pads: bool = false;
+    // Which way a controller's stick leans, and whether it only just does.
+    var leans: Vec2 = Vec2(0.0, 0.0);
+    var tips: Vec2 = Vec2(0.0, 0.0);
     // Whether Merry Christmas has been wished, and with what.
     var carded: bool = false;
     var cards: List<String> = ["morning-top", "morning-low", "morning-title-box", "morning-tally", "morning-line-box", "morning-on", "morning-out"];
@@ -46,7 +52,32 @@ script Director {
     fn e(name: String) -> Entity { return World.find(name); }
     fn pressed(name: String) -> bool { return Ui.is_pressed(e(name)); }
     fn key(name: String) -> bool { return Input.Keyboard.just_pressed(name); }
-    fn enter() -> bool { return key("Enter") || key("Space"); }
+    fn pad(name: String) -> bool { return Gamepad.just_pressed(0.0, name); }
+    fn enter() -> bool { return key("Enter") || key("Space") || pad("south"); }
+    fn leave() -> bool { return key("Escape") || pad("east"); }
+
+    // One to the right or to the left, and one up or down, if that was asked for.
+    fn aside() -> number {
+        if key("ArrowRight") || key("D") || pad("dpad_right") || tips.x > 0.0 { return 1.0; }
+        if key("ArrowLeft") || key("A") || pad("dpad_left") || tips.x < 0.0 { return -1.0; }
+        return 0.0;
+    }
+    fn upward() -> number {
+        if key("ArrowUp") || key("W") || pad("dpad_up") || tips.y < 0.0 { return 1.0; }
+        if key("ArrowDown") || key("S") || pad("dpad_down") || tips.y > 0.0 { return -1.0; }
+        return 0.0;
+    }
+
+    fn hands() {
+        if Touch.count > 0.0 { thumbs = true; pads = false; }
+        if pad("south") { pads = true; }
+        let was = leans;
+        leans = Vec2(leaning("left_x"), leaning("left_y"));
+        tips = Vec2(0.0, 0.0);
+        if leans.x != was.x { tips.x = leans.x; }
+        if leans.y != was.y { tips.y = leans.y; }
+    }
+    fn leaning(axis: String) -> number { let a = Gamepad.axis(0.0, axis); if abs(a) < 0.6 { return 0.0; } return sign(a); }
 
     fn start() {
         sound = Save.flag("sound", true);
@@ -61,14 +92,15 @@ script Director {
 
     fn update(dt: number) {
         clock += dt;
+        hands();
         if !opened { opened = true; volume(); title(); }
         match screen {
             Screen.Title => {
                 for i in 0..3 { if pressed("kid-" + i) { choose(i); } }
-                if key("ArrowLeft") || key("A") { choose((Night.kid + 2.0) % 3.0); }
-                if key("ArrowRight") || key("D") { choose((Night.kid + 1.0) % 3.0); }
+                let to = aside();
+                if to != 0.0 { choose((Night.kid + 3.0 + to) % 3.0); }
                 if pressed("sound") || key("M") { sound = !sound; Save.set_flag("sound", sound); volume(); }
-                if pressed("hat") || key("H") { next_hat(); }
+                if pressed("hat") || key("H") || pad("north") { next_hat(); }
                 if pressed("go") || enter() {
                     Audio.play("audio/confirm.wav", 0.6);
                     // Nobody needs a calendar with one door in it.
@@ -79,9 +111,9 @@ script Director {
             Screen.Opening => { if clock > opening_long() || clock > 0.4 && (enter() || Stick.held && !held) { night(); } }
             Screen.Night => {
                 if ending < 0.0 {
-                    if pressed("pause") || key("Escape") || key("P") { pause(!Night.paused); }
+                    if pressed("pause") || key("Escape") || key("P") || pad("start") { pause(!Night.paused); }
                     if Night.paused {
-                        if pressed("pause-on") { pause(false); }
+                        if pressed("pause-on") || key("Enter") || pad("east") { pause(false); }
                         else if pressed("pause-out") { pause(false); title(); return; }
                     }
                 }
@@ -104,14 +136,14 @@ script Director {
                     else { opening(); }
                 }
                 else if pressed("once") { if won { opening(); } else { title(); } }
-                else if pressed("change") || key("Escape") { calendar(); }
+                else if pressed("change") || leave() { calendar(); }
             }
             Screen.Morning => {
                 if !Morning.done { return; }
                 if !carded { card(); }
                 if clock < 0.6 { return; }
                 if pressed("morning-on") || enter() { Audio.play("audio/confirm.wav", 0.6); up(); calendar(); }
-                else if pressed("morning-out") || key("Escape") { up(); title(); }
+                else if pressed("morning-out") || leave() { up(); title(); }
             }
         }
         held = Stick.held;
@@ -175,7 +207,7 @@ script Director {
             if i == Night.kid { k.pose = Pose.Wave; k.face = Face.Happy; k.z = 3.0; } else { k.pose = Pose.Yawn; k.face = Face.Asleep; k.z = 2.6; }
         }
         let lines = ["Tiny and quiet. Gets away with it once.", "Always has a duck to throw.", "Fast, and slides in her socks."];
-        Ui.set_text(e("kid-line"), lines[Night.kid]);
+        write("kid-line", lines[Night.kid]);
         hatted();
     }
 
@@ -196,7 +228,7 @@ script Director {
 
     fn next_hat() {
         let have = hats_for(all_stars());
-        if have == 0.0 { Audio.play("audio/move.wav", 0.5); Ui.set_text(e("kid-line"), "Five stars, and there is a hat in it for you."); return; }
+        if have == 0.0 { Audio.play("audio/move.wav", 0.5); write("kid-line", "Five stars, and there is a hat in it for you."); return; }
         Save.set_number("hat-" + Night.kid, (hat_of(Night.kid) + 1.0) % (have + 1.0));
         Audio.play("audio/hide.wav", 0.5);
         hatted();
@@ -233,7 +265,7 @@ script Director {
         if n != Night.n { Night.fails = 0.0; }
         Night.n = n;
         for i in 0..NIGHTS { Ui.set_class(e("door-" + i), "on", i == n); }
-        Ui.set_text(e("calendar-line"), night_title(n));
+        write("calendar-line", night_title(n));
     }
 
     fn leaf() {
@@ -241,14 +273,11 @@ script Director {
             if !pressed("door-" + i) { continue; }
             if i < Won.doors { pick(i); Audio.play("audio/confirm.wav", 0.6); opening(); return; }
             Audio.play("audio/move.wav", 0.5);
-            Ui.set_text(e("calendar-line"), one_of(["Not until the " + (FIRST_DAY + i) + "th!", "No peeking. Not that door."]));
+            write("calendar-line", one_of(["Not until the " + (FIRST_DAY + i) + "th!", "No peeking. Not that door."]));
         }
-        var to = Night.n;
-        if key("ArrowRight") || key("ArrowUp") || key("D") || key("W") { to += 1.0; }
-        if key("ArrowLeft") || key("ArrowDown") || key("A") || key("S") { to -= 1.0; }
-        to = clamp(to, 0.0, Won.doors - 1.0);
+        let to = clamp(Night.n + aside() + upward(), 0.0, Won.doors - 1.0);
         if to != Night.n { Audio.play("audio/move.wav", 0.5); pick(to); }
-        if pressed("calendar-back") || key("Escape") { title(); }
+        if pressed("calendar-back") || leave() { title(); }
         else if clock > 0.1 && enter() { Audio.play("audio/confirm.wav", 0.6); opening(); }
     }
 
@@ -280,7 +309,7 @@ script Director {
         Shot.x = night_look_x()[Night.n]; Shot.z = night_look_z()[Night.n];
         Ui.set_text(e("opening-day"), (FIRST_DAY + Night.n) + " DECEMBER");
         Ui.set_text(e("opening-title"), night_title(Night.n));
-        if Night.tired > 0.0 { Ui.set_text(e("opening-line"), getting_tired(Night.fails)); } else { Ui.set_text(e("opening-line"), night_line(Night.n)); }
+        if Night.tired > 0.0 { write("opening-line", getting_tired(Night.fails)); } else { write("opening-line", night_line(Night.n)); }
         // Carols, until something goes wrong with them.
         if night_dark(Night.n) { Audio.stop_all(); Audio.play("audio/carol.mp3", 0.6); } else { music(tiptoe(), 0.2); }
     }
@@ -308,7 +337,10 @@ script Director {
             Ui.set_class(e("pip-" + i), "need", i < Night.need);
         }
         count();
-        if Night.tired > 0.0 { say("They are TIRED now. Whoever yawns sees nothing.", 5.0); } else { say(first_words(Night.n), 5.0); }
+        if Night.tired > 0.0 { say("They are TIRED now. Whoever yawns sees nothing.", 5.0); }
+        // Whoever has a keyboard need not drag anything.
+        else if Night.n == 0.0 && !thumbs && !pads { say("Arrows to tiptoe, SHIFT to run. Find the tree!", 5.0); }
+        else { say(first_words(Night.n), 5.0); }
     }
 
     fn tuck(i: number) {
@@ -354,11 +386,25 @@ script Director {
 
     on Crackle(x, z) { if Night.live { told = 2.2; say("A RABBIT HEARD YOU! MOM IS COMING.", 2.2); } }
 
+    // A sentence somewhere on the screen, evenly on as many lines as it takes.
+    fn write(name: String, words: String) {
+        // How wide the screen is, and what there is of it for each of them, in
+        // the units and by the sizes of tools/game.weave.
+        let across = 720.0 * Viewport.aspect / min(1.5, larger());
+        var room = min(460.0, across * 0.9) / 19.0;
+        if name == "tip" { room = min(404.0, across * 0.846) / 17.0; }
+        else if name == "opening-line" { room = min(460.0, across * 0.9) / 20.0; }
+        else if name == "kid-line" { room = min(460.0, across * 0.92) / 16.0; }
+        else if name == "calendar-line" { room = 200.0 / 15.0; }
+        else if name == "result-line" && Viewport.aspect > 1.0 { room = across * 0.42 / 19.0; }
+        Ui.set_text(e(name), evenly(words, room * 0.97));
+    }
+
     fn say(words: String, hold: number) {
         tip_hold = hold;
         if tip == words { return; }
         tip = words;
-        Ui.set_text(e("tip"), words);
+        write("tip", words);
         World.set_active(e("tip-box"), words != "");
     }
 
@@ -434,7 +480,7 @@ script Director {
         if taught < 2.0 && Night.n == 0.0 && Night.x > 10.2 && Night.got == 0.0 { taught = 2.0; say("Stand still by a present to shake it.", 4.0); return; }
         if !marked(tricks, Night.kid) {
             var words = "";
-            if Night.kid == 1.0 && Mom.near > 0.25 && Duck.held > 0.0 { words = "Throw a duck, and somebody will go and look."; }
+            if Night.kid == 1.0 && Mom.near > 0.25 && Duck.held > 0.0 { words = "Throw a duck, and somebody will go and look."; if !thumbs && !pads { words = "SPACE throws a duck, and somebody will go and look."; } }
             if Night.kid == 2.0 && Night.speed > 2.2 { words = "Let go while you run, and you slide. Nobody hears socks."; }
             if words != "" { tricks += mark_of(Night.kid); say(words, 4.0); return; }
         }
@@ -541,19 +587,19 @@ script Director {
         Ui.set_text(e("change-word"), "CALENDAR");
         if won {
             Ui.set_text(e("result-title"), "NOBODY KNOWS!");
-            if night_giving(Night.n) { Ui.set_text(e("result-line"), all_given(got, Night.many)); } else { Ui.set_text(e("result-line"), got_home(got, Night.many)); }
+            if night_giving(Night.n) { write("result-line", all_given(got, Night.many)); } else { write("result-line", got_home(got, Night.many)); }
             if Night.n + 1.0 < NIGHTS { Ui.set_text(e("again-word"), "NEXT NIGHT"); } else { Ui.set_text(e("again-word"), "WAKE UP!"); }
             Ui.set_text(e("once-word"), "ONCE MORE");
             let have = hats_for(all_stars());
             if have > before {
                 Save.set_number("hat-" + Night.kid, have);
                 hatted();
-                Ui.set_text(e("result-line"), hat_words(have));
+                write("result-line", hat_words(have));
                 Prize.emit(have, Shot.x);
             }
         } else {
             Ui.set_text(e("result-title"), "BACK TO BED!");
-            Ui.set_text(e("result-line"), carried_back(who, got));
+            write("result-line", carried_back(who, got));
             Ui.set_text(e("again-word"), "SNEAK OUT AGAIN");
             Ui.set_text(e("once-word"), "SOMEBODY ELSE");
         }
@@ -579,8 +625,8 @@ script Director {
         for name in cards { World.set_active(e(name), true); }
         let all = all_stars();
         Ui.set_text(e("morning-stars"), all + " / " + NIGHTS * 3.0);
-        if all >= NIGHTS * 3.0 { Ui.set_text(e("morning-line"), "Every star there is. You may sleep in tomorrow."); }
-        else { Ui.set_text(e("morning-line"), one_of(["And nobody knew a thing. Almost nobody.", "To all a good night. ALL of it, this time.", "Three hundred and sixty-five sleeps to go."])); }
+        if all >= NIGHTS * 3.0 { write("morning-line", "Every star there is. You may sleep in tomorrow."); }
+        else { write("morning-line", one_of(["And nobody knew a thing. Almost nobody.", "To all a good night. ALL of it, this time.", "Three hundred and sixty-five sleeps to go."])); }
         Audio.play("audio/win.mp3", 0.6);
     }
 

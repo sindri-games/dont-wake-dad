@@ -289,11 +289,11 @@ def lit():
     return {"lit-lamp": lamp, "lit-fridge": fridge, "lit-star": top, "lit-tree-0": tree[0], "lit-tree-1": tree[1], "strings": off, "lit-strings-0": more[0], "lit-strings-1": more[1]}
 
 
-def living(m):
-    # The tree.
+def fir(m):
+    """The tree, with everything on it that does not shine."""
     x, z = TREE
     m.lathe("red", (x, 0, z), [(0, 0.26), (0.24, 0.26), (0.19, 0), (0, 0)]), m.limb("wood-d", (x, 0.2, z), (x, 0.6, z), 0.08)
-    fuses(m), tree_lights(m, "bulb", 0.09)
+    tree_lights(m, "bulb", 0.09)
     rng = random.Random(3)
     for k, (y, r, h) in enumerate(BRANCHES):
         n = 20
@@ -306,6 +306,10 @@ def living(m):
             b = math.tau * (i + 0.5 * (k % 2)) / many + 0.35
             m.ball(rng.choice(("red", "gold", "blue", "pink")), (x + math.cos(b) * r * 0.76, y + h * 0.24, z + math.sin(b) * r * 0.76), 0.12, n=2)
     m.cutout("star", star(0.42), 0.08, (x, 2.24, z), back=True)
+
+
+def living(m):
+    fuses(m), fir(m)
     # Dad's armchair, facing the fire.
     a = TALL["chair"]
     cz = (a[1] + a[3]) / 2
@@ -503,6 +507,16 @@ def rabbit(how):
     if how == "heard":
         m.ball("black", (0, 0.375, 0.148), (0.05, 0.05, 0.02), n=2)
     return m
+
+
+def signposts():
+    """What the way there and the way back are marked with, about as large as a
+    head, for `faces.py` to photograph."""
+    tree, bed_ = Toy(), Toy()
+    grown, slept = Toy(), Toy()
+    fir(grown), tree.put(grown, (-TREE[0] * 0.3, -0.36, -TREE[1] * 0.3), size=0.3)
+    bed(slept, (-0.6, -1.0, 0.6, 1.0)), slept.put(quilt("quilt-blue"), (0, 0.4, 0.3)), bed_.put(slept, (0, -0.12, 0), (0, 0, 0), 0.4)
+    return {"tree": tree, "bed": bed_}
 
 
 def models():

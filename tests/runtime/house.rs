@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use sindri_platform::{GamepadAxis, InputEvent, Key};
+use sindri_platform::{GamepadAxis, GamepadButton, InputEvent, Key};
 use sindri_runtime::{ProjectRun, StepReport};
 
 pub const STEP: f32 = 1.0 / 60.0;
@@ -224,6 +224,14 @@ impl Night {
         self.step();
     }
 
+    /// The same with a button of a controller.
+    pub fn press_pad(&mut self, button: GamepadButton) {
+        self.run.button(0, button, true);
+        self.step();
+        self.run.button(0, button, false);
+        self.step();
+    }
+
     /// Out of bed on night `n` as `kid`: 0 Agnes, 1 Amund, 2 Alma.
     pub fn begin(n: usize, kid: u8) -> Self {
         Self::begin_with(n, kid, 0)
@@ -236,7 +244,12 @@ impl Night {
 
     /// And after having been carried back that many times.
     pub fn begin_after(fails: u8, n: usize, kid: u8, luck: u64) -> Self {
-        let mut night = Self::open([412.0, 892.0]);
+        Self::begin_on([412.0, 892.0], fails, n, kid, luck)
+    }
+
+    /// And on a screen of another shape than a phone's held upright.
+    pub fn begin_on(size: [f32; 2], fails: u8, n: usize, kid: u8, luck: u64) -> Self {
+        let mut night = Self::open(size);
         night.set("Night.tries", luck as f32);
         night.set("Night.fails", f32::from(fails));
         night.set("Night.kid", f32::from(kid));
@@ -376,6 +389,18 @@ impl Night {
             .world_transform(self.run.entity(id).expect("it exists"))
             .expect("it is somewhere")
             .position
+    }
+
+    /// Where somebody in the house is on the screen, half of whose height is 1.
+    pub fn in_picture(&self, x: f32, z: f32) -> [f32; 2] {
+        let (sin, cos) = self.get("Shot.pitch").to_radians().sin_cos();
+        let [x, y, z] = [
+            x - self.get("Shot.at_x"),
+            0.8 - self.get("Shot.at_y"),
+            z - self.get("Shot.at_z"),
+        ];
+        let deep = (y * sin - z * cos) * 0.268;
+        [x / deep, (y * cos + z * sin) / deep]
     }
 
     pub fn child(&self) -> [f32; 2] {
