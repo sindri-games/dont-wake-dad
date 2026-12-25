@@ -6,6 +6,7 @@
 @keyframes breathe { 50% { width: min(36.389vh, 82vw); height: 8.6111vh; } }
 @keyframes pop { 0% { width: 0.83333vh; height: 0.83333vh; } 60% { width: 12.778vh; height: 12.778vh; } }
 @keyframes bob { 50% { y: -15.833vh; } }
+@keyframes sway { 50% { y: -11.111vh; } }
 @keyframes beckon { 50% { background: #ffe9a8; } }
 @keyframes alarm { 50% { background: #ff8a5c; } }
 
@@ -108,6 +109,7 @@
 .pip-off { tint: #ffffff70; }
 .pip.need > .pip-off { tint: #ffffff; }
 .pip-on { tint: #ffffff00; transition: tint 200ms ease-out; }
+.pip.held > .pip-on { tint: #9fd0ffb0; }
 .pip.on > .pip-on { tint: #ffffff; }
 .pause { anchor: top_right; x: -4.4444vh; y: -4.1667vh; width: 6.1111vh; height: 5.5556vh; }
 .pause > .button-word { font-size: 2.5vh; line-height: 3.0556vh; height: 3.3333vh; }
@@ -116,6 +118,21 @@
 .tip-box.hot { background: #d8344ef0; }
 .hidden { anchor: bottom; y: 6.1111vh; width: 16.389vh; height: 4.7222vh; background: #2f8f9ae0; border-radius: 1.6667vh; }
 .hidden-word { font-size: 2.5vh; line-height: 3.0556vh; height: 3.3333vh; }
+
+/* --- Christmas morning --------------------------------------------------------- */
+
+.morning-top { anchor: top; y: -18.056vh; width: 100vw; height: 36.111vh; tint: #ffffff90; }
+.morning-low { anchor: bottom; y: 18.056vh; width: 100vw; height: 36.111vh; }
+.morning-title-box { anchor: top; y: -10.278vh; width: 98vw; height: 8.8889vh; }
+.morning-title { font-size: min(6.9444vh, 10.4vw); line-height: 8.0556vh; color: #ffd84a; }
+.screen-morning.on > .morning-title-box { animation: sway 2600ms ease-in-out infinite; }
+.morning-tally { anchor: top; y: -17.222vh; width: 16.111vh; height: 5vh; background: #2b2f6ecc; border-radius: 1.8056vh; }
+.morning-tally-star { position: absolute; x: -5vh; y: 0vh; width: 3.6111vh; height: 3.6111vh; }
+.morning-stars { x: 1.8056vh; font-size: 2.6389vh; line-height: 3.3333vh; }
+.morning-line-box { anchor: bottom; y: 21.389vh; width: min(63.889vh, 90vw); height: 7.2222vh; }
+.morning-line { font-size: 2.6389vh; line-height: 3.3333vh; }
+.morning-on { anchor: bottom; y: 13.611vh; }
+.morning-out { anchor: bottom; y: 5.5556vh; }
 
 /* --- Paused, and the end ---------------------------------------------------- */
 

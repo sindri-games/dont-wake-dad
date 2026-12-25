@@ -62,8 +62,8 @@ NODES = [(6.0, 3.5), (7.5, 3.8), (9.0, 2.3), (8.6, 1.35), (7.5, 5.5), (3.7, 5.5)
          (3.7, 7.2), (3.9, 8.3), (7.5, 7.3), (9.3, 7.6), (9.2, 9.0), (7.5, 10.1), (10.75, 5.5), (10.8, 2.3), (11.9, 2.9),
          (13.4, 3.6), (13.4, 5.0), (13.6, 7.2), (10.75, 7.1), (10.7, 9.0), (13.6, 9.3), (4.0, 9.9), (9.2, 10.1), (9.3, 3.5), (10.82, 0.85)]
 DAD_UP = 19
-# In front of the fuse box.
-FUSE = 27
+# In front of the fuse box, by the tree, and at the children's door.
+FUSE, TREE_STOP, BEDS_STOP = 27, 18, 8
 
 
 def solids(adult):
@@ -205,7 +205,7 @@ def decay():
         out.append(f"shared fn {name}() -> List<number> {{ return {lst(values)}; }}")
     for name, many in (("NODES", NODES), ("HIDES", HIDES), ("CREAKS", CREAKS), ("POOLS", LIT)):
         out.append(f"shared const {name}: number = {f(len(many))};")
-    out += [f"shared const DAD_UP: number = {f(DAD_UP)};", f"shared const FUSE: number = {f(FUSE)};"]
+    out += [f"shared const DAD_UP: number = {f(DAD_UP)};", f"shared const FUSE: number = {f(FUSE)};", f"shared const TREE_STOP: number = {f(TREE_STOP)};", f"shared const BEDS_STOP: number = {f(BEDS_STOP)};"]
     return "\n".join(out) + "\n"
 
 

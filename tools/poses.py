@@ -35,6 +35,14 @@ POSES = {
     "Point": dict(hips=6, body=10, twist=12, head=4, ar=80, aro=2, are=2, al=-28, alo=44, ale=88, tr=-10, tl=22, tro=5, tlo=5, kr=6, kl=18),
     "Doze": dict(lift=-42, hips=-8, body=-10, head=34, turn=10, ar=28, aro=18, are=58, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
     "Stir": dict(lift=-42, hips=-4, body=2, head=-4, turn=24, ar=50, aro=20, are=70, al=30, alo=16, ale=62, tr=84, tl=80, tro=9, tlo=13, kr=74, kl=70),
+    # Two hundred kilos on tiptoe, a lantern in front and a sack behind.
+    "Creep": dict(lift=-4, hips=5, body=9, head=-10, ar=74, aro=8, are=18, al=150, alo=16, ale=112, tr=5, tl=5, tro=8, tlo=8, kr=20, kl=20),
+    # Arms full, and hardly able to see over it.
+    "Load": dict(lift=-6, hips=-4, body=-4, head=-4, ar=26, aro=6, are=68, al=26, alo=6, ale=68, tr=6, tl=6, tro=6, tlo=6, kr=22, kl=22),
+    # Fists by a belt that arms do not reach across.
+    "Akimbo": dict(hips=-2, body=-4, head=8, ar=-34, aro=44, are=92, al=-34, alo=44, ale=92, tro=8, tlo=8, kr=2, kl=2),
+    # Asleep on his feet.
+    "Slump": dict(hips=2, body=12, head=44, ar=4, aro=4, are=6, al=4, alo=4, ale=6, tro=6, tlo=6, kr=8, kl=8, tr=4, tl=4),
     # At the fuse box, and none the wiser.
     "Fiddle": dict(lift=2, hips=2, body=4, head=-8, ar=112, aro=-4, are=30, al=96, alo=-2, ale=48, tro=6, tlo=6, kr=3, kl=3),
     # Grandma, with her knitting, over it, and at the sight of a grandchild.

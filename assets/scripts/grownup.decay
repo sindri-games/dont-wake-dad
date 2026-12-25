@@ -1,7 +1,9 @@
 // Mom, who walks the house with a torch, and Dad, who sleeps by the fire
-// until somebody is loud enough. Some nights she sleeps and he walks.
+// until somebody is loud enough. Some nights he walks as well. And on one night
+// of the year somebody comes down the chimney: his lantern shines all the way
+// round him, and the bells on his socks are all that he hears.
 
-enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed, Fuse }
+enum Mode { Doze, Rise, Patrol, Look, Wonder, Check, Search, Return, Got, Carry, Scold, Bed, Fuse, Away }
 
 // Where each of them is and is going, for whoever needs to know: how sure they
 // are that somebody is up, whether they have a child in sight, and how near
@@ -38,6 +40,22 @@ state Dad {
     var sees: bool = false;
     var near: number = 0.0;
 }
+state Santa {
+    var x: number = 0.0;
+    var z: number = 0.0;
+    var yaw: number = 0.0;
+    var to_x: number = 0.0;
+    var to_z: number = 0.0;
+    var goal_x: number = 0.0;
+    var goal_z: number = 0.0;
+    var pace: number = 0.0;
+    var stop: number = 0.0;
+    var mode = Mode.Doze;
+    var up: bool = false;
+    var sure: number = 0.0;
+    var sees: bool = false;
+    var near: number = 0.0;
+}
 
 const SEAT_X: number = 11.85;
 const SEAT_Z: number = 4.9;
@@ -46,6 +64,10 @@ shared const SIGHT: number = 4.8;
 shared const SIGHT_WIDE: number = 31.0;
 const SIGHT_LIT: number = 8.0;
 const SIGHT_LIT_WIDE: number = 55.0;
+// And how far a lantern shows him anything.
+const LANTERN: number = 2.7;
+// How long it takes to get out of a chimney with a fire in it.
+shared const CHIMNEY: number = 5.6;
 
 // How long Dad fumbles before the lights come on, and how long he is lost for
 // words when they have gone out again.
@@ -57,12 +79,22 @@ const STROLL: number = 1.1;
 // Who is who, here and in everything that is said: the child is 0.
 shared const MOM: number = 1.0;
 shared const DAD: number = 2.0;
+shared const SANTA: number = 4.0;
 shared const DUSTIN: number = 5.0;
 
 script Grownup {
     @export let who: number;
 
     var dad: bool = false;
+    var santa: bool = false;
+    // How they walk about, how far they see by their own light, half how wide,
+    // and how high above them a question mark goes.
+    var holds = Pose.Torch;
+    var own_far: number = 4.8;
+    var own_wide: number = 31.0;
+    // How fast they go round.
+    var stroll: number = STROLL;
+    var above: number = 2.5;
     var mode = Mode.Doze;
     var x: number = 0.0;
     var z: number = 0.0;
@@ -89,6 +121,12 @@ script Grownup {
     // cookie.
     var dream: number = 5.0;
     var cookie: bool = false;
+    // Whether he has been at the tree, and how often he has met somebody.
+    var gave: bool = false;
+    var met: number = 0.0;
+    var counted: bool = false;
+    // Whether he is still in the chimney.
+    var landing: bool = false;
     // How fast they come to see what it was, and whether a rabbit called.
     var hurry: number = 1.5;
     var called: bool = false;
@@ -98,6 +136,7 @@ script Grownup {
     var chatted: number = 0.0;
     var chat: number = 0.0;
     var answer: number = 0.0;
+    var speechless: bool = false;
     // From every stop on his round, how many seconds are left to the fuse.
     var ahead: List<number> = [];
     var most: number = 1.0;
@@ -124,15 +163,18 @@ script Grownup {
     fn start() {
         nx = node_x(); nz = node_z(); next = routes();
         dad = who == DAD;
+        santa = who == SANTA;
         var name = "mom";
         if dad { name = "dad"; }
+        // All the way round, and a little more, so that it has no seam.
+        if santa { name = "santa"; holds = Pose.Creep; own_far = LANTERN; own_wide = 196.0; stroll = 0.85; above = 2.95; }
         body = World.find(name);
         lamp = World.find(name + "-flashlight");
         torch = World.find(name + "-torch");
         ask = World.find(name + "-ask");
         alarm = World.find(name + "-alarm");
         cone = World.find(name + "-sight");
-        eyes = World.find(name + "-eyes");
+        if !santa { eyes = World.find(name + "-eyes"); }
         settle();
     }
 
@@ -142,17 +184,22 @@ script Grownup {
     fn settle() {
         sure = 0.0; watched = 0.0; front = 0.0;
         clock = 0.0; snore = 0.0; brush = false;
-        reach = SIGHT; wide = SIGHT_WIDE;
-        dream = 4.0; cookie = false; called = false;
-        aside = 0.0; chatted = 5.0; answer = 0.0;
-        World.set_active(eyes, false);
-        ahead_of_them();
+        reach = own_far; wide = own_wide;
+        dream = 4.0; cookie = false; gave = false; called = false;
+        aside = 0.0; chatted = 5.0; answer = 0.0; met = 0.0; speechless = false; landing = false;
+        let k = Night.n * 3.0 + line_of();
+        let many = round_many()[k];
+        if santa {
+            World.set_active(body, many > 0.0);
+            if many == 0.0 { mode = Mode.Away; show(0.0); tell(); return; }
+        } else {
+            World.set_active(eyes, false);
+            ahead_of_them();
+        }
         let me = Person.on(body);
         me.face = Face.Awake;
         me.y = 0.0;
         if mode == Mode.Bed { me.lying(false); }
-        let k = Night.n * 3.0 + who - 1.0;
-        let many = round_many()[k];
         stops = part_of(round_stops(), round_first()[k], many);
         looks = part_of(round_looks(), round_first()[k], many);
         if dad { Night.wake = 0.0; Night.dad_up = many > 0.0; Night.snoring = false; }
@@ -163,7 +210,7 @@ script Grownup {
             x = nx[from]; z = nz[from];
             yaw = heading(nx[stops[stop]] - x, nz[stops[stop]] - z);
             look_yaw = yaw;
-            pace = STROLL;
+            pace = stroll;
             go(nx[stops[stop]], nz[stops[stop]]);
             count_ahead();
         } else if dad {
@@ -186,6 +233,9 @@ script Grownup {
         tell();
     }
 
+    // Whose line it is in the rounds of tools/nights.py.
+    fn line_of() -> number { if santa { return 2.0; } if dad { return 1.0; } return 0.0; }
+
     // How far a noise seems to them: further through a wall, and a snore
     // covers a great deal. From the armchair he hears the whole room the same.
     fn seems(at_x: number, at_z: number, kind: number) -> number {
@@ -202,7 +252,7 @@ script Grownup {
     }
 
     on Noise(at_x, at_z, loud, kind) {
-        if !Night.live || mode == Mode.Got || mode == Mode.Rise || mode == Mode.Bed { return; }
+        if santa || !Night.live || mode == Mode.Got || mode == Mode.Rise || mode == Mode.Bed { return; }
         let d = seems(at_x, at_z, kind);
         if d > loud { return; }
         Heard.emit(at_x, at_z);
@@ -219,18 +269,18 @@ script Grownup {
 
     // The other end of it is in her dressing gown.
     on Crackle(at_x, at_z) {
-        if dad || !Night.live || mode == Mode.Got || mode == Mode.Bed { return; }
+        if dad || santa || !Night.live || mode == Mode.Got || mode == Mode.Bed { return; }
         wonder(at_x, at_z, 0.45);
         hurry = 1.9;
         called = true;
     }
 
-    fn voice() -> String { if dad { return "audio/dad-hm.wav"; } return "audio/mom-hm.wav"; }
+    fn voice() -> String { if santa { return "audio/santa-ho.wav"; } if dad { return "audio/dad-hm.wav"; } return "audio/mom-hm.wav"; }
 
     fn ask_aloud(saw: bool) {
         if saw { Night.noticed = true; }
         Audio.play(voice(), 0.6);
-        if dad { Say.emit(DAD, dad_wonders(), 1.1); } else { Say.emit(MOM, mom_wonders(saw), 1.1); }
+        if santa { Say.emit(SANTA, santa_wonders(), 1.1); } else if dad { Say.emit(DAD, dad_wonders(), 1.1); } else { Say.emit(MOM, mom_wonders(saw), 1.1); }
     }
 
     // "Hm?" They stop, and turn, and then they come and see.
@@ -311,6 +361,7 @@ script Grownup {
         var loud = clamp(1.0 - away(x, z, Night.x, Night.z) / 9.5, 0.0, 1.0);
         if !in_view(x, z, Night.x, Night.z) { loud *= 0.75; }
         if loud < 0.05 { return; }
+        if santa { Audio.play("audio/bells.wav", loud * loud * 0.7); return; }
         if dad { Audio.play("audio/dad-step.wav", loud * loud * 0.9); } else { Audio.play("audio/slipper.wav", loud * loud * 0.6); }
     }
 
@@ -320,9 +371,9 @@ script Grownup {
     // plain sight fools nobody.
     fn sees(d: number) -> number {
         if d > SIGHT_LIT { return 0.0; }
-        var far = SIGHT;
-        var side = SIGHT_WIDE;
-        if Night.lit { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        var far = own_far;
+        var side = own_wide;
+        if Night.lit && !santa { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
         if d < 0.8 { side = 180.0; }
         if d > far { return 0.0; }
         let off = abs(swing(Person.on(body).facing, heading(Night.x - x, Night.z - z)));
@@ -336,7 +387,7 @@ script Grownup {
     }
 
     fn show(mark: number) {
-        let up = mode != Mode.Doze && mode != Mode.Bed;
+        let up = mode != Mode.Doze && mode != Mode.Bed && mode != Mode.Away;
         World.set_active(torch, up);
         World.set_active(lamp, up && mode != Mode.Carry);
         World.set_active(cone, up && Night.live);
@@ -344,15 +395,15 @@ script Grownup {
         World.set_active(alarm, mark >= 1.0);
         let s = 0.2 + 0.2 * min(1.0, mark);
         ask.transform.scale = Vec3(s, s, s);
-        ask.transform.position = Vec3(x, 2.5, z);
-        alarm.transform.position = Vec3(x, 2.5 + 0.1 * abs(sin(clock * 9.0)), z);
+        ask.transform.position = Vec3(x, above, z);
+        alarm.transform.position = Vec3(x, above + 0.1 * abs(sin(clock * 9.0)), z);
     }
 
     // The cone on the floor is what they see, to the centimetre.
     fn paint(dt: number, d: number) {
-        var far = SIGHT;
-        var side = SIGHT_WIDE;
-        if Night.lit { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
+        var far = own_far;
+        var side = own_wide;
+        if Night.lit && !santa { far = SIGHT_LIT; side = SIGHT_LIT_WIDE; }
         let ease = 1.0 - exp(-dt * 9.0);
         reach += (far - reach) * ease;
         wide += (side - wide) * ease;
@@ -367,7 +418,7 @@ script Grownup {
     }
 
     fn update(dt: number) {
-        if Night.paused { return; }
+        if Night.paused || Morning.on || mode == Mode.Away { return; }
         clock += dt;
         let me = Person.on(body);
         me.speed = 0.0;
@@ -375,6 +426,7 @@ script Grownup {
         if mode == Mode.Bed { return; }
         if Night.opening {
             // While the evening is being introduced they only look about.
+            if santa { chimney(dt); return; }
             me.pose = Pose.Torch;
             yaw = look_yaw + sin(clock * 1.5) * 26.0;
             show(0.0);
@@ -382,8 +434,10 @@ script Grownup {
             place();
             return;
         }
-        if World.is_active(eyes) { World.set_active(eyes, false); ahead_of_them(); }
-        if night_dark(Night.n) { smalltalk(dt); }
+        if !santa && World.is_active(eyes) { World.set_active(eyes, false); ahead_of_them(); }
+        // Out of it, however soon that is wanted.
+        if landing { landing = false; World.set_active(body, true); me.y = 0.0; me.snap = true; x = nx[stops[0]]; z = nz[stops[0]]; yaw = heading(goal_x - x, goal_z - z); me.facing = yaw; }
+        if night_dark(Night.n) || Santa.up { smalltalk(dt); }
         // On her round, in doubt, and quite certain.
         me.face = Face.Awake;
         if mode == Mode.Wonder || mode == Mode.Check || mode == Mode.Search || sure > 0.0 { me.face = Face.Wary; }
@@ -392,7 +446,7 @@ script Grownup {
         if mode == Mode.Got || mode == Mode.Carry || mode == Mode.Scold { capture(dt, d); place(); tell(); return; }
         watched -= dt;
         if Night.live && mode != Mode.Rise && notice(dt, d) { return; }
-        me.pose = Pose.Torch;
+        me.pose = holds;
         act(dt);
         place();
         var mark = sure;
@@ -492,27 +546,107 @@ script Grownup {
         if clock < FUMBLES + BLAZE { return; }
         if was < FUMBLES + BLAZE + 0.35 && clock >= FUMBLES + BLAZE + 0.35 { Say.emit(DAD, dad_fails(), 1.4); }
         me.pose = Pose.Oops; me.face = Face.Oh;
-        if clock > FUMBLES + BLAZE + SULKS { mode = Mode.Patrol; pace = STROLL; go(nx[stops[stop]], nz[stops[stop]]); }
+        if clock > FUMBLES + BLAZE + SULKS { mode = Mode.Patrol; pace = stroll; go(nx[stops[stop]], nz[stops[stop]]); }
     }
 
-    // What he says to himself, and what she says to him when they meet.
+    fn at_ease(mode: Mode) -> bool { return mode == Mode.Patrol || mode == Mode.Look; }
+
+    // What he says to himself, and what they say to each other when they meet.
     fn smalltalk(dt: number) {
-        let calm = (Mom.mode == Mode.Patrol || Mom.mode == Mode.Look) && (Dad.mode == Mode.Patrol || Dad.mode == Mode.Look) && Night.live;
-        if dad {
+        if !Night.live { return; }
+        if santa || dad && !Santa.up {
             dream -= dt;
-            if dream > 0.0 || !calm || mode != Mode.Patrol || away(x, z, Mom.x, Mom.z) < 3.0 { return; }
+            if dream > 0.0 || mode != Mode.Patrol || away(x, z, Mom.x, Mom.z) < 3.0 { return; }
             dream = Random.range(9.0, 15.0);
-            Say.emit(DAD, dad_mutters(), 2.0);
-            Audio.play("audio/dad-mumble.wav", clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6));
+            let near = clamp(1.0 - away(x, z, Night.x, Night.z) * 0.09, 0.0, 0.6);
+            if santa { Say.emit(SANTA, santa_mutters(), 2.0); Audio.play("audio/santa-hum.wav", near); }
+            else { Say.emit(DAD, dad_mutters(), 2.0); Audio.play("audio/dad-mumble.wav", near); }
             return;
         }
         chatted -= dt;
-        if answer > 0.0 { answer -= dt; if answer <= 0.0 { Say.emit(DAD, dad_answers(chat), 1.5); } }
-        if chatted > 0.0 || !calm || away(x, z, Dad.x, Dad.z) > 2.1 || !in_view(x, z, Dad.x, Dad.z) { return; }
+        if answer > 0.0 {
+            answer -= dt;
+            if answer <= 0.0 {
+                if !Santa.up { Say.emit(DAD, dad_answers(chat), 1.5); }
+                else if speechless { speechless = false; Say.emit(DAD, "...Okay.", 1.2); }
+                else if dad { Say.emit(SANTA, santa_denies(chat), 1.8); speechless = true; answer = 1.6; }
+                else { Say.emit(SANTA, santa_answers(chat), 1.6); }
+            }
+        }
+        if chatted > 0.0 || !at_ease(mode) && !dad { return; }
+        var to = Vec2(Dad.x, Dad.z);
+        var free = at_ease(Dad.mode);
+        if Santa.up { to = Vec2(Santa.x, Santa.z); free = at_ease(Santa.mode); }
+        if !free || away(x, z, to.x, to.y) > 2.3 || !in_view(x, z, to.x, to.y) { return; }
         chatted = 14.0;
-        chat = (chat + Random.int(1.0, CHATS - 1.0)) % CHATS;
-        Say.emit(MOM, mom_asks(chat), 1.5);
         answer = 1.15;
+        if !Santa.up { chat = (chat + Random.int(1.0, CHATS - 1.0)) % CHATS; Say.emit(MOM, mom_asks(chat), 1.5); return; }
+        // Old acquaintances begin with a good evening.
+        chat = met % CHATS;
+        met += 1.0;
+        if dad { Say.emit(DAD, "SANTA?!", 1.3); } else { Say.emit(MOM, mom_greets(chat), 1.4); }
+    }
+
+    // --- Once a year --------------------------------------------------------------
+
+    // Down the chimney, into a fire, out of it again, and into a room with
+    // somebody in it.
+    fn chimney(dt: number) {
+        let me = Person.on(body);
+        let was = clock - dt;
+        let t = clock;
+        landing = true;
+        if World.is_active(body) != (t >= 0.95) { World.set_active(body, t >= 0.95); }
+        World.set_active(lamp, true);
+        World.set_active(torch, t >= 0.95);
+        World.set_active(cone, false);
+        if was <= 0.0 { Audio.play("audio/chimney.wav", 0.9); }
+        // First some soot, and then all of it, and him.
+        if was < 0.35 && t >= 0.35 { Soot.emit(2.0); }
+        if was < 0.85 && t >= 0.85 { Soot.emit(8.0); }
+        let out = 1.0 - exp(-max(0.0, t - 0.95) * 5.0);
+        x = 14.35 - 1.05 * out;
+        z = 5.42 - 0.42 * out;
+        me.y = 0.0;
+        me.face = Face.Oh;
+        if t < 2.55 {
+            // Hot. HOT. Hot.
+            me.pose = Pose.Cheer;
+            me.y = 0.24 * abs(sin(t * 12.0));
+            yaw = -90.0 + sin(t * 12.0) * 26.0;
+        } else if t < 4.05 { me.pose = Pose.Creep; me.face = Face.Wary; yaw = -78.0; me.look = 22.0; }
+        else if t < 4.8 { me.pose = Pose.Oops; yaw = -118.0; me.look = 0.0; }
+        else { me.pose = Pose.Creep; me.face = Face.Awake; yaw = -120.0 + (t - 4.8) * 60.0; }
+        if was < 0.95 && t >= 0.95 { me.snap = true; me.facing = yaw; }
+        if was < 1.05 && t >= 1.05 { Say.emit(SANTA, "Hot! HOT! HOT!", 1.4); }
+        if was < 2.55 && t >= 2.55 { Say.emit(SANTA, "Who lights a FIRE\non CHRISTMAS EVE?!", 1.45); }
+        if was < 4.0 && t >= 4.0 { Say.emit(DAD, "...Santa?", 0.95); Audio.play("audio/stir.wav", 0.5); }
+        if was < 4.85 && t >= 4.85 { Say.emit(SANTA, "...No.", 1.0); }
+        me.x = x; me.z = z; me.yaw = yaw;
+        Santa.x = x; Santa.z = z; Santa.yaw = yaw;
+    }
+
+    // What he came for: the tree, the plate, and a look at whoever is asleep.
+    fn chores() {
+        let from = stops[(stop + stops.length - 1.0) % stops.length];
+        if !Night.live || clock < 0.5 { return; }
+        Person.on(body).face = Face.Happy;
+        if from == TREE_STOP && !gave { gave = true; Heap.emit(); Say.emit(SANTA, "One for you... and\nTHREE for you.", 2.0); }
+        if from == BEDS_STOP && !counted { counted = true; Say.emit(SANTA, one_of(["One. Two...\nHm. THREE?", "Sleeping. Sleeping.\n...Pillow?"]), 1.9); }
+    }
+
+    // Whoever else is up, and nearest.
+    fn other() -> Vec2 {
+        var best = Vec2(-99.0, -99.0);
+        if who != MOM && Mom.up { best = nearer(best, Mom.x, Mom.z); }
+        if who != DAD && Dad.up { best = nearer(best, Dad.x, Dad.z); }
+        if !santa && Santa.up { best = nearer(best, Santa.x, Santa.z); }
+        return best;
+    }
+
+    fn nearer(best: Vec2, px: number, pz: number) -> Vec2 {
+        if away(x, z, px, pz) < away(x, z, best.x, best.y) { return Vec2(px, pz); }
+        return best;
     }
 
     // Right up to them, a word with them, and back to bed under an arm.
@@ -539,6 +673,8 @@ script Grownup {
         } else {
             // Beside the bed, to be sure that they stay there.
             me.pose = Pose.Cross;
+            // Not over a belly like that.
+            if santa { me.pose = Pose.Akimbo; }
             me.face = Face.Wary;
             me.look = sin(clock * 0.9) * 7.0;
             World.set_active(ask, false);
@@ -603,13 +739,13 @@ script Grownup {
                     look_yaw = yaw;
                     stop = (stop + 1.0) % stops.length;
                     if fuse { mode = Mode.Fuse; clock = 0.0; Power.trying = true; Say.emit(DAD, dad_fiddles(), 1.4); Audio.play("audio/fuse.wav", 0.7); }
-                    else if wait > 0.0 { mode = Mode.Look; clock = 0.0; } else { go(nx[stops[stop]], nz[stops[stop]]); }
+                    else if wait > 0.0 { mode = Mode.Look; clock = 0.0; counted = false; } else { go(nx[stops[stop]], nz[stops[stop]]); }
                 }
             }
             Mode.Fuse => { fumble(dt); }
             Mode.Look => {
                 wait -= dt;
-                yaw = look_yaw + sin(clock * 2.2) * 48.0;
+                if santa { yaw = look_yaw + sin(clock * 2.2) * 16.0; chores(); } else { yaw = look_yaw + sin(clock * 2.2) * 48.0; }
                 snack();
                 if wait <= 0.0 { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
             }
@@ -623,8 +759,8 @@ script Grownup {
                 wait -= dt;
                 yaw = look_yaw + sin(clock * 2.4) * 75.0;
                 if wait <= 0.0 {
-                    pace = STROLL;
-                    if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
+                    pace = stroll;
+                    if santa { Say.emit(SANTA, santa_shrugs(), 1.8); } else if dad { Say.emit(DAD, dad_shrugs(), 1.8); } else if called { Say.emit(MOM, mom_blames(), 1.8); } else { Say.emit(MOM, mom_shrugs(), 1.8); }
                     if stops.length == 0.0 { mode = Mode.Return; go(12.75, SEAT_Z); }
                     else { mode = Mode.Patrol; go(nx[stops[stop]], nz[stops[stop]]); }
                 }
@@ -648,7 +784,11 @@ script Grownup {
     // By the plate in the kitchen, when she thinks that nobody is looking.
     fn snack() {
         if dad || cookie || !Night.live || nz[stops[(stop + stops.length - 1.0) % stops.length]] > 1.5 { return; }
-        if clock > 1.0 { cookie = true; Say.emit(MOM, one_of(["Just one.", "One cookie.", "Nobody saw that."]), 1.7); if away(x, z, Night.x, Night.z) < 7.0 { Audio.play("audio/munch.wav", 0.5); } }
+        if clock > 1.0 {
+            cookie = true;
+            if santa { Say.emit(SANTA, santa_eats(), 1.9); World.set_active(World.find("santa-cookie"), false); } else { Say.emit(MOM, one_of(["Just one.", "One cookie.", "Nobody saw that."]), 1.7); }
+            if away(x, z, Night.x, Night.z) < 7.0 { Audio.play("audio/munch.wav", 0.5); }
+        }
     }
 
     // In, and out. While he snores, a great deal goes unheard.
@@ -656,7 +796,9 @@ script Grownup {
         let me = Person.on(body);
         me.face = Face.Asleep;
         me.pose = Pose.Doze;
-        if Night.wake > 0.6 { me.pose = Pose.Stir; me.face = Face.Wary; }
+        // One eye open, for a moment, once a year.
+        let peeks = Night.opening && Santa.mode != Mode.Away && clock > 3.9 && clock < 5.0;
+        if Night.wake > 0.6 || peeks { me.pose = Pose.Stir; me.face = Face.Wary; }
         yaw = 0.0;
         Night.wake = max(0.0, Night.wake - dt * 0.045);
         snore += dt;
@@ -690,9 +832,7 @@ script Grownup {
         let me = Person.on(body);
         // Whoever comes the other way is given room, on the right.
         var room = 0.0;
-        var other = Vec2(Dad.x, Dad.z);
-        if dad { other = Vec2(Mom.x, Mom.z); }
-        if Night.live && Mom.up && Dad.up { room = 0.36 * clamp((1.7 - away(x, z, other.x, other.y)) / 0.8, 0.0, 1.0); }
+        if Night.live { let near = other(); room = 0.36 * clamp((1.7 - away(x, z, near.x, near.y)) / 0.8, 0.0, 1.0); }
         aside += clamp(room - aside, -0.02, 0.02);
         let a = me.facing * PI / 180.0;
         me.x = x + sin(a) * aside;
@@ -701,7 +841,7 @@ script Grownup {
     }
 
     fn tell() {
-        let up = mode != Mode.Doze && mode != Mode.Bed;
+        let up = mode != Mode.Doze && mode != Mode.Bed && mode != Mode.Away;
         var near = 0.0;
         if up && Night.live {
             near = clamp(1.25 - away(x, z, Night.x, Night.z) / 4.8, 0.0, 1.0);
@@ -711,7 +851,10 @@ script Grownup {
         var to = Vec2(goal_x, goal_z);
         if hop >= 0.0 { to = Vec2(nx[hop], nz[hop]); }
         if dad && !Power.on && Night.live { count_down(); }
-        if dad {
+        if santa {
+            Santa.x = x; Santa.z = z; Santa.yaw = Person.on(body).facing; Santa.up = up; Santa.sure = sure; Santa.sees = watched > 0.0; Santa.near = near;
+            Santa.to_x = to.x; Santa.to_z = to.y; Santa.goal_x = goal_x; Santa.goal_z = goal_z; Santa.pace = pace; Santa.mode = mode; Santa.stop = stop;
+        } else if dad {
             Dad.x = x; Dad.z = z; Dad.yaw = Person.on(body).facing; Dad.up = up; Dad.sure = sure; Dad.sees = watched > 0.0; Dad.near = near;
             Dad.to_x = to.x; Dad.to_z = to.y; Dad.goal_x = goal_x; Dad.goal_z = goal_z; Dad.pace = pace; Dad.mode = mode; Dad.stop = stop;
         } else {

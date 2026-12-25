@@ -50,6 +50,20 @@ shared const CHATS: number = 6.0;
 shared fn mom_asks(i: number) -> String { return ["Did you fix it?", "How many strings?", "Call somebody.", "Is it the fuse?", "Happy now?", "Did you READ\nthe manual?"][i]; }
 shared fn dad_answers(i: number) -> String { return ["Almost.", "...Seven.", "I AM somebody.", "It is NOT the fuse.", "A little.", "There is a manual?"][i]; }
 
+// Santa, at work; when he sees something; when it was nothing; and his supper.
+shared fn santa_mutters() -> String {
+    return one_of(["Ho ho... shhh.", "Who puts a chair\nHERE?", "My KNEES.", "Is this OAT milk?", "Nice. Nice.\nNaughty.", "Lovely tree.", "Only four billion\nto go.", "Smells of socks\nin here."]);
+}
+shared fn santa_wonders() -> String { return one_of(["Ho?", "Ho HO?", "Is that an elf?", "Hm. Small.\nSuspicious."]); }
+shared fn santa_shrugs() -> String { return one_of(["Must be an elf.", "Too many cookies.", "Old eyes.", "Reindeer.", "I need a holiday."]); }
+shared fn santa_eats() -> String { return one_of(["Mmm. Homemade.", "Just the one.\nFrom this house.", "Dinner. FINALLY."]); }
+
+// Mom and Santa, who meet once a year, and what he says to Dad. The first of
+// each is always first.
+shared fn mom_greets(i: number) -> String { return ["Evening.", "Socks again?", "Where are\nyour boots?", "You're late.", "He wants a ROBOT.", "Cookies are in\nthe kitchen."][i]; }
+shared fn santa_answers(i: number) -> String { return ["Evening.", "You ASKED for socks.", "They squeak.", "Traffic. Over Denmark.", "He HAS a robot.", "I know.\nI ate them."][i]; }
+shared fn santa_denies(i: number) -> String { return ["You are dreaming.", "No. Bed.", "I am a coat.", "You are STILL\ndreaming.", "Plumber.", "Shhh. Socks."][i]; }
+
 // Grandma, over her knitting, and going through the names until one of them fits.
 shared fn nan_mutters() -> String {
     return one_of(["Knit one,\npurl two...", "What a quiet\nlittle house.", "Is this a sock?", "I am NOT asleep.", "Such a lovely lamp.", "Where are\nmy glasses?"]);
@@ -77,8 +91,8 @@ shared fn child_blinks() -> String { return one_of(["Eep!", "My EYES!", "Freeze!
 shared fn child_phew() -> String { return one_of(["Phew!", "Too close!", "I'm a ninja.", "She looked\nRIGHT at me."]); }
 
 // Where they were when it was over: in one of the hiding places, by something,
-// with the dog, or with a present in their hands.
-enum Where { Nowhere, Table, Coats, Curtain, Bed, Beds, Tree, Fridge, Dog, Hands, Parents, Robot, Rabbit, Dark }
+// with the dog, or with a present in their hands, or with their arms full.
+enum Where { Nowhere, Table, Coats, Curtain, Bed, Beds, Tree, Fridge, Dog, Hands, Loaded, Parents, Robot, Rabbit, Dark }
 
 shared fn mom_caught(place: Where) -> String {
     return match place {
@@ -91,6 +105,7 @@ shared fn mom_caught(place: Where) -> String {
         Where.Fridge => one_of(["\"The fridge is closed.\"", "\"Cheese? At this hour?\""]),
         Where.Dog => one_of(["\"And YOU were in on it?\"", "\"Good boy. Not you.\""]),
         Where.Hands => one_of(["\"Put. It. Down.\"", "\"And whose name is on that one?\""]),
+        Where.Loaded => one_of(["\"Is one of those... for ME?\"", "\"I saw nothing. Bed.\"", "\"You WRAPPED them? ...Bed. *sniff*\""]),
         Where.Parents => one_of(["\"Looking for something?\"", "\"This is MY room.\""]),
         Where.Rabbit => one_of(["\"The rabbit told me EVERYTHING.\"", "\"And you said it was a waste of money.\""]),
         Where.Robot => one_of(["\"Get. Off. Dustin.\"", "\"He has a job to do!\"", "\"That is not a taxi.\""]),
@@ -104,8 +119,25 @@ shared fn dad_caught(place: Where) -> String {
         Where.Robot => one_of(["\"MY ROBOT!\"", "\"...Is it fun?\""]),
         Where.Dark => one_of(["\"Good. Hold the torch.\"", "\"Did YOU touch the fuse?\"", "\"You saw NOTHING.\""]),
         Where.Hands => one_of(["\"Is that one mine?\"", "\"Did it rattle? ...No! Bed!\""]),
+        Where.Loaded => one_of(["\"Is that Santa? You have SHRUNK.\"", "\"One of those is mine. I can FEEL it.\""]),
         _ => one_of(["\"And WHAT are you doing up?\"", "\"Is it morning?\"", "\"You get this from your mother.\"", "\"Did you eat my cookie?\""])
     };
+}
+
+shared fn santa_caught(place: Where) -> String {
+    return match place {
+        Where.Loaded => one_of(["\"That is MY job.\"", "\"Giving? On MY night?\""]),
+        Where.Beds => one_of(["\"I know when you are sleeping. You are NOT.\""]),
+        Where.Tree => one_of(["\"I was never here. Neither were you.\"", "\"No peeking. Not even at me.\""]),
+        Where.Fridge => one_of(["\"There is no more cheese. Trust me.\""]),
+        _ => one_of(["\"Ho. Ho. NO.\"", "\"You are on the list now. The OTHER one.\"", "\"I see you when you're sleeping. This is not that.\"", "\"You saw nothing. I saw nothing. Bed.\""])
+    };
+}
+
+// The same of presents that are given rather than looked at.
+shared fn all_given(got: number, many: number) -> String {
+    if got >= many { return one_of(["All six! Santa has COMPETITION.", "Every single one is under the tree. Now sleep. If you can."]); }
+    return got + " of " + many + " are under the tree. " + one_of(["Now sleep. If you can.", "Eyes shut. Eyes SHUT."]);
 }
 
 shared fn got_home(got: number, many: number) -> String {
@@ -114,7 +146,9 @@ shared fn got_home(got: number, many: number) -> String {
 }
 
 // The morning after, more or less.
-shared fn carried_back(dad: bool, got: number) -> String {
+shared fn carried_back(who: number, got: number) -> String {
+    if who == SANTA { return one_of(["Santa carried you back. He smells of cookies.", "Santa carried you back, and tucked you in. Twice.", "You are on the list. He underlined it."]); }
+    let dad = who == DAD;
     var by = "Mom";
     if dad { by = "Dad"; }
     if got == 0.0 { return one_of([by + " carried you back. You never even saw a present.", "Zero presents. One very tired " + by + "."]); }

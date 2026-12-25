@@ -6,6 +6,7 @@
 state Marks {
     var mom: number = -9.0;
     var dad: number = -9.0;
+    var santa: number = -9.0;
 }
 
 // Two marks on the same side stay this far from each other.
@@ -17,17 +18,19 @@ script Overlay {
     var hot: Entity;
     var knob: Entity;
     var knob_hot: Entity;
-    var mom: Entity;
-    var mom_arrow: Entity;
-    var dad: Entity;
-    var dad_arrow: Entity;
+    // Mom, Dad and Santa: their marks, where those point, how high they are and
+    // were, and on which side.
+    var faces: List<Entity> = [];
+    var arrows: List<Entity> = [];
+    var high: List<number> = [-9.0, -9.0, -9.0];
+    var old: List<number> = [-9.0, -9.0, -9.0];
+    var side: List<number> = [0.0, 0.0, 0.0];
     var clock: number = 0.0;
 
     fn start() {
         ring = World.find("stick-ring"); soft = World.find("stick-soft"); hot = World.find("stick-hot");
         knob = World.find("stick-knob"); knob_hot = World.find("stick-knob-hot");
-        mom = World.find("near-mom"); mom_arrow = World.find("near-mom-arrow");
-        dad = World.find("near-dad"); dad_arrow = World.find("near-dad-arrow");
+        for name in ["mom", "dad", "santa"] { faces.push(World.find("near-" + name)); arrows.push(World.find("near-" + name + "-arrow")); }
     }
 
     fn show(e: Entity, on: bool) { if World.is_active(e) != on { World.set_active(e, on); } }
@@ -45,42 +48,48 @@ script Overlay {
             ring.transform.position = at; soft.transform.position = at; hot.transform.position = at;
             knob.transform.position = to; knob_hot.transform.position = to;
         }
-        let was_mom = Marks.mom;
-        let was_dad = Marks.dad;
-        Marks.mom = height(Mom.up, Mom.x, Mom.z);
-        Marks.dad = height(Dad.up, Dad.x, Dad.z);
-        let gap = APART - abs(Marks.mom - Marks.dad);
-        if Marks.mom > -9.0 && Marks.dad > -9.0 && gap > 0.0 && (on_screen(Mom.x, 0.8, Mom.z).x > 0.0) == (on_screen(Dad.x, 0.8, Dad.z).x > 0.0) {
-            // Whoever was the higher one stays that.
-            var up = 1.0;
-            if was_mom > -9.0 && was_dad > -9.0 { if was_mom < was_dad { up = -1.0; } } else if Marks.mom < Marks.dad { up = -1.0; }
-            let middle = (Marks.mom + Marks.dad) * 0.5;
-            Marks.mom = middle + up * APART * 0.5;
-            Marks.dad = middle - up * APART * 0.5;
-        }
-        edge(mom, mom_arrow, Marks.mom, Mom.x, Mom.z, Mom.near);
-        edge(dad, dad_arrow, Marks.dad, Dad.x, Dad.z, Dad.near);
+        find(0.0, Mom.up, Mom.x, Mom.z);
+        find(1.0, Dad.up, Dad.x, Dad.z);
+        find(2.0, Santa.up, Santa.x, Santa.z);
+        // Twice, as whoever is moved up may be in the way of a third.
+        for i in 0..2 { part(0.0, 1.0); part(1.0, 2.0); part(0.0, 2.0); }
+        Marks.mom = high[0]; Marks.dad = high[1]; Marks.santa = high[2];
+        mark(0.0, Mom.near);
+        mark(1.0, Dad.near);
+        mark(2.0, Santa.near);
     }
 
     // Where on the edge somebody's mark goes, if they need one.
-    fn height(up: bool, x: number, z: number) -> number {
-        if !up || !Night.live || Night.paused || away(x, z, Night.x, Night.z) >= 9.0 { return -9.0; }
+    fn find(i: number, up: bool, x: number, z: number) {
+        old[i] = high[i];
+        high[i] = -9.0;
+        if !up || !Night.live || Night.paused || away(x, z, Night.x, Night.z) >= 9.0 { return; }
         let at = on_screen(x, 0.8, z);
-        if abs(at.x) < Viewport.aspect + 0.02 { return -9.0; }
-        return clamp(at.y, -0.62, 0.5);
+        if abs(at.x) < Viewport.aspect + 0.02 { return; }
+        high[i] = clamp(at.y, -0.62, 0.5);
+        side[i] = sign(at.x);
     }
 
-    fn edge(face: Entity, arrow: Entity, py: number, x: number, z: number, near: number) {
-        let on = py > -9.0;
-        show(face, on); show(arrow, on);
+    // Two of them, no nearer to each other than they are large.
+    fn part(i: number, j: number) {
+        let gap = APART - abs(high[i] - high[j]);
+        if high[i] <= -9.0 || high[j] <= -9.0 || gap <= 0.0 || side[i] != side[j] { return; }
+        // Whoever was the higher one stays that.
+        var up = 1.0;
+        if old[i] > -9.0 && old[j] > -9.0 { if old[i] < old[j] { up = -1.0; } } else if high[i] < high[j] { up = -1.0; }
+        let middle = (high[i] + high[j]) * 0.5;
+        high[i] = middle + up * APART * 0.5;
+        high[j] = middle - up * APART * 0.5;
+    }
+
+    fn mark(i: number, near: number) {
+        let on = high[i] > -9.0;
+        show(faces[i], on); show(arrows[i], on);
         if !on { return; }
-        let at = on_screen(x, 0.8, z);
-        let side = Viewport.aspect;
         let s = 0.13 + 0.05 * near + 0.012 * sin(clock * (5.0 + near * 9.0));
-        let px = sign(at.x) * (side - 0.1);
-        face.transform.position = Vec3(px, py, 0.0);
-        face.transform.scale = Vec3(s, s, 1.0);
-        arrow.transform.position = Vec3(sign(at.x) * (side - 0.018), py, 0.0);
-        arrow.transform.rotation_z = -sign(at.x) * PI / 2.0;
+        faces[i].transform.position = Vec3(side[i] * (Viewport.aspect - 0.1), high[i], 0.0);
+        faces[i].transform.scale = Vec3(s, s, 1.0);
+        arrows[i].transform.position = Vec3(side[i] * (Viewport.aspect - 0.018), high[i], 0.0);
+        arrows[i].transform.rotation_z = -side[i] * PI / 2.0;
     }
 }

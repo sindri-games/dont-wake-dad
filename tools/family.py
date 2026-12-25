@@ -1,6 +1,6 @@
 """The family, limb by limb, in their Christmas pyjamas: the five of Family
 Fighter, cut coarser, because here a whole house is drawn around them, and
-Grandma.
+Grandma, and somebody who only comes once a year.
 
 Every limb hangs from the joint at its origin. A head comes in every mood:
 at ease, caught, asleep, wary, happy and mid-blink.
@@ -22,7 +22,8 @@ PAINT = {
     "pink": Paint("#f0407f", 0.7), "pink-d": Paint("#c92764", 0.75), "pink-l": Paint("#ffb3cd", 0.9), "sole": Paint("#fff6ea", 0.8), "creeper": Paint("#49b85a", 0.7), "creeper-d": Paint("#2f8f45", 0.7),
     "ember": Paint("#c25f22", 0.9), "navy": Paint("#1c2749", 0.9), "wool": Paint("#fff6ea", 0.95), "coral": Paint("#ff7259", 0.9), "gold": Paint("#ffc63d", 0.35),
     "line": Paint("#fff3e6", 0.9), "tartan-d": Paint("#8d1a22", 0.9), "slipper": Paint("#3b3440", 0.9), "slipper-m": Paint("#fff0e0", 0.95), "slipper-d": Paint("#e8c9b0", 0.95),
-    "santa": Paint("#d3232c", 0.85), "fluff": Paint("#fffaf4", 1.0),
+    "santa": Paint("#d3232c", 0.85), "fluff": Paint("#fffaf4", 1.0), "beard": Paint("#ece6e2", 0.95), "beard-l": Paint("#fffdf8", 0.95), "boot": Paint("#2b2530", 0.5), "mitten": Paint("#2f7d4f", 0.95),
+    "sack": Paint("#a8713e", 0.95), "glow": Paint("#ffd98a", 0.5, "#ffb648", 2.2),
     "skin-n": Paint("#f6c6ab", 0.6), "silver": Paint("#c9cddd", 0.7), "silver-l": Paint("#eceef6", 0.65), "pearl": Paint("#fff4ec", 0.25),
     "shawl": Paint("#2f9f8c", 0.95), "shawl-l": Paint("#8fe3cd", 0.95), "needle": Paint("#e8dcc8", 0.35),
     "roses": Paint("#a58ce0", 0.9, cloth=cloth.roses(), fine=320),
@@ -335,6 +336,46 @@ def dad(mood):
     return h
 
 
+def santa(mood):
+    """Cheeks like apples, and a beard that has had centuries to grow."""
+    h = Toy()
+    h.ball("skin-m", (0.01, 0.275, 0), (0.57, 0.54, 0.58), n=6, hide=lambda p: p[1] > 0.21 or p[0] < 0 and p[1] < -0.12)
+    for s in (-1, 1):
+        h.ball("skin-m", (-0.01, 0.25, s * 0.29), (0.1, 0.15, 0.08), n=3)
+        h.ball("rosy", (0.232, 0.205, s * 0.165), (0.1, 0.105, 0.125), n=3)
+        h.tube("beard-l", [(0.318, 0.172, s * 0.008), (0.325, 0.162, s * 0.06), (0.3, 0.142, s * 0.125), (0.262, 0.15, s * 0.182), (0.24, 0.196, s * 0.212)], [0.042, 0.05, 0.042, 0.024, 0.006], n=6)
+    brows(h, "beard-l", mood, [(0.276, 0.402, 0.045), (0.275, 0.412, 0.1), (0.243, 0.388, 0.17)], [0.022, 0.03, 0.012], True)
+    eyes(h, mood, 0.274, 0.305, 0.094, 0.07, True)
+    h.ball("rosy", (0.33, 0.238, 0), (0.12, 0.112, 0.125), n=4)
+    if mood == "-oh":
+        h.ball("mouth", (0.298, 0.088, 0), (0.06, 0.09, 0.115), n=4)
+    elif mood == "-happy":
+        laugh(h, 0.3, 0.105, 0.14)
+    else:
+        h.ball("lip", (0.3, 0.098, 0), (0.05, 0.036, 0.085), n=3)
+    # The beard: a bib from ear to ear, and curls all along it.
+    h.ball("beard-l", (0.1, 0.03, 0), (0.42, 0.44, 0.6), n=5, warp=lambda p: (p[0] * (1 - max(0, -p[1]) * 0.5), p[1] * (1.5 if p[1] < 0 else 1), p[2] * (1 - max(0, -p[1]) * 1.4)),
+           hide=lambda p: p[1] > 0.08 or p[0] < -0.16)
+    for k in range(9):
+        t = (k - 4) / 4
+        x, z = 0.275 - abs(t) ** 1.7 * 0.2, t * 0.25
+        long = 0.29 - abs(t) ** 1.5 * 0.17
+        h.tube(("beard-l", "beard")[k % 2], [(x - 0.02, 0.06, z), (x + 0.02, -0.03, z * 0.98), (x, -long * 0.72, z * 0.78), (x + 0.03, -long, z * 0.6), (x + 0.055, -long + 0.05, z * 0.56)],
+               [0.045, 0.066, 0.062, 0.04, 0.01], n=6)
+    # What is left of his hair keeps his neck warm.
+    h.ball("beard", (-0.06, 0.24, 0), (0.55, 0.5, 0.63), n=5, warp=lambda p: (min(p[0], 0.1 - max(0, 0.1 - p[1]) * 0.35), p[1], p[2]), hide=lambda p: p[1] > 0.2)
+    for k in range(9):
+        t = (k / 8 - 0.5) * 2.7
+        x, z = -math.cos(t) * 0.27 - 0.05, math.sin(t) * 0.3
+        h.tube(("beard", "beard-l")[k % 2], [(x * 0.9, 0.18, z * 0.95), (x, 0.06, z), (x * 1.16, 0.0 + 0.02 * (k % 2), z * 1.1)], [0.07, 0.066, 0.012], n=5)
+    rim = [(0.0 + math.cos(math.tau * (k % 14) / 14) * 0.285, 0.462 + math.cos(math.tau * (k % 14) / 14) * 0.02, math.sin(math.tau * (k % 14) / 14) * 0.29) for k in range(15)]
+    h.tube("fluff", rim, 0.06, n=7)
+    h.tube("santa", [(0.0, 0.46, 0), (-0.012, 0.55, 0.0), (-0.035, 0.64, -0.012), (-0.07, 0.715, -0.045), (-0.11, 0.758, -0.105), (-0.14, 0.755, -0.18), (-0.158, 0.7, -0.255), (-0.165, 0.615, -0.305), (-0.165, 0.53, -0.33)],
+           [0.28, 0.268, 0.234, 0.185, 0.14, 0.109, 0.082, 0.058, 0.036], n=16)
+    h.ball("fluff", (-0.165, 0.475, -0.34), 0.14, n=3)
+    return h
+
+
 # --- Bodies ------------------------------------------------------------------------
 
 def child(stuff, edge, button, high, wide, hips, arm, leg, fore, shin, palm):
@@ -407,6 +448,7 @@ class Figure:
 
 MOM = Figure(((-0.26, 0.392), (-0.1, 0.376), (0.02, 0.362), (0.14, 0.35), (0.27, 0.345), (0.4, 0.343), (0.52, 0.318), (0.61, 0.262), (0.68, 0.18), (0.73, 0.12)), 0.88, 1.04, "skin-m")
 NAN = Figure(((-0.22, 0.405), (-0.1, 0.4), (0.02, 0.39), (0.14, 0.375), (0.27, 0.36), (0.38, 0.335), (0.47, 0.29), (0.55, 0.21), (0.6, 0.14), (0.63, 0.11)), 0.9, 1.0, "skin-n")
+SANTA = Figure(((-0.3, 0.43), (-0.16, 0.452), (0.0, 0.468), (0.16, 0.47), (0.3, 0.452), (0.44, 0.415), (0.56, 0.36), (0.67, 0.275), (0.75, 0.19), (0.81, 0.13)), 1.0, 1.02, "skin-m")
 DAD = Figure(((-0.24, 0.352), (-0.1, 0.335), (0.1, 0.325), (0.3, 0.336), (0.45, 0.348), (0.57, 0.332), (0.67, 0.262), (0.74, 0.18), (0.79, 0.12)), 0.84, 1.08, "skin-d")
 
 
@@ -502,12 +544,56 @@ def nightgown():
     return {"hips": hips, "body": body, "arm": arm, "hand": hand, "thigh": thigh, "foot": foot, "knitting": knitting}
 
 
-HEADS = {"agnes": agnes, "amund": amund, "alma": alma, "mom": mom, "dad": dad, "nan": nan}
+def suit():
+    """The red one, for work, and the socks he hopes that nobody will see."""
+    on, top, low = SANTA.on, SANTA.top, SANTA.low
+    hips, body, arm, hand, thigh, foot, sack, lantern = (Toy() for _ in range(8))
+    hips.soft("santa", (0, -0.05, 0), (0.6, 0.32, 0.72), 0.15)
+    body.surface("santa", [[on(math.tau * k / 24, top + (low - top) * j / 11) for k in range(25)] for j in range(12)])
+    body.tube("fluff", [on(math.tau * (k % 18) / 18, low + 0.02, 0.005) for k in range(19)], 0.055, n=6)
+    body.tube("fluff", [on(0, y, 0.0) for y in (low + 0.03, -0.1, 0.05, 0.2, 0.35, 0.48, 0.6)], 0.042, n=6)
+    # A belt that has seen better days.
+    belt = (0.1, 0.0)
+    body.surface("boot", [[on(math.tau * k / 24, y, 0.022) for k in range(25)] for y in belt])
+    for y in belt:
+        body.tube("boot", [on(math.tau * (k % 24) / 24, y, 0.012) for k in range(25)], 0.014, n=4)
+    x = on(0, 0.05, 0.05)[0]
+    body.soft("gold", (x, 0.05, 0), (0.03, 0.16, 0.18), 0.02), body.soft("boot", (x + 0.012, 0.05, 0), (0.02, 0.095, 0.11), 0.01)
+    body.limb("fluff", (0.0, top - 0.06, 0), (0.0, top + 0.02, 0), 0.17, n=12)
+    arm.limb("santa", (0, 0, 0), (0, -0.28, 0), 0.142, 0.125)
+    hand.limb("santa", (0, 0, 0), (0, -0.22, 0), 0.125, 0.112), hand.limb("fluff", (0, -0.235, 0), (0, -0.262, 0), 0.128)
+    hand.ball("mitten", (0, -0.375, 0), (0.18, 0.2, 0.165)), hand.limb("mitten", (0.05, -0.345, 0.02), (0.105, -0.385, 0.02), 0.043, 0.036)
+    thigh.limb("santa", (0, 0, 0), (0, -0.33, 0), 0.185, 0.158)
+    foot.limb("santa", (0, 0, 0), (0, -0.06, 0), 0.158, 0.15)
+    foot.limb("fluff", (0, -0.09, 0), (0, -0.115, 0), 0.158)
+    # Stripes, a hole, and a toe.
+    foot.limb("wool", (0, -0.12, 0), (0, -0.36, 0), 0.112, 0.1)
+    for y in (-0.19, -0.26, -0.33):
+        foot.limb("coral", (0, y, 0), (0, y - 0.014, 0), 0.113 + (y + 0.19) * 0.06)
+    foot.ball("wool", (0.07, -0.385, 0), (0.39, 0.145, 0.22)), foot.ball("coral", (0.19, -0.386, 0), (0.17, 0.132, 0.2), n=3), foot.ball("skin-m", (0.268, -0.388, -0.045), (0.07, 0.07, 0.072), n=2)
+    # On his back, for the time being.
+    sack.ball("sack", (-0.62, 0.24, -0.06), (0.62, 0.78, 0.86), n=5, warp=lambda p: (p[0], p[1] * (1.0 if p[1] < 0 else 1.05), p[2] * (1 - max(0, p[1]) * 0.8)))
+    sack.tube("sack", [(-0.58, 0.6, -0.16), (-0.42, 0.76, -0.26), (-0.18, 0.83, -0.33), (-0.02, 0.8, -0.35)], [0.17, 0.09, 0.07, 0.09], n=8)
+    sack.tube("gold", [(-0.42 + math.cos(math.tau * (k % 10) / 10) * 0.06, 0.755 + math.cos(math.tau * (k % 10) / 10) * -0.06, -0.26 + math.sin(math.tau * (k % 10) / 10) * 0.1) for k in range(11)], 0.02, n=4)
+    for x, y, z, w, tilt, colour in ((-0.86, 0.34, 0.2, 0.2, 14, "coral"), (-0.9, 0.12, -0.2, 0.22, -20, "creeper"), (-0.78, 0.5, -0.2, 0.18, 30, "gold")):
+        sack.soft(colour, (x, y, z), (w * 0.6, w, w), 0.02, turn=(tilt, 0, 0))
+    # A lantern, which hangs from its ring.
+    lantern.tube("boot", [(math.cos(math.pi * k / 8) * 0.075, 0.0 + math.sin(math.pi * k / 8) * 0.09, 0) for k in range(9)], 0.0095, n=4)
+    lantern.lathe("boot", (0, 0, 0), [(0.0, 0.045), (0.035, 0.035), (0.05, 0.0), (0.105, -0.025), (0.105, -0.045), (0.0, -0.05)], n=10)
+    lantern.lathe("boot", (0, 0, 0), [(0.0, -0.215), (0.105, -0.218), (0.115, -0.26), (0.0, -0.262)], n=10)
+    lantern.lathe("glow", (0, 0, 0), [(0.0, -0.048), (0.074, -0.052), (0.088, -0.13), (0.074, -0.214), (0.0, -0.218)], n=10)
+    for k in range(4):
+        a = math.tau * (k + 0.5) / 4
+        lantern.limb("boot", (math.cos(a) * 0.095, -0.04, math.sin(a) * 0.095), (math.cos(a) * 0.095, -0.22, math.sin(a) * 0.095), 0.0095, n=4)
+    return {"hips": hips, "body": body, "arm": arm, "hand": hand, "thigh": thigh, "foot": foot, "sack": sack, "lantern": lantern}
+
+
+HEADS = {"agnes": agnes, "amund": amund, "alma": alma, "mom": mom, "dad": dad, "nan": nan, "santa": santa}
 
 
 def models():
     out = {}
-    for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD), "nan": nightgown()}).items():
+    for who, parts in (children() | {"mom": pyjamas(MOM), "dad": pyjamas(DAD), "nan": nightgown(), "santa": suit()}).items():
         out |= {f"{who}-{name}": part for name, part in parts.items()}
         out |= {f"{who}-head{mood}": HEADS[who](mood) for mood in MOODS}
     return out

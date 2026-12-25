@@ -450,6 +450,165 @@ fn a_noise_takes_him_away_from_the_fuse() {
     assert!(!until(&mut night, 4.0, |n| n.is("Power.blaze")), "the lights come on by themselves");
 }
 
+/// The 24th, with Amund in bed as far as anybody can tell.
+fn christmas_eve() -> Night {
+    let mut night = Night::begin(7, 1);
+    night.play(0.3);
+    assert!(night.is("Santa.up") && night.is("Night.giving"), "it is not Christmas");
+    night
+}
+
+/// Whether nobody who walks about is anywhere near.
+fn alone(night: &Night, [x, z]: [f32; 2]) -> bool {
+    let far = |who: &str| (night.get(&format!("{who}.x")) - x).hypot(night.get(&format!("{who}.z")) - z);
+    house::WALKERS.iter().all(|who| !night.is(&format!("{who}.up")) || far(who) > 4.0)
+}
+
+/// Picks up as many of the presents as asked, wherever they are, and goes back
+/// to bed with them.
+fn fetch(night: &mut Night, many: usize) {
+    let treats = &night.tonight().treats;
+    for [x, z] in treats.iter().filter(|t| t[0] >= 0.0).take(many) {
+        let load = night.get("Night.load");
+        assert!(until(night, 60.0, |n| alone(n, [*x, *z])), "somebody is always there");
+        night.put_child(*x, *z);
+        assert!(until(night, 1.6, |n| n.get("Night.load") > load), "it stays where it is");
+        night.put_child(2.5, 3.6);
+        night.play(0.1);
+    }
+}
+
+/// Puts down what they carry, as soon as Santa is out of the way.
+fn give(night: &mut Night) {
+    let [x, z, _] = house().give;
+    assert!(until(night, 60.0, |n| alone(n, [x, z])), "somebody is always there");
+    night.put_child(x, z + 0.8);
+    assert!(until(night, 3.0, |n| n.get("Night.load") == 0.0), "nothing is put down");
+    night.put_child(2.5, 2.6);
+    night.play(0.2);
+}
+
+/// Somewhere to stand so far from Santa, with nothing in between, and as much
+/// behind him as there is room for.
+fn behind_santa(night: &Night, far: f32) -> [f32; 2] {
+    let (at, yaw) = ([night.get("Santa.x"), night.get("Santa.z")], night.get("Santa.yaw"));
+    let round = [180.0, 150.0, 210.0, 120.0, 240.0, 90.0, 270.0_f32].map(|a| (yaw + a).to_radians());
+    let spots = round.map(|a| [at[0] + a.cos() * far, at[1] - a.sin() * far]);
+    let indoors = |p: &[f32; 2]| p[0] > 0.5 && p[0] < 14.5 && p[1] > 0.5 && p[1] < 10.5;
+    let free = |p: &[f32; 2]| indoors(p) && house().in_view(at, *p) && !house().is_solid(*p, 0.4);
+    spots.into_iter().find(free).expect("room behind him")
+}
+
+#[test]
+fn santa_hears_nothing_and_sees_all_round_him() {
+    let mut night = christmas_eve();
+    // Running on the spot behind him, just out of the light of his lantern.
+    night.push(0.0, 1.0);
+    for _ in 0..90 {
+        let [x, z] = behind_santa(&night, 3.0);
+        night.put_child(x, z);
+        night.step();
+        assert!(night.get("Night.speed") > 1.4, "nobody runs");
+        assert!(night.get("Santa.sure") == 0.0 && night.get("Santa.mode") < 4.0, "he noticed");
+    }
+    // And in the light of it, behind his back all the same.
+    night.push(0.0, 0.0);
+    let [x, z] = behind_santa(&night, 1.6);
+    night.put_child(x, z);
+    assert!(until(&mut night, 1.0, |n| n.get("Santa.sure") > 0.2), "he sees nothing");
+}
+
+#[test]
+fn whoever_santa_catches_goes_back_to_bed_as_well() {
+    let mut night = christmas_eve();
+    let caught = |n: &Night| !n.is("Night.live");
+    while !caught(&night) && night.time < 12.0 {
+        night.put_child(night.get("Santa.x"), night.get("Santa.z") + 0.9);
+        night.step();
+    }
+    assert_eq!(night.ending(), Ending::Santa);
+    assert!(until(&mut night, 4.0, |n| n.is("Night.carried")), "he left them there");
+    night.play(3.0);
+    night.press(Key::Enter);
+    night.play(1.0);
+    let santa = [night.get("Santa.x"), night.get("Santa.z")];
+    assert!((santa[0] - 2.5).abs() < 1.2 && santa[1] < 2.6, "{santa:?}");
+}
+
+#[test]
+fn only_what_is_under_the_tree_has_been_given() {
+    let mut night = christmas_eve();
+    let need = night.tonight().need;
+    fetch(&mut night, need);
+    assert_eq!((night.get("Night.load"), night.get("Night.got")), (need as f32, 0.0));
+    night.put_child(2.5, 2.6);
+    night.play(0.5);
+    assert!(night.is("Night.live"), "all of it is still in their arms");
+    give(&mut night);
+    assert_eq!((night.get("Night.got"), night.ending()), (need as f32, Ending::Home));
+}
+
+#[test]
+fn a_big_pile_rustles_and_a_small_one_does_not() {
+    // On tiptoe on bare boards, half a metre in front of Dad.
+    let wakes = |many: usize| {
+        let mut night = christmas_eve();
+        fetch(&mut night, many);
+        night.set("Night.wake", 0.0);
+        night.put_child(12.9, 5.0);
+        let mut most = 0.0_f32;
+        for turn in 0..8 {
+            night.push(0.0, if turn % 2 == 0 { 0.6 } else { -0.6 });
+            night.play(0.45);
+            most = most.max(night.get("Night.wake"));
+        }
+        most
+    };
+    assert_eq!(wakes(2), 0.0);
+    assert!(wakes(5) > 0.0, "he hears nothing");
+}
+
+#[test]
+fn whoever_is_caught_with_presents_starts_again_without() {
+    let mut night = christmas_eve();
+    fetch(&mut night, 2);
+    let [x, z] = [night.get("Mom.goal_x"), night.get("Mom.goal_z")];
+    night.put_child(x, z + 0.1);
+    assert!(until(&mut night, MOM_CATCHES, |n| !n.is("Night.live")), "she walked past");
+    night.play(6.0);
+    night.press(Key::Enter);
+    night.play(6.5);
+    assert!(night.is("Night.live"), "no new night");
+    assert_eq!((night.get("Night.load"), night.get("Night.got"), night.get("Night.taken")), (0.0, 0.0, 0.0));
+}
+
+#[test]
+fn after_christmas_eve_comes_the_morning() {
+    let mut night = christmas_eve();
+    // By then every door is open.
+    night.set("Won.doors", 8.0);
+    fetch(&mut night, 3);
+    give(&mut night);
+    assert_eq!((night.ending(), night.get("Night.got")), (Ending::Home, 3.0));
+    night.play(4.5);
+    night.press(Key::Enter);
+    night.play(0.5);
+    assert!(night.is("Morning.on") && !night.is("Morning.done"), "nobody wakes up");
+    // Everybody looks at what they got, and that is that.
+    assert!(until(&mut night, 40.0, |n| n.is("Morning.done")), "it goes on for ever");
+    night.play(1.0);
+    night.press(Key::Enter);
+    night.play(0.5);
+    assert!(!night.is("Morning.on"));
+    // Back at the calendar, from where any night can be had again.
+    assert_eq!(night.get("Night.n"), 7.0);
+    night.press(Key::ArrowLeft);
+    night.press(Key::Enter);
+    night.play(6.5);
+    assert!(night.is("Night.live") && !night.is("Santa.up"));
+    assert_eq!(night.get("Night.n"), 6.0);
+}
+
 /// Somebody who knows the house gets home as any of the three.
 fn can_be_won(n: usize) {
     std::thread::scope(|scope| {
@@ -466,4 +625,4 @@ macro_rules! nights_can_be_won {
     ($($name:ident: $n:expr),*) => { $(#[test] fn $name() { can_be_won($n) })* };
 }
 
-nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5, the_23rd_can_be_won: 6);
+nights_can_be_won!(the_17th_can_be_won: 0, the_18th_can_be_won: 1, the_19th_can_be_won: 2, the_20th_can_be_won: 3, the_21st_can_be_won: 4, the_22nd_can_be_won: 5, the_23rd_can_be_won: 6, the_24th_can_be_won: 7);

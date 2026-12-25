@@ -5,9 +5,9 @@
 event Say(who: number, words: String, hold: number);
 
 const SPEAKERS: number = 7.0;
-// How wide a letter is and how high a line, as in tools/ui.py, the paper round
+// How large a letter is and how high a line, as in tools/ui.py, the paper round
 // them, and how far the tail sticks out.
-const LETTER: number = 0.0262;
+const LETTER: number = 0.054;
 const LINE: number = 0.061;
 const PAPER: number = 0.036;
 const TAIL: number = 0.03;
@@ -41,16 +41,31 @@ script Talk {
 
     on Say(who, what, hold) {
         Ui.set_text(words[who], what);
-        // About as wide as the longer of its lines.
-        var long = what.length;
+        // As wide as the longer of its lines.
+        var long = 0.0;
+        var line = 0.0;
         high[who] = LINE + PAPER;
         for i in 0..what.length {
-            if what.slice(i, i + 1.0) == "\n" { long = max(i, what.length - i - 1.0); high[who] = LINE * 2.0 + PAPER; }
+            let c = what.slice(i, i + 1.0);
+            if c == "\n" { line = 0.0; high[who] += LINE; } else { line += width_of(c); }
+            long = max(long, line);
         }
         wide[who] = long * LETTER + PAPER * 2.0;
         left[who] = hold;
         age[who] = 0.0;
         put(who);
+    }
+
+    // By and large, as Lilita One has them.
+    fn width_of(c: String) -> number {
+        if c == " " { return 0.19; }
+        if ".,:;!'jil".contains(c) { return 0.28; }
+        if "tfrc1()IL".contains(c) { return 0.41; }
+        if "CZPRBYDKGU?d02346789".contains(c) { return 0.6; }
+        if "HNAVXOQ&".contains(c) { return 0.67; }
+        if "wm".contains(c) { return 0.77; }
+        if "MW".contains(c) { return 0.93; }
+        return 0.52;
     }
 
     fn put(i: number) {
@@ -62,14 +77,23 @@ script Talk {
         var heard = true;
         if i == MOM { x = Mom.x; z = Mom.z; y = 2.4; }
         else if i == DAD { x = Dad.x; z = Dad.z; y = 2.55; if !Dad.up { y = 2.2; heard = false; } }
+        else if i == SANTA { x = Santa.x; z = Santa.z; y = 2.85; }
         else if i == NAN { x = 12.2; z = 7.85; y = 2.15; heard = Nan.awake || Nan.sure >= 1.0; }
         else if i == RABBIT { x = Rabbits.x; z = Rabbits.z; y = 1.0; }
         else if i == DUSTIN { x = Dustin.x; z = Dustin.z; y = 0.4; heard = false; if Night.riding { y = 1.5 + Night.kid * 0.13; } }
+        if Morning.on {
+            // Seen more from the side, so further up; and she is in his chair,
+            // and he is in the chimney.
+            y += 0.3;
+            if i == NAN { x = 11.95; z = 4.9; y = 1.95; }
+            if i == SANTA { x = 14.0; y = 1.5; }
+            if i == DUSTIN { y = Morning.hats; }
+        }
         var at = on_screen(x, y, z);
         let side = Viewport.aspect;
         // Out of the mark at the edge, if there is one.
         var mark = -9.0;
-        if i == MOM { mark = Marks.mom; } else if i == DAD { mark = Marks.dad; }
+        if i == MOM { mark = Marks.mom; } else if i == DAD { mark = Marks.dad; } else if i == SANTA { mark = Marks.santa; }
         if mark > -9.0 { at = Vec2(sign(at.x) * (side - 0.1), mark + 0.1); }
         let past = abs(at.x) - side;
         if past > 0.12 && !(heard && Night.live && away(x, z, Night.x, Night.z) < 9.0) { show(i, false, false); return; }
@@ -78,7 +102,7 @@ script Talk {
         let s = max(0.01, (grow + sin(grow * PI) * 0.18) * clamp(left[i] / 0.1, 0.0, 1.0));
         let half = wide[i] * 0.5;
         let px = clamp(at.x, min(0.0, half + 0.02 - side), max(0.0, side - half - 0.02));
-        let py = clear(i, px, clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, 0.56));
+        let py = clear(i, px, clamp(at.y + TAIL + high[i] * 0.5 + min(age[i], 3.0) * 0.006, -0.9, roof()));
         xs[i] = px; ys[i] = py;
         show(i, true, s > 0.8);
         sheets[i].transform.position = Vec3(px, py, 0.0);
@@ -89,6 +113,9 @@ script Talk {
         tails[i].transform.scale = Vec3(0.07 * s, 0.07 * s, 1.0);
     }
 
+    // Below whatever is written across the top.
+    fn roof() -> number { if Morning.on { return 0.88; } return 0.56; }
+
     // Not over what somebody else is still saying: above it, or below it where
     // there is no room.
     fn clear(i: number, px: number, wanted: number) -> number {
@@ -98,7 +125,7 @@ script Talk {
             let gap = (high[i] + high[j]) * 0.5 + 0.02;
             if abs(px - xs[j]) > (wide[i] + wide[j]) * 0.5 || abs(py - ys[j]) > gap { continue; }
             py = ys[j] + gap;
-            if py > 0.56 { py = ys[j] - gap; }
+            if py > roof() { py = ys[j] - gap; }
         }
         return py;
     }

@@ -129,12 +129,19 @@ def screens():
     s.disc("stick-ring", 0.44, [*pale, 0.1], [*pale, 0.4], 91), s.disc("stick-hot", 0.44, [*warm, 0.2], [*warm, 0.9], 91)
     s.disc("stick-soft", 0.44 * 0.66, [*pale, 0.1], [*pale, 0.35], 92, width=0.02)
     s.disc("stick-knob", 0.15, [*pale, 0.8], [1, 1, 1, 1], 93), s.disc("stick-knob-hot", 0.17, [*warm, 0.95], [1, 0.85, 0.6, 1], 93)
-    for who, ring in (("mom", [1.0, 0.72, 0.25, 1]), ("dad", [1.0, 0.4, 0.35, 1])):
+    for who, ring in (("mom", [1.0, 0.72, 0.25, 1]), ("dad", [1.0, 0.4, 0.35, 1]), ("santa", [0.9, 0.12, 0.16, 1])):
         s.disc(f"near-{who}-arrow", 0.07, ring, ring, 94, kind="polygon", count=3), s.face(f"near-{who}", f"face-{who}", 0.14, 95)
 
     # The child, Mom, Dad, Grandma, Santa, Dustin and the monitor.
     for i, paper in enumerate(("#ffffff", "#ffeccb", "#dfe8ff", "#f0dcff", "#ffd3cf", "#c4f4ff", "#d8f7d0")):
         s.bubble(i, paper)
+
+    root = s.screen("morning")
+    s.image("morning-top", "shade-down", root, layer=80, off=True), s.image("morning-low", "shade-up", root, layer=80, off=True)
+    s.box("morning-title-box", root, layer=120, off=True), s.text("morning-title", "MERRY CHRISTMAS!", "morning-title-box", layer=122, outline=0.012)
+    s.box("morning-tally", root, layer=120, off=True), s.image("morning-tally-star", "star-on", "morning-tally", layer=121), s.text("morning-stars", "", "morning-tally", layer=122)
+    s.box("morning-line-box", root, layer=120, off=True), s.text("morning-line", "", "morning-line-box", font=BODY, layer=122, outline=0.003)
+    s.button("morning-on", "CALENDAR", root), s.button("morning-out", "SOMEBODY ELSE", root, ("plain",))
 
     root = s.screen("pause")
     s.box("pause-dim", root, layer=300)

@@ -1,0 +1,300 @@
+// What only happens on Christmas Eve, and on the morning after it: soot, a heap
+// of presents that was not there before, and everybody under one tree.
+
+// Whether it is morning, whether all has been said, which of the child's own
+// presents got there, as marks, and how high Dustin's hats are stacked.
+state Morning {
+    var on: bool = false;
+    var done: bool = false;
+    var given: number = 0.0;
+    var hats: number = 0.45;
+}
+
+// How much of it.
+event Soot(much: number);
+// Santa has been at the tree.
+event Heap();
+event Dawn();
+
+const PUFFS: number = 8.0;
+const FALLS: number = 0.95;
+
+script Yule {
+    var puffs: List<Entity> = [];
+    var at: List<Vec3> = [];
+    var way: List<Vec3> = [];
+    var age: List<number> = [];
+    var big: List<number> = [];
+    var next: number = 0.0;
+    var heap: Entity;
+    var cookie: Entity;
+    var grown: number = 1.0;
+    var smoke: number = 0.0;
+    var clock: number = 0.0;
+    var mine: List<Entity> = [];
+    var ux: List<number> = [];
+    var uz: List<number> = [];
+    // What there is to say, how far they are, and for how much longer.
+    var beats: List<number> = [];
+    var beat: number = 0.0;
+    var said: number = 0.0;
+    var held: bool = false;
+    var ran: number = 0.0;
+    // The present on its way to somebody, since when, and how many have been.
+    var tossed: number = -1.0;
+    var flight: number = 0.0;
+
+    fn start() {
+        for i in 0..PUFFS { puffs.push(World.find("soot-" + i)); at.push(Vec3(0.0, 0.0, 0.0)); way.push(Vec3(0.0, 0.0, 0.0)); age.push(-1.0); big.push(1.0); }
+        heap = World.find("heap"); cookie = World.find("santa-cookie");
+        ux = under_x(); uz = under_z();
+        for i in 0..ux.length { mine.push(World.find("mine-" + i)); }
+    }
+
+    on NightFalls() {
+        clock = 0.0;
+        World.set_active(cookie, night_santa(Night.n));
+        World.set_active(heap, false);
+        for i in 0..PUFFS { age[i] = -1.0; World.set_active(puffs[i], false); }
+        for name in ["mom", "dad", "nan", "trail", "dustin", "dog"] { World.set_active(World.find("got-" + name), false); }
+        World.set_active(World.find("nan-knitting"), true);
+        heap.transform.position = Vec3(14.36, 0.0, 0.78);
+        tossed = -1.0;
+        // Once the evening is over, what was given stays given.
+        if Night.opening { Morning.given = 0.0; }
+    }
+
+    on Laid(which) { Morning.given += mark_of(which); }
+
+    // --- Soot -------------------------------------------------------------------------
+
+    fn puff(from: Vec3, to: Vec3, size: number) {
+        let i = next;
+        next = (next + 1.0) % PUFFS;
+        at[i] = from; way[i] = to; big[i] = size; age[i] = 0.0;
+        World.set_active(puffs[i], true);
+        drift(i, 0.0);
+    }
+
+    fn drift(i: number, dt: number) {
+        age[i] += dt;
+        let k = age[i] / 1.05;
+        if k >= 1.0 { age[i] = -1.0; World.set_active(puffs[i], false); return; }
+        way[i] = way[i] * exp(-dt * 2.6);
+        at[i] = at[i] + way[i] * dt;
+        // Out at once, and then a good while about disappearing.
+        let s = big[i] * (1.0 - exp(-k * 16.0)) * (1.0 - k * k) * 1.5;
+        puffs[i].transform.position = Vec3(at[i].x, max(0.12, at[i].y), at[i].z);
+        puffs[i].transform.rotation = turned(0.0, i * 77.0 + k * 90.0, 0.0);
+        puffs[i].transform.scale = Vec3(s, s, s);
+    }
+
+    on Soot(much) {
+        for i in 0..much { puff(Vec3(14.45, 0.45, 5.4), Vec3(Random.range(-4.4, -1.0), Random.range(0.4, 3.0), Random.range(-2.2, 2.2)), Random.range(0.8, 1.6)); }
+    }
+
+    // --- Santa has been here --------------------------------------------------------------
+
+    on Heap() {
+        World.set_active(heap, true);
+        grown = 0.0;
+        Audio.play("audio/magic.wav", clamp(1.1 - away(13.6, 1.5, Night.x, Night.z) * 0.09, 0.15, 0.7));
+    }
+
+    fn update(dt: number) {
+        if Night.paused { return; }
+        clock += dt;
+        for i in 0..PUFFS { if age[i] >= 0.0 { drift(i, dt); } }
+        if grown < 1.0 {
+            grown = min(1.0, grown + dt * 2.2);
+            let s = max(0.01, grown + sin(grown * PI) * 0.22);
+            heap.transform.scale = Vec3(s, s, s);
+        }
+        // Still smoking.
+        if Night.opening && Santa.mode != Mode.Away && clock > FALLS && clock < 3.6 {
+            smoke -= dt;
+            if smoke <= 0.0 { smoke = 0.24; puff(Vec3(Santa.x + 0.1, 0.9, Santa.z - 0.35), Vec3(Random.range(0.0, 0.5), 1.5, -0.3), 0.42); }
+        }
+        if Morning.on { tell(dt); }
+    }
+
+    // --- The morning after --------------------------------------------------------------------
+
+    fn stand(who: String, x: number, z: number, yaw: number, pose: Pose, face: Face) {
+        let body = World.find(who);
+        World.set_active(body, true);
+        let me = Person.on(body);
+        me.lying(false);
+        me.x = x; me.y = 0.0; me.z = z; me.yaw = yaw; me.facing = yaw; me.look = 0.0;
+        me.pose = pose; me.face = face; me.speed = 0.0; me.snap = true;
+    }
+
+    on Dawn() {
+        Night.snoring = false;
+        stand("dad", 11.2, 2.45, -76.0, Pose.Yawn, Face.Asleep);
+        stand("mom", 12.05, 2.25, -84.0, Pose.Cross, Face.Happy);
+        // In the good chair, now that nobody is asleep in it.
+        stand("nan", 11.82, 4.9, -22.0, Pose.Knit, Face.Happy);
+        Person.on(World.find("nan")).y = 0.05;
+        Person.on(World.find("nan")).look = -42.0;
+        World.set_active(World.find("nan-knitting"), false);
+        World.set_active(World.find("santa"), false);
+        for name in ["mom", "dad", "santa"] { for thing in ["torch", "flashlight", "sight", "ask", "alarm"] { World.set_active(World.find(name + "-" + thing), false); } }
+        for i in 0..3 { stand(kid_name(i), 9.0, 5.5, 0.0, Pose.Run, Face.Happy); }
+        World.set_active(heap, true);
+        heap.transform.scale = Vec3(1.0, 1.0, 1.0);
+        heap.transform.position = Vec3(14.24, 0.0, 3.7);
+        grown = 1.0;
+        for i in 0..mine.length {
+            World.set_active(mine[i], marked(Morning.given, i));
+            mine[i].transform.position = Vec3(ux[i], 0.0, uz[i]);
+            mine[i].transform.rotation = turned(0.0, i * 47.0 - 60.0, 0.0);
+            mine[i].transform.scale = Vec3(1.0, 1.0, 1.0);
+        }
+        // Where everybody is, for whoever wants to know what they say.
+        Mom.x = 12.05; Mom.z = 2.25; Dad.x = 11.2; Dad.z = 2.45; Dad.up = true; Santa.x = 14.4; Santa.z = 5.4;
+        let dog = Dog.on(World.find("dog"));
+        dog.x = 12.62; dog.z = 4.2; dog.yaw = -24.0; dog.up = true;
+        Morning.hats = 0.45;
+        Morning.done = false;
+        // What they say first, what each of them got, and what comes of it all.
+        beats = [0.0, 1.0, 2.0];
+        for i in [0.0, 2.0, 3.0, 4.0, 1.0, 5.0] { if marked(Morning.given, i) { beats.push(10.0 + i); } }
+        for b in [3.0, 4.0, 5.0, 6.0, 7.0] { beats.push(b); }
+        beat = -1.0;
+        said = 0.0;
+        ran = 0.0;
+        tossed = -1.0;
+        held = true;
+        Shot.close = 0.0;
+    }
+
+    fn look_at(x: number, z: number, close: number) { Shot.x = x; Shot.z = z; Shot.close = close; }
+
+    // Children, at the best moment of the year.
+    fn run_in(dt: number) {
+        ran += dt;
+        for i in 0..3 {
+            let me = Person.on(World.find(kid_name(i)));
+            // Whoever was up all night is first.
+            let n = (i - Night.kid + 3.0) % 3.0;
+            var to = Vec2(13.1, 3.6);
+            if n == 1.0 { to = Vec2(12.4, 3.25); }
+            if n == 2.0 { to = Vec2(13.72, 3.25); }
+            let corner = Vec2(10.85, 3.95);
+            let start = Vec2(9.0 - n * 0.7, 5.5);
+            let first = start.distance(corner);
+            let along = max(0.0, ran - n * 0.12) * 4.3;
+            let there = along >= first + corner.distance(to);
+            var here = to;
+            if along < first { here = start + (corner - start) * (along / first); me.yaw = heading(corner.x - start.x, corner.y - start.y); }
+            else if !there { here = corner + (to - corner) * ((along - first) / corner.distance(to)); me.yaw = heading(to.x - corner.x, to.y - corner.y); }
+            else if me.speed > 0.0 { me.speed = 0.0; me.pose = Pose.Cheer; me.yaw = 90.0 - (n - 0.5) * 24.0; }
+            if !there { me.speed = 4.3; me.pose = Pose.Run; }
+            me.x = here.x; me.z = here.y;
+            if n == 0.0 { Night.x = here.x; Night.z = here.y; }
+        }
+    }
+
+    fn tell(dt: number) {
+        run_in(dt);
+        toss(dt);
+        said -= dt;
+        if beat >= beats.length { return; }
+        // A tap is as good as a pause.
+        let tapped = Stick.held && !held || Input.Keyboard.just_pressed("Enter") || Input.Keyboard.just_pressed("Space");
+        held = Stick.held;
+        if beat < 0.0 && ran < 0.55 { return; }
+        if said > 0.0 && !(tapped && beat > 0.0 && tossed < 0.0) { return; }
+        beat += 1.0;
+        if beat >= beats.length { Morning.done = true; return; }
+        say(beats[beat]);
+    }
+
+    fn who(name: String) -> Person { return Person.on(World.find(name)); }
+    fn kid() -> Person { return Person.on(World.find(kid_name(Night.kid))); }
+
+    // Everybody at ease again, after whatever the last one was.
+    fn settle() {
+        let mom = who("mom"); let dad = who("dad"); let nan = who("nan");
+        for i in 0..3 { let k = who(kid_name(i)); k.pose = Pose.Stand; k.face = Face.Happy; k.yaw = -90.0; k.look = 0.0; }
+        mom.pose = Pose.Cross; mom.face = Face.Happy; mom.yaw = -84.0; mom.look = 0.0;
+        dad.pose = Pose.Stand; dad.face = Face.Awake; dad.yaw = -76.0; dad.look = 0.0;
+        nan.pose = Pose.Knit; nan.face = Face.Happy; nan.look = -42.0;
+    }
+
+    // Every child at once.
+    fn children(pose: Pose, face: Face, yaw: number) { for i in 0..3 { let k = who(kid_name(i)); k.pose = pose; k.face = face; k.yaw = yaw; } }
+
+    fn say(b: number) {
+        said = 2.1;
+        let mom = who("mom"); let dad = who("dad"); let nan = who("nan"); let me = kid();
+        if b == 0.0 { said = 1.9; Say.emit(0.0, "PRESENTS!!!", 1.6); Audio.play("audio/giggle.wav", 0.7); return; }
+        if b != 7.0 { settle(); }
+        if b == 1.0 { look_at(12.3, 2.9, 0.8); Say.emit(MOM, "I have known\nsince the 17th.", 1.9); mom.yaw = -58.0; me.face = Face.Oh; me.pose = Pose.Oops; me.yaw = -120.0; }
+        if b == 2.0 { look_at(11.8, 2.8, 0.9); said = 1.6; Say.emit(DAD, "Known WHAT?", 1.4); dad.face = Face.Wary; dad.yaw = -40.0; me.face = Face.Oh; me.look = 30.0; }
+        if b >= 10.0 {
+            // Here. For you.
+            tossed = b - 10.0; flight = 0.0; said = 9.0;
+            look_at(lands(tossed).x + 0.35, lands(tossed).z, 0.75);
+            me.pose = Pose.Cheer; me.yaw = heading(lands(tossed).x - me.x, lands(tossed).z - me.z);
+            Audio.play("audio/pick.wav", 0.6);
+        }
+        // Not one of them looks at her.
+        if b == 3.0 { look_at(12.3, 3.7, 0.55); Say.emit(NAN, "And who ate all\nthe cookies?", 1.9); nan.face = Face.Wary; children(Pose.Stand, Face.Awake, -90.0); for i in 0..3 { who(kid_name(i)).look = 40.0 - i * 40.0; } mom.face = Face.Wary; mom.look = -40.0; dad.face = Face.Wary; dad.look = 40.0; }
+        if b == 4.0 { look_at(12.8, 3.9, 0.45); Say.emit(DUSTIN, "I HAVE FOOTAGE.", 1.9); Audio.play("audio/robot.wav", 0.6); children(Pose.Oops, Face.Oh, -80.0); mom.face = Face.Oh; mom.pose = Pose.Stand; dad.face = Face.Oh; nan.face = Face.Oh; }
+        if b == 5.0 { look_at(12.5, 3.1, 0.6); Say.emit(MOM, "Same time\nnext year?", 1.8); mom.yaw = -58.0; children(Pose.Cheer, Face.Happy, -90.0); }
+        if b == 6.0 { look_at(11.9, 2.8, 0.85); said = 2.4; Night.snoring = true; Audio.play("audio/snore.wav", 0.7); Say.emit(DAD, "...zzz...", 2.0); dad.face = Face.Asleep; dad.pose = Pose.Slump; mom.look = -60.0; me.look = -50.0; }
+        if b == 7.0 { look_at(12.6, 3.3, 0.0); said = 2.6; Say.emit(0.0, "Shhh!\nDon't wake Dad.", 2.4); children(Pose.Sneak, Face.Happy, -90.0); mom.look = 0.0; }
+    }
+
+    // Where each of them is caught.
+    fn lands(i: number) -> Vec3 {
+        if i == 0.0 { return Vec3(12.1, 1.05, 2.6); }
+        if i == 1.0 { return Vec3(11.3, 1.15, 2.8); }
+        if i == 2.0 { return Vec3(12.25, 0.95, 4.95); }
+        if i == 3.0 { return Vec3(Dustin.x, 0.3, Dustin.z); }
+        if i == 4.0 { return Vec3(12.95, 0.3, 4.3); }
+        return Vec3(14.65, 0.5, 5.4);
+    }
+
+    fn toss(dt: number) {
+        if tossed < 0.0 { return; }
+        flight += dt / 0.55;
+        let i = tossed;
+        let to = lands(i);
+        let t = min(1.0, flight);
+        mine[i].transform.position = Vec3(ux[i] + (to.x - ux[i]) * t, to.y * t + sin(t * PI) * 0.9, uz[i] + (to.z - uz[i]) * t);
+        mine[i].transform.rotation = turned(t * 360.0, i * 47.0 - 60.0, 0.0);
+        if flight < 1.0 { return; }
+        tossed = -1.0;
+        World.set_active(mine[i], false);
+        Audio.play("audio/peek.wav", 0.6);
+        opened(i);
+    }
+
+    // What everybody makes of theirs.
+    fn opened(i: number) {
+        said = 2.1;
+        let mom = who("mom"); let dad = who("dad"); let nan = who("nan"); let me = kid();
+        if i == 0.0 { put_on("mom"); mom.pose = Pose.Cheer; Say.emit(MOM, "One WHOLE nap?!", 1.9); }
+        if i == 1.0 { put_on("dad"); dad.pose = Pose.Akimbo; dad.face = Face.Happy; Say.emit(DAD, "It is PERFECT.", 1.9); }
+        if i == 2.0 { put_on("nan"); put_on("trail"); nan.pose = Pose.Kiss; Say.emit(NAN, "It goes round\nTWICE!", 1.9); }
+        if i == 3.0 { put_on("dustin"); World.set_active(World.find("dustin-hat"), false); Morning.hats = 1.1; Audio.play("audio/robot.wav", 0.6); Say.emit(DUSTIN, "FIVE HATS.\nI AM ALL HEAD.", 2.0); }
+        if i == 4.0 { put_on("dog"); Audio.play("audio/dog-happy.wav", 0.6); Say.emit(0.0, "He LOVES it!", 1.8); me.yaw = -90.0; me.pose = Pose.Cheer; }
+        if i == 5.0 {
+            // Who else would it be.
+            said = 2.3;
+            Soot.emit(5.0);
+            Audio.play("audio/santa-ho.wav", 0.8);
+            Say.emit(SANTA, "Mmm!\nHOMEMADE!", 2.0);
+            look_at(13.3, 4.3, 0.45);
+            mom.pose = Pose.Oops; dad.pose = Pose.Oops;
+            mom.face = Face.Oh; dad.face = Face.Oh; nan.face = Face.Oh;
+            mom.yaw = -50.0; dad.yaw = -46.0;
+            children(Pose.Oops, Face.Oh, -50.0);
+        }
+    }
+
+    fn put_on(name: String) { World.set_active(World.find("got-" + name), true); }
+}

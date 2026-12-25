@@ -19,7 +19,12 @@ state Night {
     var lit: bool = false;
     // Presents peeked at, how many there are and how many are enough; the one
     // within reach (or -1) and where it is, how far along it is, and the same
-    // while it is being shaken.
+    // while it is being shaken. On Christmas Eve they are for the others: how
+    // many they carry, and `got` counts those under the tree. Which have been
+    // looked at or picked up, as marks.
+    var giving: bool = false;
+    var load: number = 0.0;
+    var taken: number = 0.0;
     var got: number = 0.0;
     var many: number = 7.0;
     var need: number = 3.0;
@@ -67,6 +72,8 @@ state Thumb {
 event Noise(x: number, z: number, loud: number, kind: number);
 event Heard(x: number, z: number);
 event Peeked(which: number);
+// One of their own is under the tree.
+event Laid(which: number);
 // Somebody else went over a duck.
 event Trodden(which: number);
 event Phew();
@@ -90,6 +97,10 @@ shared fn kid_name(i: number) -> String {
     if i == 1.0 { return "amund"; }
     return "alma";
 }
+
+// One number for a handful of yeses and noes.
+shared fn mark_of(i: number) -> number { return [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0][i]; }
+shared fn marked(marks: number, i: number) -> bool { return floor(marks / mark_of(i)) % 2.0 >= 1.0; }
 
 shared fn away(ax: number, az: number, bx: number, bz: number) -> number {
     let dx = ax - bx;
@@ -117,6 +128,26 @@ script Sneak {
     // How far each present has been shaken, 0 to 1.
     var part: List<number> = [];
     var gifts: List<Entity> = [];
+    // The ones to be shaken, and the ones they made; which of those are in
+    // their arms, from the bottom up, how high each is, and where they go.
+    var theirs: List<Entity> = [];
+    var mine: List<Entity> = [];
+    var pile: List<number> = [];
+    var thick: List<number> = [];
+    var ux: List<number> = [];
+    var uz: List<number> = [];
+    // Where each of them is flying from, since when, and which way it goes when
+    // it is dropped.
+    var from: List<Vec3> = [];
+    var flown: List<number> = [];
+    var fling: List<Vec3> = [];
+    var spilt: number = -1.0;
+    var next_one: number = 0.0;
+    // How far the pile leans, and how fast it is getting there.
+    var lean: Vec2 = Vec2(0.0, 0.0);
+    var sway: Vec2 = Vec2(0.0, 0.0);
+    var last_way: Vec2 = Vec2(0.0, 0.0);
+    var bottom: number = 0.5;
     var toys: List<Entity> = [];
     var squash: List<number> = [];
     var body: Entity;
@@ -125,9 +156,11 @@ script Sneak {
     var top: number = 2.6;
     var weight: number = 1.0;
     var grip: number = 13.0;
-    // How high their neck is, and how far in front of their hips lying down.
+    // How high their neck is, how far in front of their hips lying down, and how
+    // high they hold what they carry.
     var tall: number = 0.965;
     var long: number = 0.5;
+    var arms: number = 0.73;
     var swell: number = 0.0;
     // Where they are asked to go, one long, and how hard, 0 to 1.
     var ask_x: number = 0.0;
@@ -154,15 +187,19 @@ script Sneak {
         curtain = World.find("curtain"); full = World.find("curtain-full");
         cx = creak_x(); cz = creak_z();
         lx = lit_x(); lz = lit_z(); lr = lit_r();
-        for i in 0..SLOTS { gifts.push(World.find("treat-" + i)); part.push(0.0); }
+        for i in 0..SLOTS { theirs.push(World.find("treat-" + i)); part.push(0.0); from.push(Vec3(0.0, 0.0, 0.0)); fling.push(Vec3(0.0, 0.0, 0.0)); flown.push(-1.0); }
+        // The last slot is a cookie, which nobody makes.
+        for i in 0..SLOTS - 1.0 { mine.push(World.find("mine-" + i)); }
+        mine.push(theirs[SLOTS - 1.0]);
+        thick = mine_high(); ux = under_x(); uz = under_z();
         for i in 0..DUCKS { toys.push(World.find("duck-" + i)); squash.push(0.0); }
     }
 
     on NightFalls() {
         body = World.find(kid_name(Night.kid));
-        top = 2.6; weight = 1.0; grip = 13.0; tall = 0.965; long = 0.5;
-        if Night.kid == 0.0 { top = 2.3; weight = 0.72; grip = 16.0; tall = 0.805; long = 0.43; }
-        if Night.kid == 2.0 { top = 3.0; weight = 1.18; grip = 8.0; tall = 1.1; long = 0.53; }
+        top = 2.6; weight = 1.0; grip = 13.0; tall = 0.965; long = 0.5; arms = 0.73;
+        if Night.kid == 0.0 { top = 2.3; weight = 0.72; grip = 16.0; tall = 0.805; long = 0.43; arms = 0.6; }
+        if Night.kid == 2.0 { top = 3.0; weight = 1.18; grip = 8.0; tall = 1.1; long = 0.53; arms = 0.85; }
         tucked = 0.0;
         drape(false, 0.0);
         lay_out();
@@ -185,8 +222,13 @@ script Sneak {
         tx = part_of(treat_x(), Night.n * SLOTS, SLOTS); tz = part_of(treat_z(), Night.n * SLOTS, SLOTS);
         let high = part_of(treat_y(), Night.n * SLOTS, SLOTS);
         Night.need = night_need()[Night.n]; Night.many = 0.0;
+        Night.giving = night_giving(Night.n); Night.load = 0.0; Night.taken = 0.0;
+        pile = []; spilt = -1.0; next_one = 0.0; lean = Vec2(0.0, 0.0); sway = Vec2(0.0, 0.0);
+        for i in 0..SLOTS { World.set_active(theirs[i], false); World.set_active(mine[i], false); }
+        if Night.giving { gifts = mine; } else { gifts = theirs; }
         for i in 0..SLOTS {
             part[i] = 0.0;
+            flown[i] = -1.0;
             World.set_active(gifts[i], tx[i] >= 0.0);
             if tx[i] < 0.0 { continue; }
             Night.many += 1.0;
@@ -213,6 +255,7 @@ script Sneak {
             toys[i].transform.scale = Vec3(1.0 + s * 0.4, 1.0 - s * 0.6, 1.0 + s * 0.4);
         }
         if Night.carried { dangle(); }
+        if spilt >= 0.0 && !Night.paused { tumble(dt); }
         if !Night.live || Night.paused { Thumb.held = false; return; }
         listen();
         Night.ask_x = ask_x; Night.ask_z = ask_z; Night.push = push;
@@ -231,6 +274,7 @@ script Sneak {
         else if Rabbits.part > 0.0 { me.pose = Pose.Peek; me.yaw = heading(Rabbits.at_x - Night.x, Rabbits.at_z - Night.z); }
         else if Night.hidden && spot < 0.0 { me.pose = Pose.Hide; }
         else if Night.hidden { nest = spot; settle(me); }
+        else if Night.load > 0.0 { me.pose = Pose.Load; }
         else if Night.speed > RUNS { me.pose = Pose.Run; }
         else { me.pose = Pose.Sneak; }
         // Into the hiding place, and out of it again.
@@ -241,6 +285,7 @@ script Sneak {
         if tucked > 0.0 { nestle(me); }
         me.veiled = into > 0.0 && how[nest] == 2.0;
         drape(into > 0.0 && how[nest] == 2.0, dt);
+        if Night.giving { give(dt); }
         glee = max(0.0, glee - dt);
         if glee > 0.0 { me.face = Face.Happy; }
         else if tucked > 0.5 && how[nest] == 1.0 { me.face = Face.Oh; }
@@ -257,6 +302,7 @@ script Sneak {
         var at = Vec3(Mom.x, 0.78, Mom.z);
         var yaw = Mom.yaw;
         if Dad.mode == Mode.Carry { at = Vec3(Dad.x, 0.86, Dad.z); yaw = Dad.yaw; }
+        if Santa.mode == Mode.Carry { at = Vec3(Santa.x, 0.84, Santa.z); yaw = Santa.yaw; }
         let a = yaw * PI / 180.0;
         // On the right-hand side, sulking.
         me.x = at.x + sin(a) * 0.38 - cos(a) * 0.14;
@@ -402,9 +448,11 @@ script Sneak {
         if walked > stride {
             walked = 0.0;
             let soft = soft_floor(Night.x, Night.z);
-            if running {
-                var loud = (1.1 + (Night.speed - TIPTOE) * 1.7) * weight;
-                if soft { loud *= 0.5; }
+            // More than two of them rustle, however light the feet.
+            var loud = max(0.0, Night.load - 2.0) * 0.45;
+            if running { loud += (1.1 + (Night.speed - TIPTOE) * 1.7) * weight; }
+            if soft { loud *= 0.5; }
+            if loud > 0.0 {
                 Noise.emit(Night.x, Night.z, loud, 0.0);
             } else if soft { Audio.play("audio/tiptoe.wav", 0.07); } else { Audio.play("audio/tiptoe.wav", 0.14); }
         }
@@ -462,6 +510,7 @@ script Sneak {
         Night.at_x = tx[near]; Night.at_z = tz[near];
         Night.part = part[near];
         if Night.still < 0.12 { lay(near); return; }
+        if Night.giving { pick_up(near, dt); return; }
         part[near] += dt / 1.7;
         Night.part = part[near];
         Night.peek = part[near];
@@ -478,7 +527,119 @@ script Sneak {
             Night.at = -1.0;
             World.set_active(gifts[near], false);
             glee = 1.3;
+            Night.taken += mark_of(near);
             Peeked.emit(near);
+        }
+    }
+
+    // --- The other way round --------------------------------------------------------
+
+    // Their own is not shaken: up it goes, on top of the others.
+    fn pick_up(i: number, dt: number) {
+        part[i] += dt / 0.75;
+        Night.part = min(1.0, part[i]);
+        Night.peek = Night.part;
+        Person.on(body).yaw = heading(tx[i] - Night.x, tz[i] - Night.z);
+        if part[i] < 1.0 { return; }
+        part[i] = 1.0;
+        Night.taken += mark_of(i);
+        from[i] = Vec3(tx[i], 0.0, tz[i]);
+        flown[i] = 0.0;
+        pile.push(i);
+        Night.load += 1.0;
+        Night.peek = 0.0;
+        Night.at = -1.0;
+        glee = 0.7;
+        Peeked.emit(i);
+    }
+
+    // A pile in their arms, which leans the other way than they do; and one by
+    // one, under the tree with them.
+    fn give(dt: number) {
+        let me = Person.on(body);
+        let way = Vec2(Night.vx, Night.vz);
+        sway = sway + ((way - last_way) * -1.6 - lean * 70.0 * dt - sway * 7.0 * dt);
+        lean = lean + sway * dt;
+        if lean.length > 0.2 { lean = lean * (0.2 / lean.length); }
+        last_way = way;
+        // Down on the floor, while there is something to pick up.
+        var want = arms + 0.03 * abs(sin(walked * 7.0));
+        if Night.peek > 0.0 { want = 0.02; }
+        bottom += (want - bottom) * (1.0 - exp(-dt * 12.0));
+        let a = me.facing * PI / 180.0;
+        var y = bottom;
+        var k = 0.0;
+        for i in pile {
+            k += 1.0;
+            let off = k * 0.32;
+            // The higher, the further out it is.
+            let to = Vec3(Night.x + cos(a) * 0.33 + lean.x * off + sin(clock * 3.1 + k) * 0.006 * k, y, Night.z - sin(a) * 0.33 + lean.y * off);
+            y += thick[i];
+            if flown[i] >= 0.0 { flown[i] += dt / 0.24; if flown[i] >= 1.0 { flown[i] = -1.0; } }
+            var at = to;
+            if flown[i] >= 0.0 { at = arc(from[i], to, flown[i], 0.35); }
+            gifts[i].transform.position = at;
+            gifts[i].transform.rotation = turned(lean.y * off * 120.0, me.facing + 90.0 + sin(i * 2.4) * 13.0, -lean.x * off * 120.0);
+            // Whoever hides, hides them as well.
+            let s = max(0.01, 1.0 - tucked);
+            gifts[i].transform.scale = Vec3(s, s, s);
+        }
+        next_one = max(0.0, next_one - dt);
+        if pile.length > 0.0 && next_one <= 0.0 && Night.still > 0.15 && tucked <= 0.0 && away(Night.x, Night.z, GIVE_X, GIVE_Z) < GIVE_NEAR { put_down(); }
+        for i in 0..SLOTS {
+            if part[i] != 2.0 || flown[i] < 0.0 { continue; }
+            flown[i] += dt / 0.3;
+            if flown[i] >= 1.0 { flown[i] = -1.0; Laid.emit(i); Night.load -= 1.0; Night.got += 1.0; }
+            gifts[i].transform.position = arc(from[i], Vec3(ux[i], 0.0, uz[i]), min(1.0, abs(flown[i])), 0.45);
+            gifts[i].transform.rotation = turned(0.0, i * 47.0 - 60.0, 0.0);
+        }
+    }
+
+    fn arc(a: Vec3, b: Vec3, t: number, high: number) -> Vec3 {
+        return Vec3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + sin(t * PI) * high, a.z + (b.z - a.z) * t);
+    }
+
+    // The one on top.
+    fn put_down() {
+        let i = pile[pile.length - 1.0];
+        var rest: List<number> = [];
+        for k in 0..pile.length - 1.0 { rest.push(pile[k]); }
+        pile = rest;
+        next_one = 0.24;
+        part[i] = 2.0;
+        from[i] = gifts[i].transform.position;
+        flown[i] = 0.0;
+        glee = 1.0;
+        Person.on(body).yaw = heading(ux[i] - Night.x, uz[i] - Night.z);
+    }
+
+    // And all over the floor, when somebody says "boo", or there is a bed to
+    // jump into.
+    on Caught(by) { drop(); }
+    on Home() { drop(); }
+
+    fn drop() {
+        if pile.length == 0.0 || spilt >= 0.0 { return; }
+        spilt = 0.0;
+        for i in pile {
+            from[i] = gifts[i].transform.position;
+            gifts[i].transform.scale = Vec3(1.0, 1.0, 1.0);
+            fling[i] = Vec3(Random.range(-1.7, 1.7), Random.range(1.6, 3.4), Random.range(-1.5, 1.7));
+        }
+    }
+
+    fn tumble(dt: number) {
+        spilt += dt;
+        if spilt > 1.2 { spilt = -1.0; return; }
+        for i in pile {
+            let there = from[i] + fling[i] * dt;
+            fling[i] = Vec3(fling[i].x, fling[i].y - 9.0 * dt, fling[i].z);
+            let at = clear_of(there.x, there.z, 0.2);
+            if there.y <= 0.0 { fling[i] = Vec3(fling[i].x * 0.3, max(0.0, -fling[i].y * 0.3 - 0.4), fling[i].z * 0.3); }
+            from[i] = Vec3(at.x, max(0.0, there.y), at.y);
+            gifts[i].transform.position = from[i];
+            let spin = from[i].y * 160.0;
+            gifts[i].transform.rotation = turned(spin, i * 47.0, spin * 0.7);
         }
     }
 }

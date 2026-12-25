@@ -39,6 +39,7 @@ script Lights {
     var dark: bool = false;
     var hung: bool = false;
     var shown: bool = true;
+    var day: bool = false;
     var clock: number = 0.0;
     var since: number = 0.0;
     var beat: number = -1.0;
@@ -87,6 +88,26 @@ script Lights {
         var by_moon = 0.62;
         if !Power.on { by_moon = 0.6 * eyes; }
         moon.light.intensity = by_moon;
+        if day == Morning.on { return; }
+        // The moon by night, and on one morning the sun, from the other side.
+        day = Morning.on;
+        World.set_active(World.find("lit-day"), day);
+        if day {
+            world.environment.background = Color(0.42, 0.62, 0.95, 1.0);
+            moon.light.color = Color(1.0, 0.86, 0.66, 1.0);
+            moon.transform.rotation = turned(-44.0, -32.0, 0.0);
+        } else {
+            world.environment.background = Color(0.012, 0.012, 0.045, 1.0);
+            moon.light.color = Color(0.5, 0.62, 1.0, 1.0);
+            moon.transform.rotation = turned(-52.0, 148.0, 0.0);
+        }
+    }
+
+    on Dawn() {
+        air();
+        world.environment.ambient_color = Color(1.0, 0.93, 0.84, 1.0);
+        world.environment.ambient_intensity = 0.55;
+        moon.light.intensity = 2.1;
     }
 
     fn out() {
