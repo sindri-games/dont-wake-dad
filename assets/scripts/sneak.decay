@@ -99,7 +99,7 @@ shared fn kid_name(i: number) -> String {
 }
 
 // One number for a handful of yeses and noes.
-shared fn mark_of(i: number) -> number { return [1.0, 2.0, 4.0, 8.0, 16.0, 32.0][i]; }
+shared fn mark_of(i: number) -> number { return [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0][i]; }
 shared fn marked(marks: number, i: number) -> bool { return floor(marks / mark_of(i)) % 2.0 >= 1.0; }
 
 shared fn away(ax: number, az: number, bx: number, bz: number) -> number {

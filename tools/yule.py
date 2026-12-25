@@ -38,7 +38,7 @@ def page(wide, high, ground, words, ink, size, fine=512):
 
 SIGN, COUPON = (0.5, 0.3), (0.26, 0.17)
 PAINT = ROOMS | {
-    "crayons": Paint("#f6e7c8", 0.9, cloth=crayons()), "soot": Paint("#3a3444", 1), "soot-l": Paint("#575064", 1),
+    "crayons": Paint("#f6e7c8", 0.9, cloth=crayons()), "soot": Paint("#4a4356", 1, "#5a4f6e", 0.16), "soot-l": Paint("#6d6580", 1, "#7d6f98", 0.2),
     "string-r": Paint("#d63d45", 0.9), "string-g": Paint("#2f9556", 0.9), "string-b": Paint("#3f7fd8", 0.9),
     "day": Paint("#a9d4f5", 1, "#7fb9ee", 0.55), "teddy": Paint("#c98d54", 0.95), "teddy-l": Paint("#f0d3a6", 0.95),
     "says-sign": Paint("#fff3d6", 0.8, cloth=page(*SIGN, "#fff3d6", "DO NOT\nWAKE", "#d63d45", 0.115), fine=512),

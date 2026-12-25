@@ -17,6 +17,7 @@ from [Family Fighter](https://github.com/sindri-games/fighting).
 - **Grandma** visits on the 21st. She hears nothing, sees everything, and wants a kiss. Loudly.
 - **Rabbits** are baby monitors, on the 22nd. Whatever makes a noise inside the circle round one brings Mom, fast. Stand still beside one to switch it off, until she finds it.
 - **The power** is out on the 23rd, because Dad plugged in one more string of lights. Everybody is up, and torches are all there is to see by. Dad keeps finding the fuse box: for a moment every light in the house comes on, and everybody can see right across the room.
+- **Christmas Eve** goes the other way round: fetch what you made for everybody, carry it to the tree and be back in bed. A big pile rustles. Mom counts on nobody being up; **Santa** hears nothing at all, but his lantern shines all the way round him. Whatever ends up under the tree is unwrapped in the morning.
 - Pale boards creak, ducks squeak, and rugs are quiet.
 
 Agnes is quiet and slow, Alma fast and loud, Amund in between.
@@ -35,11 +36,12 @@ The tools need Python with Pillow and numpy.
 | `tools/scene.py` | Writes the scene, every model, the floor's shaders, the stylesheet, `house.decay`, `nights.decay` and `poses.decay`. Run it after changing anything in `tools/` |
 | `tools/rooms.py`, `tools/floors.py` | What the house and the things in it look like; its floors are painted, shadows and all |
 | `tools/family.py`, `tools/poses.py` | The people and their faces; how they stand |
+| `tools/yule.py` | What only turns up at Christmas: the child's own presents, and what everybody makes of them |
 | `tools/toy.py`, `tools/cloth.py`, `tools/glb.py` | Rounded shapes, printed cloth, and one mesh with one picture out of all of it |
 | `tools/decals.py` | What is drawn on the floor: where Mom sees, how far a noise carries, where to hide |
 | `tools/ui.py`, `tools/game.weave` | The screens |
 | `tools/ui_art.py`, `tools/calendar_art.py`, `tools/faces.py`, `tools/audio.py` | Lettering and icons; the calendar; portraits, taken in the engine; every sound and song |
-| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom and Dad), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
+| `assets/scripts/` | The game: `sneak` (the child), `grownup` (Mom, Dad and Santa), `dog`, `robot`, `nan`, `monitor`, `power` (every light there is), `yule` (Christmas Eve and the morning after), `director` (the evenings), `effects`, `talk`, `overlay`, `camera`, `person` (the joints) |
 
 A frame is drawn on a phone up to three times over, once for each light that
 casts shadows, so every model is one mesh with one material and only what can be

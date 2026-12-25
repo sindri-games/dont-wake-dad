@@ -5,9 +5,9 @@
 event Say(who: number, words: String, hold: number);
 
 const SPEAKERS: number = 7.0;
-// How wide a letter is and how high a line, as in tools/ui.py, the paper round
+// How large a letter is and how high a line, as in tools/ui.py, the paper round
 // them, and how far the tail sticks out.
-const LETTER: number = 0.0262;
+const LETTER: number = 0.054;
 const LINE: number = 0.061;
 const PAPER: number = 0.036;
 const TAIL: number = 0.03;
@@ -41,16 +41,31 @@ script Talk {
 
     on Say(who, what, hold) {
         Ui.set_text(words[who], what);
-        // About as wide as the longer of its lines.
-        var long = what.length;
+        // As wide as the longer of its lines.
+        var long = 0.0;
+        var line = 0.0;
         high[who] = LINE + PAPER;
         for i in 0..what.length {
-            if what.slice(i, i + 1.0) == "\n" { long = max(i, what.length - i - 1.0); high[who] = LINE * 2.0 + PAPER; }
+            let c = what.slice(i, i + 1.0);
+            if c == "\n" { line = 0.0; high[who] += LINE; } else { line += width_of(c); }
+            long = max(long, line);
         }
         wide[who] = long * LETTER + PAPER * 2.0;
         left[who] = hold;
         age[who] = 0.0;
         put(who);
+    }
+
+    // By and large, as Lilita One has them.
+    fn width_of(c: String) -> number {
+        if c == " " { return 0.19; }
+        if ".,:;!'jil".contains(c) { return 0.28; }
+        if "tfrc1()IL".contains(c) { return 0.41; }
+        if "CZPRBYDKGU?d02346789".contains(c) { return 0.6; }
+        if "HNAVXOQ&".contains(c) { return 0.67; }
+        if "wm".contains(c) { return 0.77; }
+        if "MW".contains(c) { return 0.93; }
+        return 0.52;
     }
 
     fn put(i: number) {

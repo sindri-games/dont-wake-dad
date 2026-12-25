@@ -101,7 +101,7 @@ NIGHTS = [
           3, {0: (8.1, 9.2, 0, "For Mom: a coupon. One whole nap."), 1: (14.35, 9.5, 0, "For Dad: a sign. 'DO NOT WAKE.'"), 2: (0.95, 6.05, 0, "For Grandma: a scarf. Slightly too long."),
               3: (7.95, 2.7, 0, "For Dustin: a hat for every day."), 4: (8.2, 5.25, 0, "For the dog: MY sock. He earned it."), 5: (3.3, 9.95, 0, "For Santa: a cookie. To replace... you know.")},
           ducks=[(5.3, 5.2), (11.0, 6.4), (5.6, 7.2), (9.4, 3.2)],
-          rounds={"mom": ([13, 12, 11, 4, 1, 4, 11, 12, 13, 22, 23, 22], 9), "santa": ([18, 17, 16, 2, 3, 2, 16, 17, 18, 19, 20, 23, 22, 21, 15, 4, 5, 8, 5, 4, 1, 26, 2, 16, 17], 0)},
+          rounds={"mom": ([13, 12, 11, 4, 1, 4, 11, 12, 13, 22, 23, 22], 2), "santa": ([18, 17, 16, 2, 3, 2, 16, 17, 18, 19, 20, 23, 22, 21, 15, 4, 5, 8, 5, 4, 1, 26, 2, 16, 17], 0)},
           dog="deaf", robot="charging", strings=True, giving=True),
 ]
 # Where the child's own presents go: under the tree, one for every slot; and
