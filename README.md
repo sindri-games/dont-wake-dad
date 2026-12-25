@@ -1,5 +1,7 @@
 # Don't Wake Dad
 
+![Dad snores in his chair by the Christmas tree. A small boy with a rubber duck tiptoes past him.](web/cover.jpg)
+
 It is almost Christmas. Everybody is asleep, except one of you. Sneak through the
 dark house, shake the presents, and be back in bed before anybody knows. Then do
 it again tomorrow: there is a door in the calendar for every night, and something
@@ -67,7 +69,10 @@ seen is awake.
 `main`, starts it in one, and puts it on a page of its own once the repository has
 one: *Settings*, *Pages*, *Source: GitHub Actions*. It brings two players, one for
 browsers with WebGPU and one for those without. `tools/page.py` fits the exported
-page to a phone, and has it draw fewer pixels where a frame takes too long.
+page to a phone, and has it draw fewer pixels where a frame takes too long. Put on
+a phone's home screen the page fills the screen like any app, and once it has been
+opened it also runs without a signal (`web/offline.js`). `tools/cover.py` takes
+the picture that is shown with a link to it, and draws its icon.
 
 ## Testing it
 

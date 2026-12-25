@@ -16253,9 +16253,42 @@
    }
   },
   {
+   "id": "star-name-0",
+   "name": "star-name-0",
+   "parent": "star-0",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-name-0",
+      "star-name",
+      "short"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 123,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
    "id": "star-word-0",
    "name": "star-word-0",
-   "parent": "star-0",
+   "parent": "star-name-0",
    "components": {
     "weave.style": {
      "classes": [
@@ -16270,7 +16303,7 @@
      "font_size": 0.06,
      "line_height": 0.07,
      "anchor": "center",
-     "layer": 123,
+     "layer": 124,
      "bounds": [
       0.0,
       0.0
@@ -16358,9 +16391,42 @@
    }
   },
   {
+   "id": "star-name-1",
+   "name": "star-name-1",
+   "parent": "star-1",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-name-1",
+      "star-name",
+      "long"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 123,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
    "id": "star-word-1",
    "name": "star-word-1",
-   "parent": "star-1",
+   "parent": "star-name-1",
    "components": {
     "weave.style": {
      "classes": [
@@ -16375,7 +16441,7 @@
      "font_size": 0.06,
      "line_height": 0.07,
      "anchor": "center",
-     "layer": 123,
+     "layer": 124,
      "bounds": [
       0.0,
       0.0
@@ -16463,9 +16529,42 @@
    }
   },
   {
+   "id": "star-name-2",
+   "name": "star-name-2",
+   "parent": "star-2",
+   "components": {
+    "weave.style": {
+     "classes": [
+      "star-name-2",
+      "star-name",
+      "middling"
+     ]
+    },
+    "sindri.ui.shape": {
+     "kind": "rect",
+     "anchor": "center",
+     "layer": 123,
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke_width": 0.0,
+     "corner_radius": 0.0
+    }
+   }
+  },
+  {
    "id": "star-word-2",
    "name": "star-word-2",
-   "parent": "star-2",
+   "parent": "star-name-2",
    "components": {
     "weave.style": {
      "classes": [
@@ -16480,7 +16579,7 @@
      "font_size": 0.06,
      "line_height": 0.07,
      "anchor": "center",
-     "layer": 123,
+     "layer": 124,
      "bounds": [
       0.0,
       0.0

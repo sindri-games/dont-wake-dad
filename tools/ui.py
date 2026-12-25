@@ -160,7 +160,7 @@ def screens():
     s.box("result-title-box", root, layer=120), s.text("result-title", "BACK TO BED!", "result-title-box", layer=122, outline=0.012)
     s.box("stars", root, layer=120, flow="row")
     for i, why in enumerate(("HOME", "EVERY PRESENT", "NOT ONE HM?")):
-        s.box(f"star-{i}", "stars", ("star",), 120), s.text(f"star-word-{i}", why, f"star-{i}", ("star-word",), 123)
+        s.box(f"star-{i}", "stars", ("star",), 120), s.box(f"star-name-{i}", f"star-{i}", ("star-name", ("short", "long", "middling")[i]), 123), s.text(f"star-word-{i}", why, f"star-name-{i}", ("star-word",), 124)
         s.image(f"star-off-{i}", "star-off", f"star-{i}", ("star-art",), 121), s.image(f"star-on-{i}", "star-on", f"star-{i}", ("star-art", "star-lit"), 122)
     s.box("result-line-box", root, layer=120), s.text("result-line", "", "result-line-box", font=BODY, layer=122, outline=0.003)
     s.button("again", "SNEAK OUT AGAIN", root), s.button("once", "ONCE MORE", root, ("plain", "half")), s.button("change", "CALENDAR", root, ("plain", "half"))

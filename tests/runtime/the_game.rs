@@ -147,7 +147,10 @@ fn whoever_is_near_is_in_the_picture_or_marked_at_its_edge() {
                     } else if out[1] {
                         assert!(my * up > 0.0, "{size:?}: {my} for {up}");
                     }
-                    assert!(right.abs() > side || up.abs() > 1.1, "{size:?}: {right} {up}");
+                    assert!(
+                        right.abs() > side || up.abs() > 1.1,
+                        "{size:?}: {right} {up}"
+                    );
                     edges[usize::from(!out[0])] += 1;
                 }
             }

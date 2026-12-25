@@ -183,8 +183,12 @@
 .star-art { position: absolute; x: 0q; y: 0q; width: 78q; height: 78q; }
 .star-lit { tint: #ffffff00; }
 .star.on > .star-lit { tint: #ffffff; animation: pop 420ms ease-out; }
-.star-word { y: -44q; width: 96q; height: 16q; font-size: 12q; line-height: 15q; color: #7f8ad0; }
-.star.on > .star-word { color: #ffffff; }
+/* Over a window with the moon in it, more often than not. */
+.star-name { position: absolute; x: 0q; y: -49q; width: 92q; height: 19q; background: #14163fb8; border-radius: 9q; }
+.star-name.short { width: 50q; }
+.star-name.middling { width: 86q; }
+.star-word { font-size: 12q; line-height: 15q; height: 16q; color: #a9b3ee; }
+.star.on > .star-name > .star-word { color: #ffffff; }
 .result-line-box { anchor: bottom; y: 172q; width: min(460q, 90vw); height: 52q; }
 .result-line { font-size: 19q; line-height: 24q; }
 .again { anchor: bottom; y: 108q; }

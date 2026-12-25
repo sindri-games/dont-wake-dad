@@ -122,7 +122,7 @@ jobs:
           cargo run --release --quiet --package sindri-export --bin sindri-export -- ../dont-wake-dad "$RUNNER_TEMP/page" --base "/${GITHUB_REPOSITORY#*/}/" --build-id "${GITHUB_SHA:0:7}"
           mkdir -p "$RUNNER_TEMP/page/pkg"
           cp -R crates/sindri-player/pkg/. "$RUNNER_TEMP/page/pkg/"
-          python3 ../dont-wake-dad/tools/page.py "$RUNNER_TEMP/page"
+          python3 ../dont-wake-dad/tools/page.py "$RUNNER_TEMP/page" "https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/"
           touch "$RUNNER_TEMP/page/.nojekyll"
           du -sh "$RUNNER_TEMP/page" "$RUNNER_TEMP/page/pkg"
 

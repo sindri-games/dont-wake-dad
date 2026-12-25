@@ -186,8 +186,12 @@
 .star-art { position: absolute; x: 0vh; y: 0vh; width: max(10.833vh, 7.3847vw); height: max(10.833vh, 7.3847vw); }
 .star-lit { tint: #ffffff00; }
 .star.on > .star-lit { tint: #ffffff; animation: pop 420ms ease-out; }
-.star-word { y: min(-6.1111vh, -4.1657vw); width: max(13.333vh, 9.0888vw); height: max(2.2222vh, 1.5148vw); font-size: max(1.6667vh, 1.1361vw); line-height: max(2.0833vh, 1.4201vw); color: #7f8ad0; }
-.star.on > .star-word { color: #ffffff; }
+/* Over a window with the moon in it, more often than not. */
+.star-name { position: absolute; x: 0vh; y: min(-6.8056vh, -4.6391vw); width: max(12.778vh, 8.7101vw); height: max(2.6389vh, 1.7988vw); background: #14163fb8; border-radius: max(1.25vh, 0.85208vw); }
+.star-name.short { width: max(6.9444vh, 4.7338vw); }
+.star-name.middling { width: max(11.944vh, 8.1421vw); }
+.star-word { font-size: max(1.6667vh, 1.1361vw); line-height: max(2.0833vh, 1.4201vw); height: max(2.2222vh, 1.5148vw); color: #a9b3ee; }
+.star.on > .star-name > .star-word { color: #ffffff; }
 .result-line-box { anchor: bottom; y: max(23.889vh, 16.284vw); width: min(max(63.889vh, 43.551vw), 90vw); height: max(7.2222vh, 4.9231vw); }
 .result-line { font-size: max(2.6389vh, 1.7988vw); line-height: max(3.3333vh, 2.2722vw); }
 .again { anchor: bottom; y: max(15vh, 10.225vw); }
