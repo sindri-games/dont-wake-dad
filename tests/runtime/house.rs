@@ -265,7 +265,20 @@ impl Night {
         let notes = report.notes();
         assert!(notes.is_empty(), "a step went wrong: {notes:?}");
         self.time += self.dt;
+        self.can_be_drawn();
         report
+    }
+
+    /// The game stops at a frame with something in it that is flat or nowhere,
+    /// which nobody finds out without drawing every one of them.
+    fn can_be_drawn(&self) {
+        let world = &self.run.world;
+        for (entity, thing) in world.entities() {
+            let Some(at) = thing.transform_3d else { continue };
+            let known = at.position.iter().chain(&at.rotation).chain(&at.scale).all(|v| v.is_finite());
+            let fine = known && at.scale.iter().product::<f32>().abs() > 1e-9;
+            assert!(fine || !world.is_active(entity), "{:?} cannot be drawn: {at:?}", thing.name);
+        }
     }
 
     pub fn play(&mut self, seconds: f32) {
